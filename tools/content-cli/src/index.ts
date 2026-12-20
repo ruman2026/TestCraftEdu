@@ -1,2 +1,4 @@
-// Placeholder. The offline AI CLI is P1-S7; this is the only workspace where AI SDKs are allowed.
-export {};
+#!/usr/bin/env -S npx tsx
+import { run } from './cli';
+
+process.exitCode = await run(process.argv.slice(2));
