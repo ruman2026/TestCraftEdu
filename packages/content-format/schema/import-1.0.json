@@ -2,11 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://hsc.example/schema/import-1.0.json",
   "type": "object",
-  "required": [
-    "schemaVersion",
-    "mode",
-    "records"
-  ],
+  "required": ["schemaVersion", "mode", "records"],
   "additionalProperties": false,
   "properties": {
     "schemaVersion": {
@@ -17,10 +13,7 @@
       "maxLength": 200
     },
     "mode": {
-      "enum": [
-        "CREATE_ONLY",
-        "UPSERT"
-      ]
+      "enum": ["CREATE_ONLY", "UPSERT"]
     },
     "stimuli": {
       "type": "array",
@@ -79,29 +72,17 @@
       "maxLength": 20000
     },
     "origin": {
-      "enum": [
-        "HUMAN",
-        "AI_DRAFTED",
-        "AI_DRAFTED_HUMAN_EDITED"
-      ]
+      "enum": ["HUMAN", "AI_DRAFTED", "AI_DRAFTED_HUMAN_EDITED"]
     },
     "common": {
       "type": "object",
-      "required": [
-        "importKey",
-        "type",
-        "language",
-        "stem"
-      ],
+      "required": ["importKey", "type", "language", "stem"],
       "properties": {
         "importKey": {
           "$ref": "#/$defs/importKey"
         },
         "language": {
-          "enum": [
-            "BN",
-            "EN"
-          ]
+          "enum": ["BN", "EN"]
         },
         "isSample": {
           "type": "boolean",
@@ -119,12 +100,7 @@
           "$ref": "#/$defs/rich"
         },
         "difficulty": {
-          "enum": [
-            "EASY",
-            "MEDIUM",
-            "HARD",
-            null
-          ]
+          "enum": ["EASY", "MEDIUM", "HARD", null]
         },
         "mappings": {
           "type": "array",
@@ -160,21 +136,11 @@
           }
         },
         "changeNote": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "maxLength": 500
         },
         "changeKind": {
-          "enum": [
-            "TYPO",
-            "ANSWER_KEY_CORRECTION",
-            "EXPLANATION",
-            "FORMATTING",
-            "OTHER",
-            null
-          ]
+          "enum": ["TYPO", "ANSWER_KEY_CORRECTION", "EXPLANATION", "FORMATTING", "OTHER", null]
         }
       }
     },
@@ -185,31 +151,18 @@
         }
       ],
       "type": "object",
-      "required": [
-        "type",
-        "options",
-        "answer"
-      ],
+      "required": ["type", "options", "answer"],
       "properties": {
         "type": {
           "const": "MCQ"
         },
         "mcqFormat": {
-          "enum": [
-            "STANDARD",
-            "MULTIPLE_COMPLETION"
-          ],
+          "enum": ["STANDARD", "MULTIPLE_COMPLETION"],
           "default": "STANDARD"
         },
         "stimulus": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "required": [
-            "stimulusKey",
-            "order"
-          ],
+          "type": ["object", "null"],
+          "required": ["stimulusKey", "order"],
           "additionalProperties": false,
           "properties": {
             "stimulusKey": {
@@ -228,9 +181,7 @@
           "maxItems": 6,
           "items": {
             "type": "object",
-            "required": [
-              "text"
-            ],
+            "required": ["text"],
             "additionalProperties": false,
             "properties": {
               "text": {
@@ -241,10 +192,7 @@
         },
         "answer": {
           "type": "object",
-          "required": [
-            "correctOption",
-            "keySource"
-          ],
+          "required": ["correctOption", "keySource"],
           "additionalProperties": false,
           "properties": {
             "correctOption": {
@@ -253,12 +201,7 @@
               "maximum": 6
             },
             "keySource": {
-              "enum": [
-                "BOOK_KEY",
-                "BOARD_OFFICIAL",
-                "TEAM",
-                "NONE"
-              ]
+              "enum": ["BOOK_KEY", "BOARD_OFFICIAL", "TEAM", "NONE"]
             }
           }
         },
@@ -269,17 +212,11 @@
         },
         "explanation": {
           "type": "object",
-          "required": [
-            "tier",
-            "origin"
-          ],
+          "required": ["tier", "origin"],
           "additionalProperties": false,
           "properties": {
             "tier": {
-              "enum": [
-                1,
-                2
-              ]
+              "enum": [1, 2]
             },
             "concept": {
               "$ref": "#/$defs/rich"
@@ -294,33 +231,21 @@
               "type": "array",
               "maxItems": 6,
               "items": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+                "type": ["string", "null"]
               }
             },
             "sourceRef": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": ["string", "null"],
               "maxLength": 300
             },
             "origin": {
               "$ref": "#/$defs/origin"
             },
             "generator": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": ["string", "null"]
             },
             "styleGuideVersion": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": ["string", "null"]
             }
           }
         }
@@ -333,10 +258,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "type",
-        "subQuestions"
-      ],
+      "required": ["type", "subQuestions"],
       "properties": {
         "type": {
           "const": "CQ"
@@ -347,20 +269,11 @@
           "maxItems": 4,
           "items": {
             "type": "object",
-            "required": [
-              "label",
-              "prompt",
-              "marks"
-            ],
+            "required": ["label", "prompt", "marks"],
             "additionalProperties": false,
             "properties": {
               "label": {
-                "enum": [
-                  "KA",
-                  "KHA",
-                  "GA",
-                  "GHA"
-                ]
+                "enum": ["KA", "KHA", "GA", "GHA"]
               },
               "prompt": {
                 "$ref": "#/$defs/rich"
@@ -371,20 +284,11 @@
                 "maximum": 10
               },
               "cognitiveLevel": {
-                "enum": [
-                  "KNOWLEDGE",
-                  "COMPREHENSION",
-                  "APPLICATION",
-                  "HIGHER_ABILITY",
-                  null
-                ]
+                "enum": ["KNOWLEDGE", "COMPREHENSION", "APPLICATION", "HIGHER_ABILITY", null]
               },
               "answer": {
                 "type": "object",
-                "required": [
-                  "text",
-                  "origin"
-                ],
+                "required": ["text", "origin"],
                 "additionalProperties": false,
                 "properties": {
                   "text": {
@@ -394,10 +298,7 @@
                     "$ref": "#/$defs/origin"
                   },
                   "sourceRef": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
+                    "type": ["string", "null"]
                   }
                 }
               }
@@ -408,11 +309,7 @@
     },
     "mapping": {
       "type": "object",
-      "required": [
-        "subject",
-        "paper",
-        "chapter"
-      ],
+      "required": ["subject", "paper", "chapter"],
       "additionalProperties": false,
       "properties": {
         "subject": {
@@ -430,10 +327,7 @@
           "maximum": 60
         },
         "topic": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "pattern": "^[a-z0-9-]{2,60}$"
         },
         "primary": {
@@ -444,20 +338,14 @@
     },
     "stimulusDef": {
       "type": "object",
-      "required": [
-        "stimulusKey",
-        "body"
-      ],
+      "required": ["stimulusKey", "body"],
       "additionalProperties": false,
       "properties": {
         "stimulusKey": {
           "$ref": "#/$defs/importKey"
         },
         "titleBn": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "maxLength": 200
         },
         "body": {
@@ -473,23 +361,12 @@
     },
     "appearance": {
       "type": "object",
-      "required": [
-        "body",
-        "examKind",
-        "year",
-        "subject",
-        "section",
-        "questionNumber",
-        "sortKey"
-      ],
+      "required": ["body", "examKind", "year", "subject", "section", "questionNumber", "sortKey"],
       "additionalProperties": false,
       "if": {
         "properties": {
           "examKind": {
-            "enum": [
-              "HSC_BOARD",
-              "SSC_BOARD"
-            ]
+            "enum": ["HSC_BOARD", "SSC_BOARD"]
           }
         }
       },
@@ -506,14 +383,7 @@
           "pattern": "^[A-Z0-9_]{2,12}$"
         },
         "examKind": {
-          "enum": [
-            "HSC_BOARD",
-            "SSC_BOARD",
-            "ADMISSION",
-            "TEST_EXAM",
-            "MODEL_TEST",
-            "OTHER"
-          ]
+          "enum": ["HSC_BOARD", "SSC_BOARD", "ADMISSION", "TEST_EXAM", "MODEL_TEST", "OTHER"]
         },
         "year": {
           "type": "integer",
@@ -524,39 +394,23 @@
           "type": "string"
         },
         "paper": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "type": ["integer", "null"]
         },
         "section": {
-          "enum": [
-            "MCQ",
-            "CQ",
-            "COMBINED"
-          ]
+          "enum": ["MCQ", "CQ", "COMBINED"]
         },
         "set": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "maxLength": 8,
           "$comment": "Must be null for HSC_BOARD/SSC_BOARD (one canonical board paper); put the printed set in citation"
         },
         "syllabusVariant": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "pattern": "^[A-Z0-9_]{2,24}$",
           "$comment": "e.g. SHORT_2022; omitted/null = full syllabus"
         },
         "unit": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "maxLength": 16
         },
         "questionNumber": {
@@ -568,29 +422,17 @@
           "minimum": 1
         },
         "marks": {
-          "type": [
-            "number",
-            "null"
-          ]
+          "type": ["number", "null"]
         },
         "citation": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "maxLength": 300
         }
       }
     },
     "family": {
-      "type": [
-        "object",
-        "null"
-      ],
-      "required": [
-        "familyKey",
-        "variantType"
-      ],
+      "type": ["object", "null"],
+      "required": ["familyKey", "variantType"],
       "additionalProperties": false,
       "properties": {
         "familyKey": {
@@ -598,19 +440,10 @@
           "pattern": "^[a-z0-9][a-z0-9-]{2,78}[a-z0-9]$"
         },
         "variantType": {
-          "enum": [
-            "EXACT_REPEAT",
-            "REWORDED",
-            "OPTIONS_CHANGED",
-            "NUMBERS_CHANGED",
-            "CONCEPT_SAME"
-          ]
+          "enum": ["EXACT_REPEAT", "REWORDED", "OPTIONS_CHANGED", "NUMBERS_CHANGED", "CONCEPT_SAME"]
         },
         "titleBn": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         }
       }
     },
@@ -641,28 +474,18 @@
           ]
         },
         "sourceNote": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "maxLength": 500
         }
       }
     },
     "triage": {
       "type": "object",
-      "required": [
-        "status"
-      ],
+      "required": ["status"],
       "additionalProperties": false,
       "properties": {
         "status": {
-          "enum": [
-            "GREEN",
-            "YELLOW",
-            "RED",
-            "NOT_RUN"
-          ]
+          "enum": ["GREEN", "YELLOW", "RED", "NOT_RUN"]
         },
         "codes": {
           "type": "array",
@@ -671,40 +494,24 @@
           }
         },
         "aiAnswer": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "type": ["integer", "null"]
         },
         "aiConfidence": {
-          "enum": [
-            "HIGH",
-            "MEDIUM",
-            "LOW",
-            null
-          ]
+          "enum": ["HIGH", "MEDIUM", "LOW", null]
         },
         "humanCheckedBy": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "maxLength": 40
         },
         "humanCheckedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "format": "date-time"
         }
       }
     },
     "asset": {
       "type": "object",
-      "required": [
-        "ref"
-      ],
+      "required": ["ref"],
       "additionalProperties": false,
       "properties": {
         "ref": {
