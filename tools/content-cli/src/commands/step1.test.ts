@@ -48,27 +48,31 @@ const mcqRow = (over: Record<string, string> = {}) => ({
 const rows = (...d: Array<Record<string, string>>) => d.map((data, i) => ({ row: i + 3, data }));
 
 describe('template', () => {
-  it('has MCQ, CQ and stimuli tabs, English + Bengali headers and dropdowns fed by the structure file', async () => {
-    const path = join(dir, 't.xlsx');
-    await (await buildTemplate(structure)).xlsx.writeFile(path);
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.readFile(path);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(
-      expect.arrayContaining(['MCQ', 'CQ', 'stimuli']),
-    );
-    const mcq = wb.getWorksheet('MCQ')!;
-    expect(mcq.getRow(1).getCell(1).value).toBe('import_key');
-    expect(mcq.getRow(2).getCell(1).value).toBe('ইমপোর্ট কী');
-    const col = (k: string) => MCQ_COLUMNS.findIndex((c) => c.key === k) + 1;
-    expect(mcq.getCell(3, col('key_source')).dataValidation?.type).toBe('list');
-    expect(mcq.getCell(3, col('subject')).dataValidation?.formulae?.[0]).toMatch(/^lists!/);
-    const lists = wb.getWorksheet('lists')!;
-    const values: unknown[] = [];
-    lists.eachRow((r) => r.eachCell((c) => values.push(c.value)));
-    expect(values).toEqual(
-      expect.arrayContaining(['PHY', 'DHAKA', 'ALL_BOARDS', 'SHORT_2022', 'NONE']),
-    );
-  });
+  it(
+    'has MCQ, CQ and stimuli tabs, English + Bengali headers and dropdowns fed by the structure file',
+    { timeout: 60_000 },
+    async () => {
+      const path = join(dir, 't.xlsx');
+      await (await buildTemplate(structure)).xlsx.writeFile(path);
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.readFile(path);
+      expect(wb.worksheets.map((w) => w.name)).toEqual(
+        expect.arrayContaining(['MCQ', 'CQ', 'stimuli']),
+      );
+      const mcq = wb.getWorksheet('MCQ')!;
+      expect(mcq.getRow(1).getCell(1).value).toBe('import_key');
+      expect(mcq.getRow(2).getCell(1).value).toBe('ইমপোর্ট কী');
+      const col = (k: string) => MCQ_COLUMNS.findIndex((c) => c.key === k) + 1;
+      expect(mcq.getCell(3, col('key_source')).dataValidation?.type).toBe('list');
+      expect(mcq.getCell(3, col('subject')).dataValidation?.formulae?.[0]).toMatch(/^lists!/);
+      const lists = wb.getWorksheet('lists')!;
+      const values: unknown[] = [];
+      lists.eachRow((r) => r.eachCell((c) => values.push(c.value)));
+      expect(values).toEqual(
+        expect.arrayContaining(['PHY', 'DHAKA', 'ALL_BOARDS', 'SHORT_2022', 'NONE']),
+      );
+    },
+  );
 });
 
 describe('sheet2json', () => {

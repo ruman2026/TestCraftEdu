@@ -24,8 +24,8 @@ describe('cli skeleton', () => {
       ].sort(),
     );
   });
-  it('unimplemented commands fail with exit code 2', async () => {
-    expect(await run(['explain', 'x.json'])).toBe(2);
+  it('an unknown command is a usage error', async () => {
+    expect(await run(['nope'])).not.toBe(0);
   });
 });
 

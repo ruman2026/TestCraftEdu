@@ -9,6 +9,8 @@ import { compareCommand } from './commands/compare';
 import { lintCommand } from './commands/lint';
 import { reportCommand } from './commands/report';
 import { applyReviewCommand } from './commands/apply-review';
+import { explainCommand } from './commands/explain';
+import { exportCommand } from './commands/export';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const HANDLERS: Record<string, (...a: any[]) => Promise<void>> = {
@@ -21,6 +23,8 @@ const HANDLERS: Record<string, (...a: any[]) => Promise<void>> = {
   lint: lintCommand,
   report: reportCommand,
   'apply-review': applyReviewCommand,
+  explain: explainCommand,
+  export: exportCommand,
 };
 
 import { CLI_VERSION } from './lib/version';
@@ -97,6 +101,19 @@ export const COMMANDS: ReadonlyArray<{
     name: 'explain',
     args: '<batch>',
     summary: 'AI drafts explanations from supplied source text (human review required)',
+    options: [
+      ['--provider <p>', 'openai-compat | anthropic'],
+      ['--tier <1|2>', 'Tier 2 (default) adds option notes and a misconception'],
+      [
+        '--source <file>',
+        'JSON {importKey: source text}; the only place a sourceRef may come from',
+      ],
+      ['--style-guide <file>', 'style guide text appended to the prompt'],
+      ['--concurrency <n>', 'parallel requests (default 1)'],
+      ['--delay-ms <ms>', 'pause after each request (default 0)'],
+      ['--force', 're-draft records that already have an AI draft'],
+      ['-o, --out <file>', 'write here instead of in place'],
+    ],
   },
   {
     name: 'lint',
@@ -126,7 +143,11 @@ export const COMMANDS: ReadonlyArray<{
     name: 'export',
     args: '<batch>',
     summary: 'Build import.zip; refuses while Red or unconfirmed keys remain',
-    options: [['-o, --out <file>', 'import.zip']],
+    options: [
+      ['-o, --out <file>', 'import.zip'],
+      ['--structure <file>', 'academic-structure JSON (code resolution)'],
+      ['--assets <dir>', 'folder for file: refs (default: next to the batch)'],
+    ],
   },
 ];
 
