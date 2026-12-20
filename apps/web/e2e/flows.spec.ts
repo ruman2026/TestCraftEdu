@@ -680,6 +680,7 @@ test.describe('imports (P1-S6): access and upload', () => {
 // review, commit, report, rollback. The worker is started here and stopped here.
 test.describe('imports (P1-S6): the full flow with the worker', () => {
   let worker: ChildProcess | undefined;
+  let workerLog = '';
   const key = (n: number) => `e2e-${RUN}-mcq-${String(n).padStart(2, '0')}`;
   const rec = (n: number, stem: string) => ({
     importKey: key(n),
@@ -695,9 +696,11 @@ test.describe('imports (P1-S6): the full flow with the worker', () => {
   test.beforeAll(async () => {
     worker = spawn(process.execPath, [path.resolve(__dirname, '../../worker/dist/worker.js')], {
       cwd: path.resolve(__dirname, '../../..'),
-      env: { ...process.env, DATABASE_URL: DB, NODE_ENV: 'development', LOG_LEVEL: 'warn' },
-      stdio: 'ignore',
+      env: { ...process.env, DATABASE_URL: DB, NODE_ENV: 'development', LOG_LEVEL: 'info' },
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
+    worker.stdout?.on('data', (d: Buffer) => (workerLog += d.toString()));
+    worker.stderr?.on('data', (d: Buffer) => (workerLog += d.toString()));
     // The worker owns the pgboss schema and the queues; wait until the import queues exist.
     for (let i = 0; i < 60; i++) {
       const r = await q<{ n: string }>(
@@ -707,6 +710,9 @@ test.describe('imports (P1-S6): the full flow with the worker', () => {
       await new Promise((r2) => setTimeout(r2, 1000));
     }
     throw new Error('worker did not create the import queues');
+  });
+  test.afterEach(async ({}, info) => {
+    if (info.status !== info.expectedStatus) console.log('WORKER LOG\n' + workerLog.slice(-6000));
   });
   test.afterAll(async () => {
     worker?.kill();
