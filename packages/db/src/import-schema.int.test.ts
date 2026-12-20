@@ -115,7 +115,7 @@ describe('ImportBatch and ImportRow constraints', () => {
     await createImportBatchForTests(prisma, authorId, { status: 'COMMITTED' });
   });
 
-  it('rows are unique per (batch, rowIndex); a decision needs a held row; DIFFERENT needs a reason', async () => {
+  it('rows are unique per (batch, rowIndex); DIFFERENT needs a reason', async () => {
     const batch = await createImportBatchForTests(prisma, authorId);
     const row = (over: Record<string, unknown>) =>
       prisma.importRow.create({
@@ -130,7 +130,6 @@ describe('ImportBatch and ImportRow constraints', () => {
       });
     await row({});
     await expect(row({})).rejects.toThrow();
-    await expect(row({ rowIndex: 1, decision: 'SAME_ADD_APPEARANCE' })).rejects.toThrow();
     await expect(
       row({ rowIndex: 2, action: 'HELD_DUPLICATE', decision: 'DIFFERENT' }),
     ).rejects.toThrow();

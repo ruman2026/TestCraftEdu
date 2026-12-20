@@ -133,9 +133,7 @@ ALTER TABLE "ImportBatch" ADD CONSTRAINT "import_batch_counts_object" CHECK (jso
 CREATE UNIQUE INDEX "import_batch_one_committing" ON "ImportBatch" ((1)) WHERE "status" = 'COMMITTING';
 
 ALTER TABLE "ImportRow" ADD CONSTRAINT "import_row_index_nonneg" CHECK ("rowIndex" >= 0);
--- A duplicate decision exists only on a held row; "create anyway" needs a reason (E.7).
-ALTER TABLE "ImportRow" ADD CONSTRAINT "import_row_decision_only_held"
-  CHECK ("decision" IS NULL OR "action" = 'HELD_DUPLICATE');
+-- The importer's decision stays on the row after it is applied (the action then shows the outcome); "create anyway" needs a reason (E.7).
 ALTER TABLE "ImportRow" ADD CONSTRAINT "import_row_different_needs_reason"
   CHECK ("decision" IS DISTINCT FROM 'DIFFERENT' OR length(btrim(coalesce("decisionReason", ''))) > 0);
 ALTER TABLE "ImportRow" ADD CONSTRAINT "import_row_messages_array" CHECK (jsonb_typeof("messages") = 'array');

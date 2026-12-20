@@ -324,6 +324,18 @@ function issueToMessage(i: FieldIssue): ImportMessage {
   return err(code, i.path, text);
 }
 
+/**
+ * The editable content of a schema-valid record, with every rich string passed through `rewrite` first.
+ * The commit job feeds this to the question services, which prepare it again (same code, same hashes).
+ */
+export function recordToContent(
+  record: ImportRecord,
+  rewrite: (text: string) => string = (t) => t,
+  stimulusHash: string | null = null,
+): McqContent | CqContent {
+  return toContent(rewriteRecord(record, rewrite), stimulusHash);
+}
+
 function toContent(r: ImportRecord, stimulusHash: string | null): McqContent | CqContent {
   if (r.type === 'MCQ') {
     const ex = r.explanation;

@@ -591,7 +591,7 @@ export async function transitionQuestion(
 export async function createStimulusGroup(
   prisma: PrismaClient,
   actor: QuestionActor,
-  input: { titleBn?: string | null; body: string },
+  input: { titleBn?: string | null; body: string; importBatchId?: string | null },
   opts: ServiceOptions = {},
 ): Promise<QResult<{ stimulusGroupId: string; reused: boolean }>> {
   assertCan(actor, 'question.edit');
@@ -604,7 +604,7 @@ export async function createStimulusGroup(
 async function insertStimulus(
   tx: Tx,
   actor: QuestionActor,
-  input: { titleBn?: string | null; body: string },
+  input: { titleBn?: string | null; body: string; importBatchId?: string | null },
   opts: ServiceOptions,
 ): Promise<
   { ok: true; id: string; contentHash: string; reused: boolean } | ReturnType<typeof fail>
@@ -641,6 +641,7 @@ async function insertStimulus(
       bodyHtml: r.html,
       contentHash,
       createdById: actor.user.id,
+      importBatchId: input.importBatchId ?? null,
     },
   });
   await writeAudit(tx, {
