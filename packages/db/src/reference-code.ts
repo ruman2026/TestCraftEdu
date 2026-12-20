@@ -11,3 +11,9 @@ export function generateReferenceCode(): string {
 }
 
 export const REFERENCE_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{6}$/;
+
+/** Question.publicCode: `Q` + 6 Crockford Base32 characters (PRD D.3.1, founder-approved). */
+export const PUBLIC_CODE_PATTERN = /^Q[0-9A-HJKMNP-TV-Z]{6}$/;
+export function generatePublicCode(): string {
+  return `Q${generateReferenceCode()}`;
+}

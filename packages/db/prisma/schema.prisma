@@ -62,11 +62,16 @@ model User {
   createdAt          DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
 
-  sessions       Session[]
-  accounts       Account[]
-  roles          UserRole[]
-  granted        UserRole[]                @relation("RoleGrantor")
-  editorSubjects EditorSubjectAssignment[]
+  sessions         Session[]
+  accounts         Account[]
+  roles            UserRole[]
+  granted          UserRole[]                @relation("RoleGrantor")
+  editorSubjects   EditorSubjectAssignment[]
+  questionsCreated Question[]                @relation("QuestionCreatedBy")
+  questionsOwned   Question[]                @relation("QuestionOwnerTeacher")
+  versionsCreated  QuestionVersion[]         @relation("VersionCreatedBy")
+  stimuliCreated   StimulusGroup[]           @relation("StimulusCreatedBy")
+  assetsCreated    MediaAsset[]              @relation("AssetCreatedBy")
 }
 
 model Session {
@@ -376,4 +381,338 @@ model EditorSubjectAssignment {
 
   @@id([userId, subjectId])
   @@index([subjectId])
+}
+
+// ───────── P1-S4: question core (PRD D.3, E.2) ─────────
+// Content rows are immutable once written (triggers in 0004): QuestionVersion, McqOption, McqAnswerKey,
+// QuestionExplanation, OptionExplanation, CqSubQuestion, CqSubQuestionAnswer, QuestionVersionAsset and
+// StimulusGroup. Edits create a new version. Everything Prisma cannot express (CHECKs, partial unique
+// indexes, triggers, the deferred completeness trigger, trigram indexes) lives in 0004_question_core.
+// Deviation from DATABASE_SCHEMA.md: QuestionVersion.importBatchId is a plain column; its FK to ImportBatch
+// arrives with that table in P1-S6.
+
+enum QuestionType {
+  MCQ
+  CQ
+}
+
+enum QuestionStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN_PENDING_REVIEW
+  ARCHIVED
+}
+
+enum RightsStatus {
+  UNKNOWN
+  ORIGINAL
+  OFFICIAL_EXAM_PAPER
+  LICENSED
+  TEACHER_OWNED
+  THIRD_PARTY_UNLICENSED
+}
+
+enum SourceType {
+  BOARD_PAPER
+  UNIVERSITY_PAPER
+  TEXTBOOK
+  GUIDE_BOOK
+  TEST_PAPER
+  TEAM_ORIGINAL
+  OTHER
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  AI_TRIAGED
+  HUMAN_CHECKED
+  VERIFIED
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum AiTriage {
+  GREEN
+  YELLOW
+  RED
+  NOT_RUN
+}
+
+enum ChangeKind {
+  INITIAL
+  TYPO
+  ANSWER_KEY_CORRECTION
+  EXPLANATION
+  FORMATTING
+  OTHER
+}
+
+enum McqFormat {
+  STANDARD
+  MULTIPLE_COMPLETION
+}
+
+enum ContentOrigin {
+  HUMAN
+  AI_DRAFTED
+  AI_DRAFTED_HUMAN_EDITED
+}
+
+enum CqLabel {
+  KA
+  KHA
+  GA
+  GHA
+}
+
+enum CognitiveLevel {
+  KNOWLEDGE
+  COMPREHENSION
+  APPLICATION
+  HIGHER_ABILITY
+}
+
+/// Stable identity of a question (PRD D.3.1). `type`, `publicCode` and `createdById` never change.
+model Question {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  /// `Q` + 6 Crockford Base32 characters (founder-approved), URL-safe.
+  publicCode         String             @unique
+  type               QuestionType
+  importKey          String?            @unique
+  currentVersionId   String?            @unique @db.Uuid
+  status             QuestionStatus     @default(DRAFT)
+  isSample           Boolean            @default(false)
+  rightsStatus       RightsStatus       @default(UNKNOWN)
+  sourceType         SourceType?
+  sourceNote         String?
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  /// Teacher private questions (Phase 3). Never public.
+  ownerTeacherId     String?            @db.Uuid
+  /// Reserved for platform Model Tests; never public (PRD D.3.1).
+  examOnly           Boolean            @default(false)
+  stimulusGroupId    String?            @db.Uuid
+  stimulusOrder      Int?
+  createdById        String             @db.Uuid
+  publishedAt        DateTime?          @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
+
+  currentVersion QuestionVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict)
+  versions       QuestionVersion[] @relation("VersionsOfQuestion")
+  stimulusGroup  StimulusGroup?    @relation(fields: [stimulusGroupId], references: [id], onDelete: Restrict)
+  createdBy      User              @relation("QuestionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  ownerTeacher   User?             @relation("QuestionOwnerTeacher", fields: [ownerTeacherId], references: [id], onDelete: Restrict)
+  search         QuestionSearch?
+
+  @@index([status, type])
+  @@index([stimulusGroupId, stimulusOrder])
+}
+
+/// Immutable passage block shared by several MCQs (PRD D.3.8). Editing creates a new row.
+model StimulusGroup {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  titleBn     String?
+  bodySource  String
+  bodyHtml    String
+  contentHash String   @db.Char(64)
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  createdBy User              @relation("StimulusCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  questions Question[]
+  versions  QuestionVersion[]
+
+  @@index([contentHash])
+}
+
+/// Immutable version of a question's content (PRD D.3.2).
+model QuestionVersion {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  questionId      String          @db.Uuid
+  versionNo       Int
+  language        ContentLanguage
+  stemSource      String
+  stemHtml        String
+  searchText      String
+  /// Duplicate detection only (HELD_DUPLICATE): normalized stem + sorted options / CQ prompts.
+  duplicateHash   String          @db.Char(64)
+  /// UPSERT decisions only: every versioned content field.
+  versionHash     String          @db.Char(64)
+  mcqFormat       McqFormat?
+  stimulusGroupId String?         @db.Uuid
+  difficulty      Difficulty?
+  defaultMarks    Decimal         @db.Decimal(5, 2)
+  aiTriage        AiTriage        @default(NOT_RUN)
+  aiTriageCodes   String[]        @default([])
+  humanCheckedBy  String?
+  humanCheckedAt  DateTime?       @db.Timestamptz(3)
+  changeNote      String?
+  changeKind      ChangeKind
+  createdById     String          @db.Uuid
+  /// FK to ImportBatch is added in P1-S6 (that table does not exist yet).
+  importBatchId   String?         @db.Uuid
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+
+  question      Question               @relation("VersionsOfQuestion", fields: [questionId], references: [id], onDelete: Restrict)
+  currentOf     Question?              @relation("CurrentVersion")
+  stimulusGroup StimulusGroup?         @relation(fields: [stimulusGroupId], references: [id], onDelete: Restrict)
+  createdBy     User                   @relation("VersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  options       McqOption[]
+  answerKey     McqAnswerKey?
+  explanation   QuestionExplanation?
+  optionNotes   OptionExplanation[]
+  subQuestions  CqSubQuestion[]
+  assets        QuestionVersionAsset[]
+  searchRows    QuestionSearch[]
+
+  @@unique([questionId, versionNo])
+  @@index([duplicateHash])
+  @@index([questionId, versionHash])
+  @@index([stimulusGroupId])
+}
+
+model McqOption {
+  id                String @id @default(uuid(7)) @db.Uuid
+  questionVersionId String @db.Uuid
+  position          Int
+  bodySource        String
+  bodyHtml          String
+  searchText        String
+
+  version     QuestionVersion    @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  answerKey   McqAnswerKey?
+  explanation OptionExplanation?
+
+  @@unique([questionVersionId, position])
+}
+
+/// Answer bearing: never selected by exam, list or PDF queries (PRD D.3.3, L.2).
+model McqAnswerKey {
+  questionVersionId String @id @db.Uuid
+  correctOptionId   String @unique @db.Uuid
+
+  version       QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  correctOption McqOption       @relation(fields: [correctOptionId], references: [id], onDelete: Restrict)
+}
+
+/// Answer bearing (explanations reveal the key).
+model QuestionExplanation {
+  questionVersionId   String        @id @db.Uuid
+  tier                Int
+  conceptSource       String?
+  conceptHtml         String?
+  reasoningSource     String?
+  reasoningHtml       String?
+  misconceptionSource String?
+  misconceptionHtml   String?
+  sourceRef           String?
+  origin              ContentOrigin
+  generatorLabel      String?
+  styleGuideVersion   String?
+
+  version QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+}
+
+/// Answer bearing ("why this option is right or wrong").
+model OptionExplanation {
+  id                String @id @default(uuid(7)) @db.Uuid
+  questionVersionId String @db.Uuid
+  optionId          String @unique @db.Uuid
+  noteSource        String
+  noteHtml          String
+
+  version QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  option  McqOption       @relation(fields: [optionId], references: [id], onDelete: Restrict)
+
+  @@index([questionVersionId])
+}
+
+model CqSubQuestion {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  questionVersionId String          @db.Uuid
+  label             CqLabel
+  position          Int
+  promptSource      String
+  promptHtml        String
+  marks             Decimal         @db.Decimal(4, 2)
+  cognitiveLevel    CognitiveLevel?
+
+  version QuestionVersion      @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  answer  CqSubQuestionAnswer?
+
+  @@unique([questionVersionId, label])
+  @@unique([questionVersionId, position])
+}
+
+/// Answer bearing: CQ answers never reach the PDF worker or any exam/list payload (CLAUDE.md hard rule).
+model CqSubQuestionAnswer {
+  subQuestionId String        @id @db.Uuid
+  answerSource  String
+  answerHtml    String
+  origin        ContentOrigin
+  sourceRef     String?
+
+  subQuestion CqSubQuestion @relation(fields: [subQuestionId], references: [id], onDelete: Restrict)
+}
+
+/// The file (r2Key, sha256, mimeType, bytes) never changes; alt text and rights note are editable (audited).
+model MediaAsset {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  r2Key       String   @unique
+  sha256      String   @unique @db.Char(64)
+  mimeType    String
+  widthPx     Int?
+  heightPx    Int?
+  bytes       Int
+  altTextBn   String?
+  altTextEn   String?
+  rightsNote  String?
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  createdBy User                   @relation("AssetCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  versions  QuestionVersionAsset[]
+}
+
+model QuestionVersionAsset {
+  questionVersionId String @db.Uuid
+  assetId           String @db.Uuid
+
+  version QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  asset   MediaAsset      @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@id([questionVersionId, assetId])
+  @@index([assetId])
+}
+
+/// One denormalized row per question (PRD D.3.7), rebuilt whole by refreshQuestionSearch() in the same
+/// transaction as every write that affects it. Mapping/appearance/variant arrays stay empty until P1-S5.
+model QuestionSearch {
+  questionId         String       @id @db.Uuid
+  currentVersionId   String       @db.Uuid
+  type               QuestionType
+  subjectIds         String[]     @db.Uuid
+  chapterIds         String[]     @db.Uuid
+  topicIds           String[]     @db.Uuid
+  examBodyIds        String[]     @db.Uuid
+  years              Int[]
+  latestYear         Int?
+  syllabusVariantIds String[]     @db.Uuid
+  searchText         String
+  /// False for examOnly, teacher-private, sample and non-published questions.
+  isPublic           Boolean
+
+  question       Question        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  currentVersion QuestionVersion @relation(fields: [currentVersionId], references: [id], onDelete: Restrict)
+
+  @@index([isPublic])
+  @@index([subjectIds], map: "qsearch_subjects", type: Gin)
+  @@index([chapterIds], map: "qsearch_chapters", type: Gin)
+  @@index([topicIds], map: "qsearch_topics", type: Gin)
+  @@index([examBodyIds], map: "qsearch_bodies", type: Gin)
+  @@index([years], map: "qsearch_years", type: Gin)
 }
