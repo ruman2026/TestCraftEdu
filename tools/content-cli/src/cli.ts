@@ -11,6 +11,7 @@ import { reportCommand } from './commands/report';
 import { applyReviewCommand } from './commands/apply-review';
 import { explainCommand } from './commands/explain';
 import { exportCommand } from './commands/export';
+import { extractCommand } from './extract/extract';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const HANDLERS: Record<string, (...a: any[]) => Promise<void>> = {
@@ -25,6 +26,7 @@ const HANDLERS: Record<string, (...a: any[]) => Promise<void>> = {
   'apply-review': applyReviewCommand,
   explain: explainCommand,
   export: exportCommand,
+  extract: extractCommand,
 };
 
 import { CLI_VERSION } from './lib/version';
@@ -44,6 +46,37 @@ export const COMMANDS: ReadonlyArray<{
     options: [
       ['-o, --out <file>', 'output .xlsx'],
       ['--structure <file>', 'academic-structure JSON for dropdowns'],
+    ],
+  },
+  {
+    name: 'extract',
+    args: '<pdf-or-image-folder>',
+    summary:
+      'Draft a sheet from a PDF or page images with a vision model; crops diagrams for review',
+    options: [
+      ['-o, --out <file>', 'draft .xlsx (default draft.xlsx)'],
+      ['--board <b>', 'board code, e.g. DHAKA'],
+      ['--year <y>', 'exam year'],
+      ['--subject <s>', 'subject code, e.g. PHY'],
+      ['--paper <n>', 'paper number'],
+      ['--section <s>', 'MCQ | CQ | BOTH (default BOTH)'],
+      ['--exam-kind <k>', 'HSC_BOARD, SSC_BOARD, ADMISSION, …'],
+      ['--structure <file>', 'academic-structure JSON (dropdowns and code checks)'],
+      ['--pages <spec>', 'e.g. 1-4,7 (1-based)'],
+      ['--assets-dir <dir>', 'figure files (default: assets next to the output)'],
+      ['--review-html <file>', 'contact sheet (default: figures-review.html next to the output)'],
+      ['--dpi <n>', 'PDF render resolution (default 250)'],
+      ['--vision-max-px <n>', 'longest side of the image sent to the model (default 2200)'],
+      ['--provider <p>', 'openai-compat (AI_VISION_* or AI_*) | anthropic'],
+      ['--concurrency <n>', 'parallel pages (default 1)'],
+      ['--delay-ms <ms>', 'pause after each page (default 6000, for free tiers)'],
+      ['--resume', 'reuse pages already extracted (checkpoint cache)'],
+      ['--no-trim', 'keep the padded box, do not trim white space'],
+      ['--overwrite-figures', 'replace figure files even if they were edited by hand'],
+      [
+        '--key-source <s>',
+        'BOARD_OFFICIAL | BOOK_KEY | TEAM: fill keys the page prints (otherwise left blank)',
+      ],
     ],
   },
   {
