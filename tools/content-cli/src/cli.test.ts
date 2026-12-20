@@ -14,6 +14,7 @@ describe('cli skeleton', () => {
         'compare',
         'explain',
         'export',
+        'extract',
         'lint',
         'normalize',
         'report',

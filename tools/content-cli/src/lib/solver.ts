@@ -29,62 +29,75 @@ function retryAfterMs(h: string | null): number | null {
   return Number.isNaN(t) ? null : Math.max(0, t - Date.now());
 }
 
+export interface ChatConfig {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
+
+/**
+ * One OpenAI-compatible chat completion with retry/backoff on 429 / transient 5xx / network errors.
+ * Shared by the text `Solver` and the vision extractor so both pace identically. `messages` may carry
+ * multimodal content parts. Errors never echo bodies or keys.
+ */
+export async function chatCompletion(
+  cfg: ChatConfig,
+  messages: unknown[],
+  retry: RetryOptions = {},
+  fetchFn: typeof fetch = fetch,
+): Promise<string> {
+  const { maxRetries = 5, baseDelayMs = 1000, maxDelayMs = 30_000, sleep = realSleep } = retry;
+  const url = `${cfg.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  const body = JSON.stringify({ model: cfg.model, temperature: 0, messages });
+  for (let attempt = 0; ; attempt++) {
+    let res: Response | null = null;
+    try {
+      res = await fetchFn(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}` },
+        body,
+      });
+    } catch {
+      // network error: treated as transient
+    }
+    if (res?.ok) {
+      const json = (await res.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
+      const text = json.choices?.[0]?.message?.content;
+      if (typeof text !== 'string' || !text.trim()) throw new CliError('AI reply had no text');
+      return text;
+    }
+    const transient = res === null || TRANSIENT.has(res.status);
+    if (!transient || attempt >= maxRetries)
+      throw new CliError(
+        `AI request failed${res ? ` with HTTP ${res.status}` : ' (network error)'}`,
+      );
+    const wait =
+      retryAfterMs(res?.headers.get('retry-after') ?? null) ?? baseDelayMs * 2 ** attempt;
+    await sleep(Math.min(wait, maxDelayMs));
+  }
+}
+
 /** OpenAI-compatible chat completions over Node's built-in fetch. Works with Gemini's OpenAI endpoint, NVIDIA NIM, OpenRouter, DeepSeek, OpenAI. */
 export class OpenAiCompatSolver implements Solver {
   readonly label: string;
   constructor(
-    private readonly cfg: { baseUrl: string; apiKey: string; model: string },
+    private readonly cfg: ChatConfig,
     private readonly retry: RetryOptions = {},
     private readonly fetchFn: typeof fetch = fetch,
   ) {
     this.label = `openai-compat:${cfg.model}`;
   }
 
-  async complete(req: { system: string; user: string }): Promise<string> {
-    const {
-      maxRetries = 5,
-      baseDelayMs = 1000,
-      maxDelayMs = 30_000,
-      sleep = realSleep,
-    } = this.retry;
-    const url = `${this.cfg.baseUrl.replace(/\/+$/, '')}/chat/completions`;
-    const body = JSON.stringify({
-      model: this.cfg.model,
-      temperature: 0,
-      messages: [
+  complete(req: { system: string; user: string }): Promise<string> {
+    return chatCompletion(
+      this.cfg,
+      [
         { role: 'system', content: req.system },
         { role: 'user', content: req.user },
       ],
-    });
-    for (let attempt = 0; ; attempt++) {
-      let res: Response | null = null;
-      try {
-        res = await this.fetchFn(url, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            authorization: `Bearer ${this.cfg.apiKey}`,
-          },
-          body,
-        });
-      } catch {
-        // network error: treated as transient
-      }
-      if (res?.ok) {
-        const json = (await res.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
-        const text = json.choices?.[0]?.message?.content;
-        if (typeof text !== 'string' || !text.trim()) throw new CliError('AI reply had no text');
-        return text;
-      }
-      const transient = res === null || TRANSIENT.has(res.status);
-      if (!transient || attempt >= maxRetries)
-        throw new CliError(
-          `AI request failed${res ? ` with HTTP ${res.status}` : ' (network error)'}`,
-        ); // never echo bodies or keys
-      const wait =
-        retryAfterMs(res?.headers.get('retry-after') ?? null) ?? baseDelayMs * 2 ** attempt;
-      await sleep(Math.min(wait, maxDelayMs));
-    }
+      this.retry,
+      this.fetchFn,
+    );
   }
 }
 
