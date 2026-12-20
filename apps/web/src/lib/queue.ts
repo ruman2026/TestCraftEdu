@@ -10,7 +10,7 @@ import { getLogger } from './logger';
 const g = globalThis as unknown as { __hscBoss?: Promise<PgBoss> };
 
 export function getBoss(): Promise<PgBoss> {
-  g.__hscBoss ??= (async () => {
+  const fresh = (g.__hscBoss ??= (async () => {
     const b = new PgBoss({
       connectionString: getEnv().DATABASE_URL,
       max: 2,
@@ -21,6 +21,10 @@ export function getBoss(): Promise<PgBoss> {
     b.on('error', (err) => getLogger().error('pg-boss (web) error', errorFields(err)));
     await b.start();
     return b;
-  })();
-  return g.__hscBoss;
+  })());
+  // A failed start (the worker has not created the pgboss schema yet) must not be cached forever.
+  fresh.catch(() => {
+    if (g.__hscBoss === fresh) g.__hscBoss = undefined;
+  });
+  return fresh;
 }
