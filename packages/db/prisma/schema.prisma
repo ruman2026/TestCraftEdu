@@ -62,16 +62,19 @@ model User {
   createdAt          DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
 
-  sessions         Session[]
-  accounts         Account[]
-  roles            UserRole[]
-  granted          UserRole[]                @relation("RoleGrantor")
-  editorSubjects   EditorSubjectAssignment[]
-  questionsCreated Question[]                @relation("QuestionCreatedBy")
-  questionsOwned   Question[]                @relation("QuestionOwnerTeacher")
-  versionsCreated  QuestionVersion[]         @relation("VersionCreatedBy")
-  stimuliCreated   StimulusGroup[]           @relation("StimulusCreatedBy")
-  assetsCreated    MediaAsset[]              @relation("AssetCreatedBy")
+  sessions           Session[]
+  accounts           Account[]
+  roles              UserRole[]
+  granted            UserRole[]                @relation("RoleGrantor")
+  editorSubjects     EditorSubjectAssignment[]
+  questionsCreated   Question[]                @relation("QuestionCreatedBy")
+  questionsOwned     Question[]                @relation("QuestionOwnerTeacher")
+  versionsCreated    QuestionVersion[]         @relation("VersionCreatedBy")
+  stimuliCreated     StimulusGroup[]           @relation("StimulusCreatedBy")
+  assetsCreated      MediaAsset[]              @relation("AssetCreatedBy")
+  familiesCreated    QuestionFamily[]          @relation("FamilyCreatedBy")
+  familyMembersAdded FamilyMember[]            @relation("FamilyMemberAddedBy")
+  appearancesCreated QuestionAppearance[]      @relation("AppearanceCreatedBy")
 }
 
 model Session {
@@ -183,8 +186,9 @@ model Level {
   createdAt DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
 
-  curricula CurriculumVersion[]
-  groups    StudyGroup[]
+  curricula   CurriculumVersion[]
+  groups      StudyGroup[]
+  examSources ExamSource[]
 }
 
 model CurriculumVersion {
@@ -200,9 +204,10 @@ model CurriculumVersion {
   createdAt         DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
 
-  level    Level             @relation(fields: [levelId], references: [id], onDelete: Restrict)
-  subjects Subject[]
-  variants SyllabusVariant[]
+  level       Level             @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  subjects    Subject[]
+  variants    SyllabusVariant[]
+  examSources ExamSource[]
 
   @@unique([levelId, code])
 }
@@ -243,6 +248,7 @@ model Subject {
   groups            SubjectGroup[]
   papers            Paper[]
   editors           EditorSubjectAssignment[]
+  examSources       ExamSource[]
 
   @@unique([curriculumVersionId, code])
   @@unique([curriculumVersionId, slug])
@@ -274,8 +280,9 @@ model Paper {
   createdAt DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
 
-  subject  Subject   @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  chapters Chapter[]
+  subject     Subject      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapters    Chapter[]
+  examSources ExamSource[]
 
   @@unique([subjectId, paperNo])
   @@unique([subjectId, slug])
@@ -293,9 +300,11 @@ model Chapter {
   createdAt DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
 
-  paper        Paper                 @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  paper        Paper                     @relation(fields: [paperId], references: [id], onDelete: Restrict)
   topics       Topic[]
   variantItems SyllabusVariantItem[]
+  mappings     QuestionAcademicMapping[]
+  families     QuestionFamily[]
 
   @@unique([paperId, chapterNo])
   @@unique([paperId, slug])
@@ -312,8 +321,9 @@ model Topic {
   createdAt DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
 
-  chapter      Chapter               @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  chapter      Chapter                   @relation(fields: [chapterId], references: [id], onDelete: Restrict)
   variantItems SyllabusVariantItem[]
+  mappings     QuestionAcademicMapping[]
 
   @@unique([chapterId, slug])
   /// Target of the composite FK that proves a variant item's topic belongs to its chapter.
@@ -333,6 +343,8 @@ model ExamBody {
   createdAt DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
 
+  examSources ExamSource[]
+
   @@unique([type, code])
 }
 
@@ -350,6 +362,7 @@ model SyllabusVariant {
 
   curriculumVersion CurriculumVersion     @relation(fields: [curriculumVersionId], references: [id], onDelete: Restrict)
   items             SyllabusVariantItem[]
+  examSources       ExamSource[]
 
   @@unique([curriculumVersionId, code])
 }
@@ -501,12 +514,16 @@ model Question {
   createdAt          DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime           @default(now()) @updatedAt @db.Timestamptz(3)
 
-  currentVersion QuestionVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict)
-  versions       QuestionVersion[] @relation("VersionsOfQuestion")
-  stimulusGroup  StimulusGroup?    @relation(fields: [stimulusGroupId], references: [id], onDelete: Restrict)
-  createdBy      User              @relation("QuestionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  ownerTeacher   User?             @relation("QuestionOwnerTeacher", fields: [ownerTeacherId], references: [id], onDelete: Restrict)
-  search         QuestionSearch?
+  currentVersion   QuestionVersion?          @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict)
+  versions         QuestionVersion[]         @relation("VersionsOfQuestion")
+  stimulusGroup    StimulusGroup?            @relation(fields: [stimulusGroupId], references: [id], onDelete: Restrict)
+  createdBy        User                      @relation("QuestionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  ownerTeacher     User?                     @relation("QuestionOwnerTeacher", fields: [ownerTeacherId], references: [id], onDelete: Restrict)
+  search           QuestionSearch?
+  mappings         QuestionAcademicMapping[]
+  familyMember     FamilyMember?
+  representativeOf QuestionFamily[]          @relation("FamilyRepresentative")
+  appearances      QuestionAppearance[]
 
   @@index([status, type])
   @@index([stimulusGroupId, stimulusOrder])
@@ -560,6 +577,7 @@ model QuestionVersion {
   question      Question               @relation("VersionsOfQuestion", fields: [questionId], references: [id], onDelete: Restrict)
   currentOf     Question?              @relation("CurrentVersion")
   stimulusGroup StimulusGroup?         @relation(fields: [stimulusGroupId], references: [id], onDelete: Restrict)
+  appearances   QuestionAppearance[]   @relation("PrintedVersion")
   createdBy     User                   @relation("VersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   options       McqOption[]
   answerKey     McqAnswerKey?
@@ -715,4 +733,176 @@ model QuestionSearch {
   @@index([topicIds], map: "qsearch_topics", type: Gin)
   @@index([examBodyIds], map: "qsearch_bodies", type: Gin)
   @@index([years], map: "qsearch_years", type: Gin)
+}
+
+// ───────── P1-S5: mappings, families, appearances (PRD D.4) ─────────
+// Everything Prisma cannot express (CHECKs, expression/partial/deferrable unique constraints, triggers,
+// release_family_member, rollback_delete_question) lives in 0005_mappings_families_appearances.
+// Deviation from DATABASE_SCHEMA.md: QuestionFamily/ExamSource use their own two-value status enums
+// (ACTIVE, ARCHIVED per PRD D.4) instead of NodeStatus, and appearances have their own verification enum.
+
+enum VariantType {
+  EXACT_REPEAT
+  REWORDED
+  OPTIONS_CHANGED
+  NUMBERS_CHANGED
+  CONCEPT_SAME
+}
+
+enum ExamSourceKind {
+  HSC_BOARD
+  SSC_BOARD
+  ADMISSION
+  TEST_EXAM
+  MODEL_TEST
+  OTHER
+}
+
+enum ExamSection {
+  MCQ
+  CQ
+  COMBINED
+}
+
+enum MappingSource {
+  IMPORT
+  EDITOR
+  AI_SUGGESTED_ACCEPTED
+}
+
+enum AppearanceVerification {
+  UNVERIFIED
+  HUMAN_CHECKED
+  VERIFIED
+}
+
+enum FamilyStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum ExamSourceStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+/// Classification lives on the Question, not the version (PRD D.4.4). Zero rows = "Needs chapter".
+/// Unique (questionId, chapterId, COALESCE(topicId, nil)) and one-primary partial index are SQL.
+model QuestionAcademicMapping {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  questionId String        @db.Uuid
+  chapterId  String        @db.Uuid
+  topicId    String?       @db.Uuid
+  isPrimary  Boolean       @default(false)
+  source     MappingSource
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  chapter  Chapter  @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  /// Composite FK (topicId, chapterId): MATCH SIMPLE skips it when topicId is null.
+  topic    Topic?   @relation(fields: [topicId, chapterId], references: [id, chapterId], onDelete: Restrict)
+
+  @@index([chapterId, questionId])
+  @@index([topicId])
+  @@index([questionId])
+}
+
+model QuestionFamily {
+  id                       String       @id @default(uuid(7)) @db.Uuid
+  familyKey                String       @unique
+  titleBn                  String?
+  titleEn                  String?
+  primaryChapterId         String?      @db.Uuid
+  /// Must be a member (trigger). Reassigned or cleared before a member is removed (release_family_member).
+  representativeQuestionId String?      @db.Uuid
+  status                   FamilyStatus @default(ACTIVE)
+  createdById              String       @db.Uuid
+  createdAt                DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+
+  primaryChapter         Chapter?       @relation(fields: [primaryChapterId], references: [id], onDelete: Restrict)
+  representativeQuestion Question?      @relation("FamilyRepresentative", fields: [representativeQuestionId], references: [id], onDelete: Restrict)
+  createdBy              User           @relation("FamilyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  members                FamilyMember[]
+}
+
+model FamilyMember {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  familyId    String      @db.Uuid
+  /// Unique: one family per question (PRD D.4.1, acceptance criterion 5).
+  questionId  String      @unique @db.Uuid
+  variantType VariantType
+  addedById   String      @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+
+  family   QuestionFamily @relation(fields: [familyId], references: [id], onDelete: Restrict)
+  question Question       @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  addedBy  User           @relation("FamilyMemberAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+
+  @@index([familyId])
+}
+
+/// One canonical source per board paper: setCode is NULL for HSC_BOARD/SSC_BOARD (check constraint, D.4.2).
+/// Natural-key unique expression index and the consistency triggers are SQL.
+model ExamSource {
+  id                    String           @id @default(uuid(7)) @db.Uuid
+  examBodyId            String           @db.Uuid
+  levelId               String           @db.Uuid
+  curriculumVersionId   String?          @db.Uuid
+  examKind              ExamSourceKind
+  examYear              Int
+  subjectId             String           @db.Uuid
+  paperId               String?          @db.Uuid
+  section               ExamSection
+  setCode               String?
+  unitCode              String?
+  sessionLabel          String?
+  examDate              DateTime?        @db.Date
+  syllabusVariantId     String?          @db.Uuid
+  expectedQuestionCount Int?
+  citation              String?
+  status                ExamSourceStatus @default(ACTIVE)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime         @default(now()) @updatedAt @db.Timestamptz(3)
+
+  examBody          ExamBody             @relation(fields: [examBodyId], references: [id], onDelete: Restrict)
+  level             Level                @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  curriculumVersion CurriculumVersion?   @relation(fields: [curriculumVersionId], references: [id], onDelete: Restrict)
+  subject           Subject              @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  paper             Paper?               @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  syllabusVariant   SyllabusVariant?     @relation(fields: [syllabusVariantId], references: [id], onDelete: Restrict)
+  appearances       QuestionAppearance[]
+
+  @@index([examBodyId, examYear, paperId])
+  @@index([subjectId])
+  @@index([syllabusVariantId])
+}
+
+/// A question as printed in one exam source (PRD D.4.3). (examSourceId, questionId) is unique;
+/// (examSourceId, sortKey) is a DEFERRABLE unique constraint in SQL so a reorder can swap two rows.
+model QuestionAppearance {
+  id                  String                 @id @default(uuid(7)) @db.Uuid
+  questionId          String                 @db.Uuid
+  printedVersionId    String                 @db.Uuid
+  examSourceId        String                 @db.Uuid
+  questionNumberLabel String
+  sortKey             Int
+  marks               Decimal?               @db.Decimal(5, 2)
+  citation            String?
+  verificationStatus  AppearanceVerification @default(UNVERIFIED)
+  createdById         String                 @db.Uuid
+  /// FK to ImportBatch arrives with that table in P1-S6.
+  importBatchId       String?                @db.Uuid
+  createdAt           DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime               @default(now()) @updatedAt @db.Timestamptz(3)
+
+  question       Question        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  printedVersion QuestionVersion @relation("PrintedVersion", fields: [printedVersionId], references: [id], onDelete: Restrict)
+  examSource     ExamSource      @relation(fields: [examSourceId], references: [id], onDelete: Restrict)
+  createdBy      User            @relation("AppearanceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([examSourceId, questionId])
+  @@index([questionId])
+  @@index([examSourceId, sortKey])
+  @@index([printedVersionId])
 }

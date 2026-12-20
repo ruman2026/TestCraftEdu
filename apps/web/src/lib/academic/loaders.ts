@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@hsc/db';
 import type { AcademicNodeDTO, ExamBodyDTO, GroupOptionDTO, NodeKind } from '@/dto/admin/academic';
+import { applyQuestionCounts, examBodyCounts, loadTreeQuestionCounts } from './question-counts';
 import { PROTECTED_EXAM_BODY_CODE } from './service';
 
 const order = [{ sortOrder: 'asc' }, { createdAt: 'asc' }] as const;
@@ -27,7 +28,7 @@ function node(
     number: null,
     status: r.status,
     sortOrder: r.sortOrder,
-    questionCount: 0, // real counts arrive with question mappings (P1-S5)
+    questionCount: 0, // filled by applyQuestionCounts() after the tree is built
     children,
     ...extra,
   };
@@ -89,7 +90,7 @@ export async function loadAcademicTree(prisma: PrismaClient): Promise<AcademicNo
       },
     },
   });
-  return levels.map((l) =>
+  const tree = levels.map((l) =>
     node(
       'level',
       l,
@@ -129,6 +130,8 @@ export async function loadAcademicTree(prisma: PrismaClient): Promise<AcademicNo
       ),
     ),
   );
+  applyQuestionCounts(tree, await loadTreeQuestionCounts(prisma));
+  return tree;
 }
 
 export async function loadGroupOptions(prisma: PrismaClient): Promise<GroupOptionDTO[]> {
@@ -143,9 +146,11 @@ export async function loadExamBodies(prisma: PrismaClient): Promise<ExamBodyDTO[
     orderBy: [...order],
     select: { id: true, type: true, code: true, slug: true, ...names },
   });
-  return rows.map((r) => ({
-    ...r,
-    sourceCount: 0, // exam sources arrive with P1-S5
-    archiveBlocked: r.code === PROTECTED_EXAM_BODY_CODE,
-  }));
+  return Promise.all(
+    rows.map(async (r) => ({
+      ...r,
+      sourceCount: (await examBodyCounts(prisma, r.id)).sourceCount,
+      archiveBlocked: r.code === PROTECTED_EXAM_BODY_CODE,
+    })),
+  );
 }

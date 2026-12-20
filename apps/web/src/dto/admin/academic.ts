@@ -25,7 +25,7 @@ export interface AcademicNodeDTO {
   number: number | null;
   status: NodeStatus;
   sortOrder: number;
-  /** Questions mapped to this node and everything below it. Always 0 until mappings exist (P1-S5). */
+  /** Distinct live (non-archived, non-private) questions mapped to this node and everything below it. */
   questionCount: number;
   /** Subjects only: the groups this subject belongs to. */
   groups?: NodeGroupLinkDTO[];
@@ -51,7 +51,7 @@ export interface ExamBodyDTO {
   nameEn: string;
   status: NodeStatus;
   sortOrder: number;
-  /** Exam sources that use this body; 0 until exam sources exist (P1-S5). */
+  /** ACTIVE exam sources that use this body. */
   sourceCount: number;
   /** ALL_BOARDS: combined-paper imports and the board selector depend on it, so it cannot be archived. */
   archiveBlocked: boolean;

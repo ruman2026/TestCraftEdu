@@ -6,9 +6,20 @@ import type { Tx } from '@/lib/academic/nodes';
  * inside the SAME transaction as every write that can change the row; never update columns piecemeal.
  * Running it twice changes nothing. Selects only non-answer columns: search must never touch the answer key.
  *
- * Mapping, appearance, exam-body and syllabus-variant arrays stay empty until P1-S5 adds those tables;
- * that slice extends this function.
+ * Arrays (PRD D.3.7, D.4):
+ *  - chapterIds / topicIds come strictly from mappings, so an unmapped question never shows in chapter lists.
+ *  - subjectIds are mapped subjects UNION the subjects of its ACTIVE appearance sources, so an unmapped
+ *    board question is still found under a subject filter (the indexed filter that makes 2-character
+ *    searches usable, PRD L.8) without appearing in chapter lists (founder decision, P1-S5).
+ *  - examBodyIds, years, latestYear and syllabusVariantIds come from ACTIVE appearance sources only: an
+ *    archived paper stops matching year/body filters. Academic node status is NOT applied here (students'
+ *    queries join the node tables), so archiving a chapter never needs a mass refresh.
+ *  - All arrays are sorted and de-duplicated: a second run produces a byte-identical row.
  */
+function uniq<T extends string | number>(xs: T[]): T[] {
+  return [...new Set(xs)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 export async function refreshQuestionSearch(questionId: string, tx: Tx): Promise<void> {
   const q = await tx.question.findUnique({
     where: { id: questionId },
@@ -34,18 +45,43 @@ export async function refreshQuestionSearch(questionId: string, tx: Tx): Promise
   const searchText = v.stimulusGroup
     ? `${v.searchText} ${toSearchText(v.stimulusGroup.bodySource)}`.trim()
     : v.searchText;
+  const [mappings, appearances] = await Promise.all([
+    tx.questionAcademicMapping.findMany({
+      where: { questionId },
+      select: {
+        chapterId: true,
+        topicId: true,
+        chapter: { select: { paper: { select: { subjectId: true } } } },
+      },
+    }),
+    tx.questionAppearance.findMany({
+      where: { questionId, examSource: { status: 'ACTIVE' } },
+      select: {
+        examSource: {
+          select: { subjectId: true, examBodyId: true, examYear: true, syllabusVariantId: true },
+        },
+      },
+    }),
+  ]);
+  const sources = appearances.map((a) => a.examSource);
+  const years = uniq(sources.map((s) => s.examYear));
   const isPublic =
     q.status === 'PUBLISHED' && !q.isSample && !q.examOnly && q.ownerTeacherId === null;
   const row = {
     currentVersionId: q.currentVersionId,
     type: q.type,
-    subjectIds: [],
-    chapterIds: [],
-    topicIds: [],
-    examBodyIds: [],
-    years: [],
-    latestYear: null,
-    syllabusVariantIds: [],
+    subjectIds: uniq([
+      ...mappings.map((m) => m.chapter.paper.subjectId),
+      ...sources.map((s) => s.subjectId),
+    ]),
+    chapterIds: uniq(mappings.map((m) => m.chapterId)),
+    topicIds: uniq(mappings.flatMap((m) => (m.topicId ? [m.topicId] : []))),
+    examBodyIds: uniq(sources.map((s) => s.examBodyId)),
+    years,
+    latestYear: years.length ? Math.max(...years) : null,
+    syllabusVariantIds: uniq(
+      sources.flatMap((s) => (s.syllabusVariantId ? [s.syllabusVariantId] : [])),
+    ),
     searchText,
     isPublic,
   };

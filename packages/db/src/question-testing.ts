@@ -9,6 +9,12 @@ export async function wipeQuestionsForTests(prisma: PrismaClient): Promise<void>
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.allow_version_delete', 'on', true)`;
     await tx.questionSearch.deleteMany();
+    await tx.questionAppearance.deleteMany();
+    await tx.questionFamily.updateMany({ data: { representativeQuestionId: null } });
+    await tx.familyMember.deleteMany();
+    await tx.questionFamily.deleteMany();
+    await tx.questionAcademicMapping.deleteMany();
+    await tx.examSource.deleteMany();
     await tx.question.updateMany({ data: { currentVersionId: null, status: 'DRAFT' } });
     await tx.mcqAnswerKey.deleteMany();
     await tx.optionExplanation.deleteMany();
