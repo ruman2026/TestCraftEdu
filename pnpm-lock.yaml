@@ -291,6 +291,9 @@ importers:
 
   packages/content-format:
     dependencies:
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
       katex:
         specifier: 0.19.1
         version: 0.19.1
