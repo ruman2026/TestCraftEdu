@@ -5,7 +5,10 @@ import { z } from 'zod';
  * (max 3 validations waiting: pg-boss only warns, it never rejects on size).
  */
 export const IMPORT_VALIDATE_QUEUE = 'import-validate';
-/** Commit AND rollback jobs share this queue: one write job at a time (policy `singleton`). */
+/**
+ * Commit AND rollback jobs share this queue. Policy `singleton`: at most ONE job is active at a time, however many
+ * workers poll it; further jobs wait their turn (PRD E.8 "one committing batch at a time").
+ */
 export const IMPORT_WRITE_QUEUE = 'import-write';
 export const IMPORT_MAX_QUEUED_VALIDATIONS = 3;
 
@@ -35,6 +38,11 @@ export const importValidateJobSchema = z.object({ batchId: z.uuid() }).strict();
 export type ImportValidateJob = z.infer<typeof importValidateJobSchema>;
 
 export const importWriteJobSchema = z
-  .object({ kind: z.enum(['commit', 'rollback']), batchId: z.uuid() })
+  .object({
+    kind: z.enum(['commit', 'rollback']),
+    batchId: z.uuid(),
+    /** Who asked (rollback is audit-logged under this user and re-authorized by the job). */
+    requestedById: z.uuid(),
+  })
   .strict();
 export type ImportWriteJob = z.infer<typeof importWriteJobSchema>;

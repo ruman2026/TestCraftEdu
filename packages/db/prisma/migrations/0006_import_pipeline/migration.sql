@@ -160,6 +160,8 @@ BEGIN
   END IF;
   PERFORM set_config('app.allow_version_delete', 'on', true);
   UPDATE "Question" SET "currentVersionId" = prev WHERE id = q AND "currentVersionId" = p_version;
+  -- The search row points at the live version with a RESTRICT foreign key; the app rebuilds it afterwards.
+  UPDATE "QuestionSearch" SET "currentVersionId" = prev WHERE "questionId" = q AND "currentVersionId" = p_version;
   DELETE FROM "QuestionAppearance" WHERE "printedVersionId" = p_version AND "importBatchId" = p_batch;
   DELETE FROM "McqAnswerKey"        WHERE "questionVersionId" = p_version;
   DELETE FROM "OptionExplanation"   WHERE "questionVersionId" = p_version;
