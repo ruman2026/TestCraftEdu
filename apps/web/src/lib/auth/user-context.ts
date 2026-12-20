@@ -12,7 +12,13 @@ const cache = new LruTtlCache<AuthUser>(USER_CACHE_MAX, USER_CACHE_TTL_MS);
 export async function loadAuthUser(prisma: PrismaClient, userId: string): Promise<AuthUser | null> {
   const u = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, status: true, emailVerified: true, roles: { select: { role: true } } },
+    select: {
+      id: true,
+      status: true,
+      emailVerified: true,
+      roles: { select: { role: true } },
+      editorSubjects: { select: { subjectId: true } },
+    },
   });
   if (!u) return null;
   return {
@@ -20,7 +26,7 @@ export async function loadAuthUser(prisma: PrismaClient, userId: string): Promis
     status: u.status,
     emailVerified: u.emailVerified,
     roles: u.roles.map((r: { role: Role }) => r.role),
-    editorSubjectIds: [], // EditorSubjectAssignment arrives with Subject in P1-S3
+    editorSubjectIds: u.editorSubjects.map((e: { subjectId: string }) => e.subjectId),
   };
 }
 

@@ -1,6 +1,6 @@
 // Bengali UI copy (PRD C.14, DESIGN_SYSTEM §6: তুমি form, short, no blame).
 //   // DOC    = taken verbatim from the PRD / UI_PAGE_INVENTORY / DESIGN_SYSTEM
-//   // DRAFT  = written for P1-S2, NOT yet approved. Review at Gate 1 sign-off.
+//   // DRAFT  = written for P1-S2 / P1-S3, NOT yet approved. Review at Gate 1 sign-off.
 export const bn = {
   app: { name: 'TestCraftEdu', placeholder: 'শীঘ্রই আসছে' },
   common: {
@@ -106,6 +106,106 @@ export const bn = {
       ADMIN: 'অ্যাডমিন', // DRAFT
       SUPER_ADMIN: 'সুপার অ্যাডমিন', // DRAFT
     },
+  },
+  academic: {
+    title: 'একাডেমিক কাঠামো', // DRAFT
+    add: 'নতুন যোগ করো', // DOC (ADM-02 primary)
+    addChild: 'এর নিচে যোগ করো', // DRAFT
+    emptyTitle: 'এখনো কোনো কাঠামো নেই', // DOC (ADM-02 empty)
+    emptyHint: 'HSC বিজ্ঞান কাঠামো তৈরি করতে সিড স্ক্রিপ্ট চালাও: pnpm db:seed-academic', // DRAFT
+    noChildren: 'এর নিচে এখনো কিছু নেই', // DRAFT
+    kinds: {
+      level: 'স্তর', // DRAFT
+      curriculum: 'সিলেবাস', // DRAFT
+      subject: 'বিষয়', // DRAFT
+      paper: 'পত্র', // DRAFT
+      chapter: 'অধ্যায়', // DRAFT
+      topic: 'টপিক', // DRAFT
+    },
+    status: {
+      label: 'অবস্থা', // DRAFT
+      ACTIVE: 'সক্রিয়', // DRAFT
+      HIDDEN: 'লুকানো', // DRAFT
+      ARCHIVED: 'আর্কাইভ করা', // DRAFT
+    },
+    hiddenByParent: 'এটা শিক্ষার্থীরা দেখবে না: উপরের কোনো স্তর লুকানো বা আর্কাইভ করা', // DRAFT
+    expand: 'নিচের অংশ দেখাও', // DRAFT
+    collapse: 'নিচের অংশ লুকাও', // DRAFT
+    actions: '{name}-এর কাজ', // DRAFT
+    moveUp: 'উপরে নাও', // DRAFT
+    moveDown: 'নিচে নাও', // DRAFT
+    drag: 'টেনে ক্রম বদলাও', // DRAFT
+    rename: 'নাম বদলাও', // DRAFT
+    renameSave: 'নাম সেভ করো', // DRAFT
+    edit: 'সম্পাদনা করো', // DRAFT
+    nameBn: 'নাম (বাংলা)', // DRAFT
+    nameEn: 'নাম (ইংরেজি)', // DRAFT
+    mapped: '{n}টি প্রশ্ন ম্যাপ করা', // DOC (OV-02 example)
+    below: 'নিচে {n}টি', // DRAFT
+    current: 'চলমান', // DRAFT
+    groups: 'গ্রুপ', // DRAFT
+    compulsory: 'আবশ্যিক', // DRAFT
+    inGroup: 'এই গ্রুপে আছে', // DRAFT
+    saved: 'সেভ হয়েছে', // DRAFT
+    archivedDone: 'আর্কাইভ হয়েছে', // DRAFT
+    dialogs: {
+      createTitle: 'নতুন {kind}', // DRAFT
+      editTitle: '{kind} সম্পাদনা', // DRAFT
+      code: 'কোড', // DRAFT
+      codeHelper: 'শুধু বড় হাতের ইংরেজি অক্ষর, সংখ্যা ও _। পরে বদলানো যাবে না।', // DRAFT
+      slug: 'ইউআরএল নাম', // DRAFT
+      slugHelper: 'ছোট হাতের ইংরেজি শব্দ, মাঝে হাইফেন। পরে বদলানো যাবে না।', // DRAFT
+      locked: 'তৈরির পরে বদলানো যায় না', // DRAFT
+      paperNo: 'পত্র নম্বর (০ = একক পত্র)', // DRAFT
+      chapterNo: 'অধ্যায় নম্বর', // DRAFT
+      from: 'কার্যকর শুরুর বছর', // DRAFT
+      to: 'কার্যকর শেষ বছর (ফাঁকা = চলমান)', // DRAFT
+      save: 'সেভ করো', // DOC (OV-01 primary)
+      saving: 'সেভ হচ্ছে…', // DRAFT
+      dirty: 'কিছু পরিবর্তন সেভ করা হয়নি। সেভ না করেই বন্ধ করবে?', // DRAFT
+      keepEditing: 'এডিট চালিয়ে যাও', // DRAFT
+      discard: 'সেভ না করেই বন্ধ করো', // DRAFT
+      errRequired: 'এটা পূরণ করো', // DRAFT
+      errInvalid: 'এই মানটা চলবে না', // DRAFT
+      errSlugTaken: 'এখানে আরেকটার ইউআরএল নাম এটাই', // DRAFT
+      errCodeTaken: 'এই কোড আগেই ব্যবহার হয়েছে', // DRAFT
+      errNumberTaken: 'এখানে এই নম্বর আগেই আছে', // DRAFT
+      errSingle: 'একটা বিষয়ে হয় একটা একক পত্র থাকে, নয়তো নম্বর দেওয়া পত্র। দুটোই নয়', // DRAFT
+      errCurrent: 'আরেকটা সিলেবাস আগে থেকেই চলমান। আগে তার শেষ বছর দাও।', // DRAFT
+      errGeneric: 'সেভ করা যায়নি। আবার চেষ্টা করো।', // DRAFT
+    },
+    archive: {
+      title: 'এটা আর্কাইভ করবে?', // DRAFT
+      confirm: 'আর্কাইভ করো', // DOC (OV-02 destructive)
+      body: 'শিক্ষার্থীরা আর {name} দেখবে না। কিছু মুছে যাবে না, পরে ফিরিয়ে আনতে পারবে।', // DRAFT
+      below: 'নিচের {n}টি আইটেমও শিক্ষার্থীদের কাছ থেকে লুকানো থাকবে', // DRAFT
+      sources: '{n}টি পরীক্ষার কাগজ এটা ব্যবহার করে', // DRAFT
+      none: 'আর কিছুতে প্রভাব পড়বে না', // DRAFT
+      loading: 'কী কী প্রভাব পড়বে দেখা হচ্ছে…', // DRAFT
+    },
+  },
+  examBodies: {
+    title: 'পরীক্ষা বোর্ড', // DRAFT
+    add: 'নতুন বোর্ড/বিশ্ববিদ্যালয়', // DOC (ADM-03 primary)
+    createTitle: 'নতুন পরীক্ষা সংস্থা', // DRAFT
+    editTitle: 'পরীক্ষা সংস্থা সম্পাদনা', // DRAFT
+    type: 'ধরন', // DRAFT
+    types: {
+      EDUCATION_BOARD: 'শিক্ষা বোর্ড', // DRAFT
+      UNIVERSITY: 'বিশ্ববিদ্যালয়', // DRAFT
+      INSTITUTION: 'প্রতিষ্ঠান', // DRAFT
+      PLATFORM: 'প্ল্যাটফর্ম', // DRAFT
+    },
+    columns: {
+      name: 'নাম', // DRAFT
+      code: 'কোড', // DRAFT
+      type: 'ধরন', // DRAFT
+      status: 'অবস্থা', // DRAFT
+      actions: 'কাজ', // DRAFT
+    },
+    papers: '{n}টি কাগজ', // DRAFT
+    archive: 'আর্কাইভ', // DRAFT
+    restore: 'আবার চালু করো', // DRAFT
   },
   system: {
     notFound: { title: 'এই পাতাটা খুঁজে পাওয়া যায়নি' }, // DOC

@@ -12,3 +12,5 @@ export { UserStatus, ContentLanguage } from './generated/prisma/client';
 export type { Prisma } from './generated/prisma/client';
 export { applyRoleGrant } from './role-grant';
 export type { RoleGrantResult } from './role-grant';
+export { wipeAcademicForTests } from './academic-testing';
+export { NodeStatus, ExamBodyType } from './generated/prisma/client';

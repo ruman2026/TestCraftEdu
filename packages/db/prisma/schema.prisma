@@ -51,8 +51,8 @@ model User {
   image              String?
   status             UserStatus      @default(ACTIVE)
   hscYear            Int?
-  /// FK to Group is added in P1-S3 (Group does not exist yet).
   groupId            String?         @db.Uuid
+  group              StudyGroup?     @relation(fields: [groupId], references: [id], onDelete: Restrict)
   uiLanguage         ContentLanguage @default(BN)
   /// 6 chars, Crockford Base32, used in the bKash reference (PRD D.5).
   referenceCode      String          @unique
@@ -62,10 +62,11 @@ model User {
   createdAt          DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
 
-  sessions Session[]
-  accounts Account[]
-  roles    UserRole[]
-  granted  UserRole[] @relation("RoleGrantor")
+  sessions       Session[]
+  accounts       Account[]
+  roles          UserRole[]
+  granted        UserRole[]                @relation("RoleGrantor")
+  editorSubjects EditorSubjectAssignment[]
 }
 
 model Session {
@@ -145,4 +146,234 @@ model AuditLog {
 
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+}
+
+// ───────── P1-S3: academic structure (PRD D.2) ─────────
+// Naming deviation (founder-approved): the PRD entity "Group" is `StudyGroup` here; "Group" is an SQL
+// reserved word and DATABASE_SCHEMA.md already used `StudyGroup` for the User.groupId note.
+// Immutable after creation (trigger in 0003): code, paperNo, chapterNo, slug and every parent FK.
+// Everything else raw-SQL (checks, triggers, partial/composite indexes) lives in 0003_academic.
+
+enum NodeStatus {
+  ACTIVE
+  HIDDEN
+  ARCHIVED
+}
+
+enum ExamBodyType {
+  EDUCATION_BOARD
+  UNIVERSITY
+  INSTITUTION
+  PLATFORM
+}
+
+model Level {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  code      String     @unique
+  slug      String     @unique
+  nameBn    String
+  nameEn    String
+  sortOrder Int        @default(0)
+  status    NodeStatus @default(ACTIVE)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+
+  curricula CurriculumVersion[]
+  groups    StudyGroup[]
+}
+
+model CurriculumVersion {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  levelId           String     @db.Uuid
+  code              String
+  nameBn            String
+  nameEn            String
+  effectiveFromYear Int
+  /// Null = the current curriculum (at most one per level: partial unique index in 0003).
+  effectiveToYear   Int?
+  status            NodeStatus @default(ACTIVE)
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+
+  level    Level             @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  subjects Subject[]
+  variants SyllabusVariant[]
+
+  @@unique([levelId, code])
+}
+
+model StudyGroup {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  levelId   String     @db.Uuid
+  code      String
+  nameBn    String
+  nameEn    String
+  sortOrder Int        @default(0)
+  status    NodeStatus @default(ACTIVE)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+
+  level    Level          @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  subjects SubjectGroup[]
+  users    User[]
+
+  @@unique([levelId, code])
+}
+
+model Subject {
+  id                  String     @id @default(uuid(7)) @db.Uuid
+  curriculumVersionId String     @db.Uuid
+  code                String
+  slug                String
+  nameBn              String
+  nameEn              String
+  /// Links the same subject across curriculum versions for navigation (PRD D.2).
+  subjectLineageCode  String?
+  sortOrder           Int        @default(0)
+  status              NodeStatus @default(ACTIVE)
+  createdAt           DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+
+  curriculumVersion CurriculumVersion         @relation(fields: [curriculumVersionId], references: [id], onDelete: Restrict)
+  groups            SubjectGroup[]
+  papers            Paper[]
+  editors           EditorSubjectAssignment[]
+
+  @@unique([curriculumVersionId, code])
+  @@unique([curriculumVersionId, slug])
+}
+
+model SubjectGroup {
+  subjectId    String   @db.Uuid
+  groupId      String   @db.Uuid
+  isCompulsory Boolean  @default(false)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  subject Subject    @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  group   StudyGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+
+  @@id([subjectId, groupId])
+  @@index([groupId])
+}
+
+model Paper {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  subjectId String     @db.Uuid
+  /// 1, 2; 0 = the subject's single paper.
+  paperNo   Int
+  slug      String
+  nameBn    String
+  nameEn    String
+  sortOrder Int        @default(0)
+  status    NodeStatus @default(ACTIVE)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+
+  subject  Subject   @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapters Chapter[]
+
+  @@unique([subjectId, paperNo])
+  @@unique([subjectId, slug])
+}
+
+model Chapter {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  paperId   String     @db.Uuid
+  chapterNo Int
+  slug      String
+  nameBn    String
+  nameEn    String
+  sortOrder Int        @default(0)
+  status    NodeStatus @default(ACTIVE)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+
+  paper        Paper                 @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  topics       Topic[]
+  variantItems SyllabusVariantItem[]
+
+  @@unique([paperId, chapterNo])
+  @@unique([paperId, slug])
+}
+
+model Topic {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  chapterId String     @db.Uuid
+  slug      String
+  nameBn    String
+  nameEn    String
+  sortOrder Int        @default(0)
+  status    NodeStatus @default(ACTIVE)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+
+  chapter      Chapter               @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  variantItems SyllabusVariantItem[]
+
+  @@unique([chapterId, slug])
+  /// Target of the composite FK that proves a variant item's topic belongs to its chapter.
+  @@unique([id, chapterId])
+}
+
+model ExamBody {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  type      ExamBodyType
+  code      String
+  /// Globally unique: /board/[body] has no type segment (founder decision, P1-S3).
+  slug      String       @unique
+  nameBn    String
+  nameEn    String
+  sortOrder Int          @default(0)
+  status    NodeStatus   @default(ACTIVE)
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([type, code])
+}
+
+/// A reduced ("short") syllabus: an inclusion list over the existing tree, nothing is copied (PRD D.2).
+model SyllabusVariant {
+  id                  String     @id @default(uuid(7)) @db.Uuid
+  curriculumVersionId String     @db.Uuid
+  code                String
+  nameBn              String
+  nameEn              String
+  appliesToExamYears  Int[]
+  status              NodeStatus @default(ACTIVE)
+  createdAt           DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+
+  curriculumVersion CurriculumVersion     @relation(fields: [curriculumVersionId], references: [id], onDelete: Restrict)
+  items             SyllabusVariantItem[]
+
+  @@unique([curriculumVersionId, code])
+}
+
+/// Unique (variantId, chapterId, COALESCE(topicId, nil-uuid)) and the same-curriculum check are SQL in 0003.
+model SyllabusVariantItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  variantId String   @db.Uuid
+  chapterId String   @db.Uuid
+  topicId   String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  variant SyllabusVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  chapter Chapter         @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  /// Composite FK (topicId, chapterId): MATCH SIMPLE skips it when topicId is null.
+  topic   Topic?          @relation(fields: [topicId, chapterId], references: [id, chapterId], onDelete: Restrict)
+
+  @@index([chapterId])
+}
+
+/// Content Editor subject scope (PRD C.0). No rows = all subjects. Management UI arrives in P2-S9.
+model EditorSubjectAssignment {
+  userId    String   @db.Uuid
+  subjectId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@id([userId, subjectId])
+  @@index([subjectId])
 }

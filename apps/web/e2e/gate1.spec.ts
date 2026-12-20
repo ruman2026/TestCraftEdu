@@ -40,10 +40,32 @@ const SCREENS: Shot[] = [
   { entry: 'auth-06', states: ['success', 'only-this', 'loading', 'error', 'offline', 'guest'] },
   { entry: 'ov-06', states: ['open'] },
   { entry: 'adm-01', states: ['success', 'loading', 'error', 'offline'] },
+  {
+    entry: 'adm-02',
+    states: ['success', 'hidden-above', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+  },
+  { entry: 'adm-03', states: ['success', 'loading', 'error', 'offline', 'forbidden'] },
+  {
+    entry: 'ov-01',
+    states: [
+      'create-subject',
+      'create-chapter',
+      'edit-topic',
+      'field-errors',
+      'form-error',
+      'saving',
+      'unsaved-prompt',
+      'offline',
+    ],
+  },
+  { entry: 'ov-02', states: ['impact', 'no-impact', 'loading', 'error', 'offline'] },
+  { entry: 'ov-03', states: ['create', 'edit', 'field-errors', 'saving', 'offline'] },
   { entry: 'sys-01', states: ['student', 'staff'] },
   { entry: 'sys-02', states: ['with-reference', 'no-reference'] },
   { entry: 'sys-03', states: ['student', 'CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'STAFF'] },
 ];
+/** Overlay entries must actually open their dialog (a screenshot of a closed overlay proves nothing). */
+const OVERLAYS = new Set(['ov-01', 'ov-02', 'ov-03', 'ov-06']);
 const VIEWPORTS = {
   '360': { width: 360, height: 740 },
   '1280': { width: 1280, height: 800 },
@@ -59,7 +81,7 @@ for (const s of SCREENS) {
         await page.setViewportSize(size);
         await page.goto(`/_preview/frame/${s.entry}?state=${state}&lang=bn`);
         await page.evaluate(() => document.fonts.ready);
-        if (s.entry === 'ov-06') await expect(page.getByRole('dialog')).toBeVisible();
+        if (OVERLAYS.has(s.entry)) await expect(page.getByRole('dialog')).toBeVisible();
         // 360 px: no horizontal scroll.
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -83,7 +105,7 @@ for (const s of SCREENS) {
 }
 
 // English variants of the key screens, and the admin role differences.
-for (const entry of ['auth-01', 'auth-06', 'adm-01', 'sys-03']) {
+for (const entry of ['auth-01', 'auth-06', 'adm-01', 'adm-02', 'adm-03', 'ov-01', 'sys-03']) {
   test(`${entry} 360 en`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS['360']);
     await page.goto(`/_preview/frame/${entry}?lang=en`);
@@ -99,6 +121,54 @@ for (const role of ['CONTENT_EDITOR', 'CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN']) 
     await page.screenshot({ path: path.join(OUT, `adm-01-1280-role-${role}.png`), fullPage: true });
   });
 }
+
+// Content Admin sees the tree; Content Editor (B.1 criterion 9), Admin and Student get the 403 page.
+for (const entry of ['adm-02', 'adm-03']) {
+  for (const role of ['CONTENT_ADMIN', 'SUPER_ADMIN', 'CONTENT_EDITOR', 'ADMIN', 'STUDENT']) {
+    test(`${entry} 360 role ${role}`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS['360']);
+      await page.goto(`/_preview/frame/${entry}?role=${role}`);
+      await page.evaluate(() => document.fonts.ready);
+      const allowed = role === 'CONTENT_ADMIN' || role === 'SUPER_ADMIN';
+      await expect(page.getByRole('button', { name: /নতুন/ })).toHaveCount(allowed ? 1 : 0);
+      if (!allowed && role !== 'STUDENT')
+        await expect(page.getByText('এটা কনটেন্ট অ্যাডমিনের কাজ')).toBeVisible();
+      await page.screenshot({
+        path: path.join(OUT, `${entry}-360-role-${role}.png`),
+        fullPage: true,
+      });
+    });
+  }
+}
+
+test('adm-02 1280 with a drawer open (desktop)', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['1280']);
+  await page.goto('/_preview/frame/ov-01?state=create-subject');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.screenshot({ path: path.join(OUT, 'ov-01-1280-create-subject.png'), fullPage: true });
+});
+
+test('adm-02: reorder by keyboard-reachable buttons, rename, and the drawer fills the slug', async ({
+  page,
+}) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/adm-02?lang=en');
+  // open the actions of Chemistry and move it up: it goes above Physics
+  await page.getByRole('button', { name: 'Actions for Chemistry' }).click();
+  await page.getByRole('button', { name: 'Move up' }).click();
+  const order = await page.locator('p[lang="en"]').allTextContents();
+  expect(order.indexOf('Chemistry')).toBeLessThan(order.indexOf('Physics'));
+  // the drawer opens from the top-level button and auto-generates the slug from the English name
+  await page.getByRole('button', { name: 'Add new' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Name (English)').fill('Higher Maths');
+  await expect(dialog.getByLabel('URL name')).toHaveValue('higher-maths');
+  // dirty close asks first
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByText('Close without saving?')).toBeVisible();
+});
 
 test('kitchen sink contrast table has no failures', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS['1280']);

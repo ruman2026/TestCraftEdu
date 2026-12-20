@@ -26,3 +26,8 @@ export function formatRelative(from: Date, now: Date, lang: Lang): string {
   if (abs < 86400) return rtf.format(Math.round(sec / 3600), 'hour');
   return rtf.format(Math.round(sec / 86400), 'day');
 }
+
+/** Whole numbers in Bengali digits (০-৯) for the Bengali UI, Latin digits for English (PRD C.14). */
+export function formatCount(n: number, lang: Lang): string {
+  return new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-US', { useGrouping: false }).format(n);
+}
