@@ -96,6 +96,8 @@ export function mapLinkDbError(e: unknown): ReturnType<typeof lfail> | null {
   if (/EXAMSOURCE_INCONSISTENT/.test(msg)) return lfail('source_inconsistent');
   if (/EXAMSOURCE_ARCHIVED/.test(msg)) return lfail('source_archived');
   if (/APPEARANCE_INCONSISTENT/.test(msg))
-    return lfail(/printedVersionId/.test(msg) ? 'version_mismatch' : 'section_mismatch');
+    return lfail(
+      /is not a version of this question/.test(msg) ? 'version_mismatch' : 'section_mismatch',
+    );
   return null;
 }

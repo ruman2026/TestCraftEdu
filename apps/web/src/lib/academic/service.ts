@@ -10,6 +10,7 @@ import type {
 import { authorize, type AuthUser } from '@/lib/auth/authorize';
 import { DomainError } from '@/lib/auth/errors';
 import { mapDbError } from './db-errors';
+import { examBodyCounts, questionCountForNode, sourceCountForNode } from './question-counts';
 import {
   assertParentExists,
   childIdsOf,
@@ -354,7 +355,7 @@ export async function reorderNodes(
   });
 }
 
-/** OV-02 numbers. `questionCount` and exam sources are 0 until P1-S4/P1-S5 add the tables that hold them. */
+/** OV-02 numbers: live questions mapped at or below the node, nodes below it, and ACTIVE exam sources using it. */
 export async function nodeImpact(
   prisma: PrismaClient,
   actor: AcademicActor,
@@ -372,7 +373,11 @@ export async function nodeImpact(
       if (level) descendants += level.ids.length;
       if (level && level.ids.length === 0) break;
     }
-    return { questionCount: 0, descendantCount: descendants, sourceCount: 0 };
+    return {
+      questionCount: await questionCountForNode(tx, kind, id),
+      descendantCount: descendants,
+      sourceCount: await sourceCountForNode(tx, kind, id),
+    };
   });
 }
 
@@ -484,7 +489,7 @@ export async function examBodyImpact(
   const id = idSchema.parse(raw.id);
   const body = await prisma.examBody.findUnique({ where: { id }, select: { id: true } });
   if (!body) throw new DomainError('NOT_FOUND');
-  return { questionCount: 0, descendantCount: 0, sourceCount: 0 }; // exam sources arrive with P1-S5
+  return { ...(await examBodyCounts(prisma, id)), descendantCount: 0 };
 }
 
 export type { ExamBodyFormValues, NodeFormValues, NodeStatus };

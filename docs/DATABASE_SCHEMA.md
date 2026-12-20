@@ -50,9 +50,27 @@ Migration `0004_question_core`; models `Question`, `StimulusGroup`, `QuestionVer
 | Version completeness | "checked at version creation" | enforced in the database too: deferred CONSTRAINT TRIGGER `question_version_complete` (AFTER INSERT on `QuestionVersion`, checked at COMMIT): MCQ needs `mcqFormat`, 2-6 options, an answer key and no sub-questions; CQ needs no `mcqFormat`/stimulus, no options, 1-4 sub-questions and `defaultMarks` = their sum. It fires on INSERT only, so the rollback function's DELETE order is unaffected |
 | Version rules | `change_note_required` | plus `versionNo >= 1`, `changeKind = INITIAL` exactly for v1, 64-hex hash format on `duplicateHash`/`versionHash`/`contentHash`/`MediaAsset.sha256`, `OptionExplanation` option must belong to the same version, `MediaAsset` file columns frozen (alt text and rights note editable), `bytes <= 2 MiB` |
 | `QuestionVersion.importBatchId` | FK to `ImportBatch` | plain `uuid` column until `ImportBatch` exists (FK added in P1-S6) |
-| `QuestionSearch` | arrays for mappings, appearances, bodies, variants | table, indexes and `refreshQuestionSearch()` exist; the mapping/appearance/body/variant arrays stay empty until P1-S5 extends the function. Extra GIN index `qsearch_topics` |
+| `QuestionSearch` | arrays for mappings, appearances, bodies, variants | table, indexes and `refreshQuestionSearch()`; the mapping/appearance/body/variant arrays were filled in by P1-S5 (§0.2). Extra GIN index `qsearch_topics` |
 | Hashes | field lists in E.7 | canonical JSON (sorted keys, UTF-8, fixed two-decimal marks, `h: 1` format tag), frozen by a golden test in `packages/content-format`. `versionHash` excludes provenance metadata (origin, generatorLabel, styleGuideVersion, sourceRef, triage) so re-importing only a changed model label is `SKIP_IDENTICAL`. `duplicateHash` follows E.7 literally (stem + options), so two passage questions with an identical stem under different stimuli look alike: settle in P1-S6 (duplicate rows are only held for review, never dropped) |
-| Not built here | | `rollback_delete_question()` (needs the P1-S5 tables), `QuestionDraft` (needs the editor), nightly `reconcile-question-search` job, R2 upload and the public media URL (the service takes an `assetUrl` function, default `/media/<r2Key>`) |
+| Not built here | | `rollback_delete_question()` (built in P1-S5, §0.2), `QuestionDraft` (needs the editor), nightly `reconcile-question-search` job, R2 upload and the public media URL (the service takes an `assetUrl` function, default `/media/<r2Key>`) |
+
+### 0.2 As built (P1-S5): mappings, families, appearances
+
+Migration `0005_mappings_families_appearances`; models `QuestionAcademicMapping`, `QuestionFamily`, `FamilyMember`, `ExamSource`, `QuestionAppearance` (`SyllabusVariant`/`SyllabusVariantItem` already existed from 0003). Deviations to carry into the PR description:
+
+| Topic | Draft below | As built |
+| --- | --- | --- |
+| Enums | `NodeStatus` for family/source status, `ExamKindSource`, shared `VerificationStatus` | `FamilyStatus` and `ExamSourceStatus` (`ACTIVE`, `ARCHIVED` per PRD D.4); `ExamSourceKind` (the name `ExamKind` belongs to exams); `AppearanceVerification` (`UNVERIFIED`, `HUMAN_CHECKED`, `VERIFIED`); `QuestionFamily`/`QuestionAppearance` also carry `updatedAt` |
+| Mapping topic check | trigger `mapping_topic_check` | composite FK `(topicId, chapterId)` -> `Topic(id, chapterId)` (same technique as `SyllabusVariantItem`; MATCH SIMPLE skips a NULL topic) |
+| `(examSourceId, sortKey)` unique | plain unique | `DEFERRABLE INITIALLY IMMEDIATE`, so a reorder can swap two rows (`SET CONSTRAINTS ... DEFERRED`) |
+| Representative integrity | "representative must be a member (trigger)" | `family_representative` (INSERT/UPDATE on the family), and `family_member_guard` refuses deleting or moving the representative member and changing a member's question; `release_family_member()` reassigns first (tie-break adds `FamilyMember.id` so the choice is deterministic) |
+| Extra consistency (added, not in the PRD text) | | `examsource_consistency` (paper belongs to subject; curriculum version and level derive from the subject; short syllabus belongs to the same curriculum), `examsource_freeze_keys` (identity columns frozen once a source has appearances), `appearance_guard` (printed version belongs to the question; MCQ never in a CQ source and vice versa, `COMBINED` takes both; question and source never change; no INSERT into an `ARCHIVED` source), non-blank `setCode`/`unitCode`, `expectedQuestionCount > 0`, `appearance_sortkey_positive`, `appearance_marks_nonneg`, `family_key_format` (same shape as `importKey`) |
+| `examYear` range | none | none in the database (founder decision); the service validates 1900-2100 as a typo guard |
+| `rollback_delete_question()` | clears `currentVersionId` only | also sets `status = 'DRAFT'` in the same UPDATE (`Question_visible_has_version` would reject clearing it on a PUBLISHED question). `SECURITY DEFINER`, `search_path` pinned, `EXECUTE` revoked from PUBLIC; the worker role is granted it when the roles migration lands (no roles exist yet). Appearances of other batches are not touched, so the final DELETE fails on the foreign key and the transaction rolls back. The import rollback job that calls it is P1-S6 |
+| Search arrays | | `chapterIds`/`topicIds` strictly from mappings. `subjectIds` = mapped subjects UNION subjects of ACTIVE appearance sources (an unmapped board question is found by subject filter but is in no chapter list). `examBodyIds`, `years`, `latestYear`, `syllabusVariantIds` from ACTIVE sources only; academic node status is not applied (read-time joins). Archiving or restoring a source, or changing its short syllabus, refreshes every question that appears in it in the same transaction |
+| Grants | | no role grants in this migration (the roles migration does not exist yet); none of the new tables holds an answer, so `pdf_worker` needs nothing |
+
+Services (`apps/web/src/lib/questions/`): `mappings.ts`, `families.ts`, `exam-sources.ts` (Content Admin only), `appearances.ts`, `scope.ts`. Every write authorizes first, runs in one transaction, writes an audit row and calls `refreshQuestionSearch`. Content Editor subject scoping (PRD C.0) now applies to every question write, including the P1-S4 ones: a question's subjects are its mapped subjects; unmapped questions are open to any editor, who may map them only into their own subjects.
 
 ## 1. Prisma schema (draft)
 
@@ -792,7 +810,7 @@ The application decides "referenced" first (Bookmark, UserQuestionState, Mistake
 CREATE OR REPLACE FUNCTION rollback_delete_question(p_question uuid, p_batch uuid) RETURNS void AS $$
 BEGIN
   PERFORM set_config('app.allow_version_delete', 'on', true);   -- transaction-local
-  UPDATE "Question" SET "currentVersionId" = NULL WHERE id = p_question;
+  UPDATE "Question" SET "currentVersionId" = NULL, "status" = 'DRAFT' WHERE id = p_question;  -- DRAFT too: see §0.2
   DELETE FROM "QuestionAppearance" WHERE "questionId" = p_question AND "importBatchId" = p_batch;
   DELETE FROM "QuestionAcademicMapping" WHERE "questionId" = p_question;
   PERFORM release_family_member(p_question);
