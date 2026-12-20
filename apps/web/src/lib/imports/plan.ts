@@ -2,6 +2,7 @@ import type { AssetRef, ImportMessage, ImportRecordResult } from '@hsc/content-f
 import type { Tx } from '@/lib/academic/nodes';
 import { authorize, type AuthUser } from '@/lib/auth/authorize';
 import { defaultAssetUrl } from '@/lib/questions/assets';
+import type { StagedAsset } from './asset-store';
 import {
   hasError,
   type Decision,
@@ -43,7 +44,15 @@ export interface AssetIndex {
 }
 
 /** Look up every `asset:sha256:` reference of the document once. Missing ones stay unresolved (ASSET_MISSING). */
-export async function buildAssetIndex(db: Tx, documentText: string): Promise<AssetIndex> {
+/** A deterministic UUID-shaped id for an asset that is in the package but not yet a MediaAsset (dry run only). */
+const provisionalId = (sha: string) =>
+  `${sha.slice(0, 8)}-${sha.slice(8, 12)}-7${sha.slice(13, 16)}-8${sha.slice(17, 20)}-${sha.slice(20, 32)}`;
+
+export async function buildAssetIndex(
+  db: Tx,
+  documentText: string,
+  staged: readonly StagedAsset[] = [],
+): Promise<AssetIndex> {
   const shas = [...new Set([...documentText.matchAll(SHA_REF)].map((m) => m[1] as string))];
   const rows = shas.length
     ? await db.mediaAsset.findMany({
@@ -71,6 +80,20 @@ export async function buildAssetIndex(db: Tx, documentText: string): Promise<Ass
     };
     bySha.set(r.sha256, ref);
     byId.set(r.id, ref);
+  }
+  // Files that came in the ZIP count as present during the dry run; the commit creates their MediaAsset rows first.
+  for (const s of staged) {
+    if (bySha.has(s.sha256)) continue;
+    const ref: AssetRef = {
+      id: provisionalId(s.sha256),
+      sha256: s.sha256,
+      url: defaultAssetUrl(s.key),
+      widthPx: s.widthPx,
+      heightPx: s.heightPx,
+      altText: null,
+    };
+    bySha.set(s.sha256, ref);
+    byId.set(ref.id, ref);
   }
   return {
     resolve(ref) {

@@ -209,6 +209,11 @@ function reportPage(
       status={status}
       batch={batch}
       rows={batch === im.REPORT_BATCH_CLEAN ? im.REPORT_COUNTS_CLEAN_ROWS : im.REPORT_ROWS}
+      errorCodes={
+        batch.counts.byAction.ERROR
+          ? [{ code: 'KATEX_PARSE', count: batch.counts.byAction.ERROR }]
+          : []
+      }
       rollbackPreview={opts.archiveOnly ? im.ROLLBACK_PREVIEW_ARCHIVE_ONLY : im.ROLLBACK_PREVIEW}
       preview={opts.preview}
       referenceId={REFERENCE_ID}

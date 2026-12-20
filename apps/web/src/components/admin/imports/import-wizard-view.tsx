@@ -19,8 +19,8 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { CheckCircleIcon, ChevronRightIcon } from '@/components/ui/icons';
 import { ErrorState } from '@/components/ui/messages';
-import { RowDrawer } from './row-drawer';
-import { ActionChip, ProgressBar } from './chips';
+import { RowDrawer, useRowDetail } from './row-drawer';
+import { actionError, ActionChip, msgTitle, ProgressBar } from './chips';
 import { Stepper, type WizardStep } from './stepper';
 
 export type WizardPhase =
@@ -66,9 +66,16 @@ export function ImportWizardView({
   attentionRows = [],
   preview,
   referenceId,
+  reportHref = '/admin/imports',
   signOutAction,
   onRetry,
+  uploading,
+  uploadError,
+  commitError,
+  loadRow,
   onValidate,
+  onCommit,
+  onDiscard,
   onSaveDecision,
 }: {
   t: Dict;
@@ -86,10 +93,20 @@ export function ImportWizardView({
   attentionRows?: ImportRowDetailDTO[];
   preview?: WizardPreview;
   referenceId?: string;
+  /** Where "see report" goes once the import is saved. */
+  reportHref?: string;
   signOutAction?: (formData: FormData) => void | Promise<void>;
   onRetry?: () => void;
+  uploading?: boolean;
+  /** Code of the last failed upload (shown as a banner on the first step). */
+  uploadError?: string;
+  commitError?: string;
+  loadRow?: (id: string) => Promise<ImportRowDetailDTO | null>;
   onValidate?: (file: File, mode: ImportMode) => void;
-  onSaveDecision?: (rowId: string, v: ImportDecisionValues) => void | Promise<void>;
+  onCommit?: () => void | Promise<void>;
+  onDiscard?: () => void | Promise<void>;
+  /** Returns an error code when the decision was refused. */
+  onSaveDecision?: (rowId: string, v: ImportDecisionValues) => Promise<string | undefined>;
 }) {
   const online = useOnline();
   const offline = offlineProp === true || !online;
@@ -106,7 +123,9 @@ export function ImportWizardView({
   ).length;
   const decided = by('HELD_DUPLICATE') - held;
   const willSave = by('CREATE') + by('NEW_VERSION') + by('METADATA_ONLY') + decided;
-  const row = attentionRows.find((r) => r.id === openRow);
+  const detail = useRowDetail(openRow, attentionRows, loadRow);
+  const row = detail.row;
+  const [busy, setBusy] = useState<'commit' | 'discard' | null>(null);
 
   const shownName = picked?.name ?? fileName;
   const shownSize = picked ? `${Math.max(1, Math.round(picked.size / 1024))} KB` : fileSizeLabel;
@@ -132,6 +151,7 @@ export function ImportWizardView({
 
         {(phase === 'upload' || phase === 'file-error') && (
           <section className="flex flex-col gap-5" aria-label={t.imports.steps.file}>
+            {uploadError && <Banner tone="error">{actionError(t, uploadError)}</Banner>}
             {phase === 'file-error' && (
               <div
                 role="alert"
@@ -141,7 +161,8 @@ export function ImportWizardView({
                 <ul className="flex flex-col gap-1 text-ui text-danger-text">
                   {fileErrors.map((e) => (
                     <li key={e.code}>
-                      {e.message} <span className="num text-caption">({e.code})</span>
+                      {(t.imports.fileError as Record<string, string>)[e.code] ?? e.message}{' '}
+                      <span className="num text-caption">({e.code})</span>
                     </li>
                   ))}
                 </ul>
@@ -223,13 +244,19 @@ export function ImportWizardView({
 
             <div>
               <Button
-                disabled={offline || !shownName}
+                disabled={offline || !shownName || (!picked && !onValidate)}
+                loading={uploading}
+                loadingLabel={t.common.working}
                 onClick={() => picked && onValidate?.(picked, mode)}
               >
                 {t.imports.upload.validate}
               </Button>
             </div>
           </section>
+        )}
+
+        {alreadyImportedWhen && (phase === 'validating' || phase === 'review') && (
+          <Banner tone="info">{fmt(t.imports.upload.same, { when: alreadyImportedWhen })}</Banner>
         )}
 
         {phase === 'error' && (
@@ -262,14 +289,16 @@ export function ImportWizardView({
                 phase === 'validating' ? t.imports.validating.title : t.imports.committing.title
               }
             />
-            <p className="num text-ui text-ink">
-              {fmt(
-                phase === 'validating'
-                  ? t.imports.validating.progress
-                  : t.imports.committing.progress,
-                { done: n(progress?.done ?? 0), total: n(progress?.total ?? 0) },
-              )}
-            </p>
+            {(progress?.total ?? 0) > 0 && (
+              <p className="num text-ui text-ink">
+                {fmt(
+                  phase === 'validating'
+                    ? t.imports.validating.progress
+                    : t.imports.committing.progress,
+                  { done: n(progress?.done ?? 0), total: n(progress?.total ?? 0) },
+                )}
+              </p>
+            )}
             <p className="text-caption text-ink-muted">
               {phase === 'validating' ? t.imports.validating.note : t.imports.committing.note}
             </p>
@@ -345,7 +374,7 @@ export function ImportWizardView({
                             )}
                           </span>
                           <span lang="bn" className="text-ui text-ink-muted">
-                            {r.messages[0]?.message ?? ''}
+                            {r.messages[0] ? msgTitle(t, r.messages[0]) : ''}
                           </span>
                         </span>
                         <span className="inline-flex shrink-0 items-center gap-1 text-ui text-brand">
@@ -360,8 +389,38 @@ export function ImportWizardView({
             </div>
 
             <div className="flex flex-col gap-2 tablet:flex-row">
-              <Button disabled={offline || willSave === 0}>{t.imports.review.commit}</Button>
-              <Button variant="secondary">{t.imports.review.discard}</Button>
+              {commitError && <Banner tone="error">{actionError(t, commitError)}</Banner>}
+              <Button
+                disabled={offline || willSave === 0 || busy === 'discard'}
+                loading={busy === 'commit'}
+                loadingLabel={t.common.working}
+                onClick={async () => {
+                  setBusy('commit');
+                  try {
+                    await onCommit?.();
+                  } finally {
+                    setBusy(null);
+                  }
+                }}
+              >
+                {t.imports.review.commit}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={offline || busy === 'commit'}
+                loading={busy === 'discard'}
+                loadingLabel={t.common.working}
+                onClick={async () => {
+                  setBusy('discard');
+                  try {
+                    await onDiscard?.();
+                  } finally {
+                    setBusy(null);
+                  }
+                }}
+              >
+                {t.imports.review.discard}
+              </Button>
             </div>
           </section>
         )}
@@ -381,7 +440,7 @@ export function ImportWizardView({
               })}
             </p>
             <div className="flex flex-col gap-2 tablet:flex-row">
-              <Link href="/admin/imports" className={buttonClass('primary')}>
+              <Link href={reportHref} className={buttonClass('primary')}>
                 {t.imports.committed.report}
               </Link>
               <Link href="/admin/imports/new" className={buttonClass('secondary')}>
@@ -400,7 +459,7 @@ export function ImportWizardView({
           row={row}
           canDecide={phase === 'review'}
           offline={offline}
-          loading={preview?.drawerLoading}
+          loading={preview?.drawerLoading || detail.loading}
           saving={preview?.drawerSaving}
           initialDecision={preview?.drawerDecision}
           initialReason={preview?.drawerReason}
@@ -408,8 +467,10 @@ export function ImportWizardView({
           formError={preview?.drawerFormError}
           onClose={() => setOpenRow(null)}
           onSave={async (v) => {
-            await onSaveDecision?.(row.id, v);
+            const code = await onSaveDecision?.(row.id, v);
+            if (code) return code;
             setOpenRow(null);
+            return undefined;
           }}
         />
       )}

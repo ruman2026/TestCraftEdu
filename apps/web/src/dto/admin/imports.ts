@@ -93,3 +93,32 @@ export interface ImportDecisionValues {
   decision: ImportDecision;
   reason: string;
 }
+
+/** One poll of the wizard (ADM-04): everything the screen needs, nothing from the payload. */
+export interface ImportWizardStateDTO {
+  batch: ImportBatchDTO;
+  /** Null while the total is not known yet (validation). */
+  progress: ImportProgressDTO | null;
+  fileErrors: ImportFileErrorDTO[];
+  /** Errors and held duplicates only. */
+  attentionRows: ImportRowDetailDTO[];
+}
+
+export interface ImportErrorCodeCountDTO {
+  code: string;
+  count: number;
+}
+
+export interface ImportReportDTO {
+  batch: ImportBatchDTO;
+  rows: ImportRowDTO[];
+  /** Cursor for the next page of rows, null at the end. */
+  nextCursor: string | null;
+  /** Only the codes that occur on ERROR rows (drives the second filter row). */
+  errorCodes: ImportErrorCodeCountDTO[];
+}
+
+export interface ImportRowFilter {
+  action?: ImportRowAction;
+  code?: string;
+}

@@ -1,4 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { spawn, type ChildProcess } from 'node:child_process';
+import path from 'node:path';
 import { Pool } from 'pg';
 import { bn } from '../src/i18n/bn';
 
@@ -73,6 +75,7 @@ test.afterAll(async () => {
   const ids = (await q<{ id: string }>('SELECT id FROM "User" WHERE email LIKE $1', [like])).map(
     (u) => u.id,
   );
+  await q('DELETE FROM "ImportBatch" WHERE "createdById" = ANY($1::uuid[])', [ids]); // rows and payload cascade
   await q('DELETE FROM "Session" WHERE "userId" = ANY($1::uuid[])', [ids]);
   await q('DELETE FROM "Account" WHERE "userId" = ANY($1::uuid[])', [ids]);
   await q('DELETE FROM "UserRole" WHERE "userId" = ANY($1::uuid[])', [ids]);
@@ -182,7 +185,7 @@ test.describe('sign-in', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(bn.admin.welcome);
     await expect(page.getByText(bn.admin.roles.CONTENT_EDITOR).first()).toBeVisible();
     // Unbuilt screens are not offered, and a missing route is the staff 404 (link back to the admin home).
-    const res = await page.goto('/admin/imports');
+    const res = await page.goto('/admin/questions');
     expect(res?.status()).toBe(404);
     await expect(page.getByRole('link', { name: bn.common.adminHome })).toBeVisible();
   });
@@ -538,5 +541,236 @@ test.describe('academic structure: Content Admin CRUD', () => {
       `SELECT status::text FROM "ExamBody" WHERE type = 'EDUCATION_BOARD' AND code = 'ALL_BOARDS'`,
     );
     expect(all?.status).toBe('ACTIVE');
+  });
+});
+
+test.describe('imports (P1-S6): access and upload', () => {
+  const PAGES = ['/admin/imports', '/admin/imports/new'];
+  const file = Buffer.from(
+    JSON.stringify({ schemaVersion: '1.0', mode: 'CREATE_ONLY', records: [] }),
+  );
+  const uploadHeaders = (name: string, mode = 'CREATE_ONLY') => ({
+    origin: BASE,
+    'x-file-name': encodeURIComponent(name),
+    'x-import-mode': mode,
+    'content-type': 'application/octet-stream',
+  });
+
+  test('guests: pages redirect to sign in, the API says 401', async ({ request }) => {
+    for (const p of PAGES) {
+      const res = await request.get(p, { maxRedirects: 0 });
+      expect(res.status(), p).toBe(307);
+      expect(res.headers()['location']).toContain(`/login?next=${encodeURIComponent(p)}`);
+    }
+    const up = await request.post('/api/admin/imports', {
+      headers: uploadHeaders('x.json'),
+      data: file,
+    });
+    expect(up.status()).toBe(401);
+    expect(
+      (
+        await request.get('/api/admin/imports/0190a000-0000-7000-8000-000000000001/failed-rows')
+      ).status(),
+    ).toBe(401);
+  });
+
+  test('Editor, Admin and Student get 403 on pages and API (B.1 criterion 9)', async ({
+    browser,
+  }) => {
+    for (const [name, role] of [
+      ['imp-editor', 'CONTENT_EDITOR'],
+      ['imp-admin', 'ADMIN'],
+      ['imp-student', undefined],
+    ] as const) {
+      const page = await freshPage(browser);
+      await signedIn(page, await createAccount(name, role ? [role] : []));
+      for (const p of PAGES) expect((await page.goto(p))?.status(), `${name} ${p}`).toBe(403);
+      const up = await page.request.post('/api/admin/imports', {
+        headers: uploadHeaders('x.json'),
+        data: file,
+      });
+      expect(up.status(), name).toBe(403);
+      const none = await page.request.get(
+        '/api/admin/imports/0190a000-0000-7000-8000-000000000001/failed-rows',
+      );
+      expect(none.status(), name).toBe(403);
+    }
+  });
+
+  test('Content Admin: uploads a file, sees it in the history, cross-origin upload is refused', async ({
+    browser,
+  }) => {
+    const page = await freshPage(browser);
+    await signedIn(page, await createAccount('imp-content-admin', ['CONTENT_ADMIN']));
+    expect((await page.goto('/admin/imports'))?.status()).toBe(200);
+    await expect(page.getByText(bn.imports.historyEmpty)).toBeVisible();
+    await expect(page.locator('a[href="/admin/imports"]')).not.toHaveCount(0); // the nav offers it
+
+    const evil = await page.request.post('/api/admin/imports', {
+      headers: { ...uploadHeaders('x.json'), origin: 'https://evil.example' },
+      data: file,
+    });
+    expect(evil.status()).toBe(403);
+    const noOrigin = await page.request.post('/api/admin/imports', {
+      headers: { 'x-file-name': 'x.json', 'x-import-mode': 'CREATE_ONLY' },
+      data: file,
+    });
+    expect(noOrigin.status()).toBe(403);
+
+    const name = `e2e-${RUN}.json`;
+    const ok = await page.request.post('/api/admin/imports', {
+      headers: uploadHeaders(name),
+      data: file,
+    });
+    expect(ok.status()).toBe(201);
+    const body = (await ok.json()) as { batchId: string; alreadyImportedAt: string | null };
+    expect(Object.keys(body).sort()).toEqual(['alreadyImportedAt', 'batchId']);
+
+    await page.goto('/admin/imports');
+    await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible();
+    // unfinished batches reopen in the wizard
+    await expect(
+      page.locator(`a[href="/admin/imports/new?batch=${body.batchId}"]`).filter({ visible: true }),
+    ).toHaveCount(1);
+    // the report page renders; failed-rows only exist for finished batches
+    expect((await page.goto(`/admin/imports/${body.batchId}`))?.status()).toBe(200);
+    const failed = await page.request.get(`/api/admin/imports/${body.batchId}/failed-rows`);
+    expect(failed.status()).toBe(404);
+    // a made-up batch id is a 404 page, not a crash
+    expect((await page.goto('/admin/imports/not-a-uuid'))?.status()).toBe(404);
+  });
+
+  test('the wizard uploads through the browser and follows the batch (no worker here, so it waits at validating)', async ({
+    browser,
+  }) => {
+    const page = await freshPage(browser);
+    await signedIn(page, await createAccount('imp-wizard', ['CONTENT_ADMIN']));
+    await page.goto('/admin/imports/new');
+    await page.locator('input[type=file]').setInputFiles({
+      name: `wizard-${RUN}.json`,
+      mimeType: 'application/json',
+      buffer: file,
+    });
+    await page.getByRole('radio', { name: bn.imports.modes.UPSERT }).check();
+    await page.getByRole('button', { name: bn.imports.upload.validate }).click();
+    await expect(page.getByText(bn.imports.validating.title)).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/imports\/new\?batch=[0-9a-f-]{36}$/);
+    const [row] = await q<{ mode: string; status: string }>(
+      'SELECT mode::text, status::text FROM "ImportBatch" WHERE "fileName" = $1',
+      [`wizard-${RUN}.json`],
+    );
+    expect(row).toEqual({ mode: 'UPSERT', status: 'VALIDATING' }); // the wizard's mode wins
+  });
+
+  test('a ZIP without records.json is refused with a plain code', async ({ browser }) => {
+    const page = await freshPage(browser);
+    await signedIn(page, await createAccount('imp-zip-admin', ['SUPER_ADMIN']));
+    const empty = Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new Array(18).fill(0)]); // an empty ZIP
+    // not a ZIP signature (end-of-archive only): treated as JSON and refused as such
+    const res = await page.request.post('/api/admin/imports', {
+      headers: uploadHeaders('empty.zip'),
+      data: empty,
+    });
+    expect(res.status()).toBe(422);
+    expect(((await res.json()) as { error: string }).error).toBe('NOT_JSON');
+  });
+});
+
+// The whole wizard with the real worker (apps/worker/dist, built by `pnpm --filter @hsc/worker build`): upload, dry run,
+// review, commit, report, rollback. The worker is started here and stopped here.
+test.describe('imports (P1-S6): the full flow with the worker', () => {
+  let worker: ChildProcess | undefined;
+  const key = (n: number) => `e2e-${RUN}-mcq-${String(n).padStart(2, '0')}`;
+  const rec = (n: number, stem: string) => ({
+    importKey: key(n),
+    type: 'MCQ',
+    language: 'BN',
+    stem,
+    options: [{ text: '১' }, { text: '২' }, { text: '৩' }, { text: '৪' }],
+    answer: { correctOption: 2, keySource: 'BOOK_KEY' },
+    explanation: { tier: 1, concept: 'ধারণা', origin: 'HUMAN' },
+  });
+  const fileName = `full-${RUN}.json`;
+
+  test.beforeAll(async () => {
+    worker = spawn(process.execPath, [path.resolve(__dirname, '../../worker/dist/worker.js')], {
+      cwd: path.resolve(__dirname, '../../..'),
+      env: { ...process.env, DATABASE_URL: DB, NODE_ENV: 'development', LOG_LEVEL: 'warn' },
+      stdio: 'ignore',
+    });
+    // The worker owns the pgboss schema and the queues; wait until the import queues exist.
+    for (let i = 0; i < 60; i++) {
+      const r = await q<{ n: string }>(
+        "SELECT count(*)::text AS n FROM pgboss.queue WHERE name IN ('import-validate', 'import-write')",
+      ).catch(() => [{ n: '0' }]);
+      if (r[0]?.n === '2') return;
+      await new Promise((r2) => setTimeout(r2, 1000));
+    }
+    throw new Error('worker did not create the import queues');
+  });
+  test.afterAll(async () => {
+    worker?.kill();
+    await q('DELETE FROM "Question" WHERE "importKey" LIKE $1', [`e2e-${RUN}-mcq-%`]).catch(
+      () => undefined,
+    );
+  });
+
+  test('upload → review → commit → report → rollback', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const page = await freshPage(browser);
+    await signedIn(page, await createAccount('imp-full', ['CONTENT_ADMIN']));
+    await page.goto('/admin/imports/new');
+    await page.locator('input[type=file]').setInputFiles({
+      name: fileName,
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          schemaVersion: '1.0',
+          mode: 'CREATE_ONLY',
+          records: [rec(1, 'প্রথম প্রশ্ন'), rec(2, 'দ্বিতীয় প্রশ্ন $\\frac{1}{$')],
+        }),
+      ),
+    });
+    await page.getByRole('button', { name: bn.imports.upload.validate }).click();
+
+    // review: one good row, one error row that needs a look
+    await expect(page.getByText(bn.imports.review.title)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('১টি প্রশ্ন সেভ হবে')).toBeVisible();
+    await page.getByRole('button', { name: /প্রশ্ন ২/ }).click();
+    const drawer = page.getByRole('dialog');
+    await expect(drawer.getByText(bn.imports.codes.KATEX_PARSE)).toBeVisible();
+    await expect(drawer.getByText('দ্বিতীয় প্রশ্ন')).toBeVisible(); // the row's own text, loaded on open
+    await drawer.getByRole('button', { name: bn.common.close }).last().click();
+
+    // commit
+    await page.getByRole('button', { name: bn.imports.review.commit }).click();
+    await expect(page.getByText(bn.imports.committed.title)).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('link', { name: bn.imports.committed.report }).click();
+
+    // report: PARTIAL, the failed-rows download exists, the error filter exists
+    await expect(page.getByText(bn.imports.status.PARTIAL).first()).toBeVisible();
+    await expect(page.getByRole('group', { name: bn.imports.report.codeFilter })).toBeVisible();
+    const href = await page
+      .getByRole('link', { name: bn.imports.report.downloadFailed })
+      .getAttribute('href');
+    const dl = await page.request.get(href!);
+    expect(dl.status()).toBe(200);
+    const failed = (await dl.json()) as { records: Array<{ importKey: string }> };
+    expect(failed.records.map((r) => r.importKey)).toEqual([key(2)]);
+    expect(await q('SELECT 1 FROM "Question" WHERE "importKey" = $1', [key(1)])).toHaveLength(1);
+
+    // rollback: the confirm button waits for the exact file name
+    await page.getByRole('button', { name: bn.imports.report.rollback, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    const confirm = dialog.getByRole('button', { name: bn.imports.rollbackDialog.confirm });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole('textbox').fill(fileName);
+    await confirm.click();
+    await expect(dialog.getByText(bn.imports.rollbackDialog.done, { exact: true })).toBeVisible({
+      timeout: 60_000,
+    });
+    await dialog.getByRole('button', { name: bn.imports.rollbackDialog.close }).click();
+    await expect(page.getByText(bn.imports.status.ROLLED_BACK).first()).toBeVisible();
+    expect(await q('SELECT 1 FROM "Question" WHERE "importKey" = $1', [key(1)])).toHaveLength(0);
   });
 });

@@ -121,3 +121,13 @@ export function ProgressBar({
     </div>
   );
 }
+
+/** Plain-language headline for a message: our own wording when we know the code, the server's text otherwise. */
+export function msgTitle(t: Dict, m: { code: string; message: string }): string {
+  return (t.imports.codes as Record<string, string>)[m.code] ?? m.message;
+}
+
+/** Copy for a failed action or upload, by its code. */
+export function actionError(t: Dict, code: string): string {
+  return (t.imports.actionErrors as Record<string, string>)[code] ?? t.imports.actionErrors.generic;
+}

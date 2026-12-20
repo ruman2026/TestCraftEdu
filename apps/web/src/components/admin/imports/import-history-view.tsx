@@ -15,6 +15,12 @@ import { BatchStatusChip, countsLine, formatWhen } from './chips';
 
 export type ImportHistoryStatus = 'success' | 'loading' | 'empty' | 'error' | 'offline';
 
+/** Unfinished batches reopen in the wizard; finished ones open their report. */
+const batchHref = (b: ImportBatchDTO) =>
+  b.status === 'VALIDATING' || b.status === 'VALIDATED' || b.status === 'COMMITTING'
+    ? `/admin/imports/new?batch=${b.id}`
+    : `/admin/imports/${b.id}`;
+
 /** ADM-05: past batches. Table from tablet up, a two-line card per batch on a phone. */
 export function ImportHistoryView({
   t,
@@ -23,6 +29,7 @@ export function ImportHistoryView({
   nav,
   status,
   batches,
+  moreHref,
   referenceId,
   signOutAction,
   onRetry,
@@ -33,6 +40,8 @@ export function ImportHistoryView({
   nav: NavItem[];
   status: ImportHistoryStatus;
   batches: ImportBatchDTO[];
+  /** Next page of older batches (cursor in the URL), when there is one. */
+  moreHref?: string | null;
   referenceId?: string;
   signOutAction?: (formData: FormData) => void | Promise<void>;
   onRetry?: () => void;
@@ -92,7 +101,7 @@ export function ImportHistoryView({
               {batches.map((b) => (
                 <li key={b.id}>
                   <Link
-                    href={`/admin/imports/${b.id}`}
+                    href={batchHref(b)}
                     className="flex flex-col gap-2 rounded-control border border-hairline bg-surface p-3 hover:bg-tint"
                   >
                     <span className="num break-all text-ui text-ink">{b.fileName}</span>
@@ -143,7 +152,7 @@ export function ImportHistoryView({
                       </td>
                       <td className="px-3 py-2">
                         <Link
-                          href={`/admin/imports/${b.id}`}
+                          href={batchHref(b)}
                           aria-label={`${h.open}: ${b.fileName}`}
                           className={buttonClass('ghost')}
                         >
@@ -155,6 +164,13 @@ export function ImportHistoryView({
                 </tbody>
               </table>
             </div>
+            {moreHref && (
+              <div>
+                <Link href={moreHref} className={buttonClass('secondary')}>
+                  {t.imports.history.more}
+                </Link>
+              </div>
+            )}
           </>
         )}
       </div>

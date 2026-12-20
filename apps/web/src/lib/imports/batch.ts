@@ -10,6 +10,8 @@ import type { Tx } from '@/lib/academic/nodes';
 import { authorize, type AuthUser } from '@/lib/auth/authorize';
 import { DomainError } from '@/lib/auth/errors';
 import { loadAuthUser } from '@/lib/auth/user-context';
+import type { ImportMode } from '@/dto/admin/imports';
+import type { StagedAsset } from './asset-store';
 import { executeRecord, RecordFailure } from './execute';
 import { buildAssetIndex, newPlanState, planRecord, RefCache, type PlanContext } from './plan';
 import { emptyCounts, hasError, type BatchCounts, type Decision, type RowAction } from './types';
@@ -49,7 +51,14 @@ export interface BatchCountsWithMessages extends BatchCounts {
 export async function createBatch(
   prisma: PrismaClient,
   user: AuthUser,
-  input: { fileName: string; bytes: Buffer },
+  input: {
+    fileName: string;
+    bytes: Buffer;
+    mode?: ImportMode;
+    /** sha256 of the uploaded file itself (a ZIP is hashed as a whole); defaults to the records bytes. */
+    fileSha256?: string;
+    assets?: readonly StagedAsset[];
+  },
 ): Promise<IResult<{ batchId: string; alreadyImportedAt: Date | null }>> {
   assertRun(user);
   if (input.bytes.length > IMPORT_MAX_BYTES) return fail('too_large');
@@ -60,7 +69,7 @@ export async function createBatch(
     return fail('not_json');
   }
   const header = (typeof doc === 'object' && doc !== null ? doc : {}) as Record<string, unknown>;
-  const fileSha = sha256(input.bytes);
+  const fileSha = input.fileSha256 ?? sha256(input.bytes);
   const batchId = uuidv7();
   return prisma.$transaction(async (tx) => {
     // Admission control (PRD E.8, M.7): pg-boss only warns, so the app refuses. Serialized by an advisory lock.
@@ -80,13 +89,19 @@ export async function createBatch(
         schemaVersion:
           typeof header['schemaVersion'] === 'string' ? header['schemaVersion'] : 'unknown',
         label: typeof header['batchLabel'] === 'string' ? header['batchLabel'].slice(0, 200) : null,
-        mode: header['mode'] === 'UPSERT' ? 'UPSERT' : 'CREATE_ONLY',
+        mode: input.mode ?? (header['mode'] === 'UPSERT' ? 'UPSERT' : 'CREATE_ONLY'),
         status: 'VALIDATING',
         counts: emptyCounts() as unknown as Prisma.InputJsonValue,
         createdById: user.id,
       },
     });
-    await tx.importPayload.create({ data: { batchId, json: new Uint8Array(input.bytes) } });
+    await tx.importPayload.create({
+      data: {
+        batchId,
+        json: new Uint8Array(input.bytes),
+        assets: (input.assets ?? []) as unknown as Prisma.InputJsonValue,
+      },
+    });
     await writeAudit(tx, {
       actorId: user.id,
       actorRole: highestRole(user.roles),
@@ -118,8 +133,39 @@ async function loadDocument(prisma: PrismaClient, batchId: string): Promise<unkn
   return JSON.parse(Buffer.from(p.json).toString('utf8'));
 }
 
-async function validateWithAssets(prisma: PrismaClient, doc: unknown) {
-  const assets = await buildAssetIndex(prisma, JSON.stringify(doc));
+async function loadStaged(prisma: PrismaClient, batchId: string): Promise<StagedAsset[]> {
+  const p = await prisma.importPayload.findUnique({ where: { batchId }, select: { assets: true } });
+  return (p?.assets ?? []) as unknown as StagedAsset[];
+}
+
+/** Commit time: the package files become media-library rows (idempotent: sha256 is unique). */
+async function ensureStagedAssets(
+  prisma: PrismaClient,
+  createdById: string,
+  staged: readonly StagedAsset[],
+): Promise<void> {
+  if (staged.length === 0) return;
+  await prisma.mediaAsset.createMany({
+    data: staged.map((s) => ({
+      id: uuidv7(),
+      r2Key: s.key,
+      sha256: s.sha256,
+      mimeType: s.mimeType,
+      widthPx: s.widthPx,
+      heightPx: s.heightPx,
+      bytes: s.bytes,
+      createdById,
+    })),
+    skipDuplicates: true,
+  });
+}
+
+async function validateWithAssets(
+  prisma: PrismaClient,
+  doc: unknown,
+  staged: readonly StagedAsset[] = [],
+) {
+  const assets = await buildAssetIndex(prisma, JSON.stringify(doc), staged);
   const result = validateImportDocument(doc, {
     resolveAsset: assets.resolve,
     rewriteText: assets.rewriteText,
@@ -194,7 +240,7 @@ export async function runValidation(prisma: PrismaClient, batchId: string): Prom
       },
     ]);
 
-  const { result } = await validateWithAssets(prisma, doc);
+  const { result } = await validateWithAssets(prisma, doc, await loadStaged(prisma, batchId));
   if (result.fileMessages.some((m) => m.level === 'ERROR')) return failBatch(result.fileMessages);
 
   const ctx: PlanContext = {
@@ -376,6 +422,7 @@ export async function runCommit(
       },
     ]);
 
+  await ensureStagedAssets(prisma, batch.createdById, await loadStaged(prisma, batchId));
   const { assets, result } = await validateWithAssets(prisma, doc);
   const stimuli = new Map(result.stimuli.map((s) => [s.stimulusKey, s]));
   const refs = new RefCache(prisma);

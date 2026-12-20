@@ -28,7 +28,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
     built: true,
     slice: 'P1-S3',
   },
-  { key: 'imports', href: '/admin/imports', action: 'import.run', built: false, slice: 'P1-S6' },
+  { key: 'imports', href: '/admin/imports', action: 'import.run', built: true, slice: 'P1-S6' },
   {
     key: 'questions',
     href: '/admin/questions',

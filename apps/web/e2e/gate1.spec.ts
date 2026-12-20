@@ -245,6 +245,20 @@ test('ov-04: choosing আলাদা asks for a reason and will not save withou
   await expect(dialog.getByText('কেন আলাদা, লিখে দাও')).toBeVisible();
 });
 
+test('adm-06: the error-type filter exists only when there are errors, and narrows the list', async ({
+  page,
+}) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/adm-06?state=success&lang=bn');
+  const group = page.getByRole('group', { name: 'ভুলের ধরন' });
+  await expect(group).toBeVisible();
+  await group.getByRole('button', { name: /সূত্রে ভুল/ }).click();
+  await expect(page.getByRole('button', { name: /প্রশ্ন ৭/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /প্রশ্ন ১/ })).toHaveCount(0); // the other rows are gone
+  await page.goto('/_preview/frame/adm-06?state=clean&lang=bn');
+  await expect(page.getByRole('group', { name: 'ভুলের ধরন' })).toHaveCount(0);
+});
+
 test('ov-05: the rollback button stays off until the file name is typed', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS['360']);
   await page.goto('/_preview/frame/ov-05?state=preview&lang=bn');

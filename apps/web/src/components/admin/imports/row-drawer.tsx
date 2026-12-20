@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fmt, formatCount, type Dict, type Lang } from '@/i18n';
 import type { ImportDecision, ImportDecisionValues, ImportRowDetailDTO } from '@/dto/admin/imports';
 import { Banner } from '@/components/ui/banner';
@@ -9,7 +9,7 @@ import { cn } from '@/components/ui/cn';
 import { Drawer } from '@/components/ui/drawer';
 import { Skeleton } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
-import { ActionChip } from './chips';
+import { actionError, ActionChip, msgTitle } from './chips';
 
 const DECISIONS: ImportDecision[] = ['SAME_ADD_APPEARANCE', 'VARIANT', 'DIFFERENT'];
 
@@ -44,7 +44,10 @@ export function RowDrawer({
   initialReason?: string;
   initialReasonError?: boolean;
   formError?: string;
-  onSave?: (v: ImportDecisionValues) => void | Promise<void>;
+  /** Return an error code to keep the drawer open and say what went wrong. */
+  onSave?: (
+    v: ImportDecisionValues,
+  ) => void | string | undefined | Promise<void | string | undefined>;
   onClose: () => void;
 }) {
   const held = row.action === 'HELD_DUPLICATE';
@@ -54,6 +57,7 @@ export function RowDrawer({
   const [reason, setReason] = useState(initialReason ?? '');
   const [reasonError, setReasonError] = useState(initialReasonError ?? false);
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const showSaving = saving || busy;
   const interactive = held && canDecide;
 
@@ -64,7 +68,11 @@ export function RowDrawer({
     }
     setBusy(true);
     try {
-      await onSave?.({ decision, reason: decision === 'DIFFERENT' ? reason.trim() : '' });
+      const code = await onSave?.({
+        decision,
+        reason: decision === 'DIFFERENT' ? reason.trim() : '',
+      });
+      setSaveError(code ? actionError(t, code) : undefined);
     } finally {
       setBusy(false);
     }
@@ -101,7 +109,7 @@ export function RowDrawer({
     >
       <div className="flex flex-col gap-5">
         {offline && <Banner tone="offline">{t.common.offlineBanner}</Banner>}
-        {formError && <Banner tone="error">{formError}</Banner>}
+        {(formError ?? saveError) && <Banner tone="error">{formError ?? saveError}</Banner>}
 
         <div className="flex flex-wrap items-center gap-2">
           <ActionChip t={t} action={row.action} />
@@ -133,7 +141,7 @@ export function RowDrawer({
                           : 'bg-warning-tint text-warning-text',
                       )}
                     >
-                      <p>{m.message}</p>
+                      <p>{msgTitle(t, m)}</p>
                       <p className="mt-1 flex flex-wrap gap-x-3 text-caption">
                         {m.field && (
                           <span>
@@ -141,6 +149,11 @@ export function RowDrawer({
                           </span>
                         )}
                         <span className="num">{m.code}</span>
+                        {msgTitle(t, m) !== m.message && (
+                          <span lang="en" className="min-w-0 break-words">
+                            {m.message}
+                          </span>
+                        )}
                       </p>
                     </li>
                   ))}
@@ -148,12 +161,14 @@ export function RowDrawer({
               </section>
             )}
 
-            <section aria-labelledby="ov04-q" className="flex flex-col gap-2">
-              <h3 id="ov04-q" className="text-ui text-ink">
-                {t.imports.drawer.question}
-              </h3>
-              <QuestionBox t={t} lang={lang} stem={row.stemText} options={row.optionTexts} />
-            </section>
+            {(row.stemText !== '' || row.optionTexts.length > 0) && (
+              <section aria-labelledby="ov04-q" className="flex flex-col gap-2">
+                <h3 id="ov04-q" className="text-ui text-ink">
+                  {t.imports.drawer.question}
+                </h3>
+                <QuestionBox t={t} lang={lang} stem={row.stemText} options={row.optionTexts} />
+              </section>
+            )}
 
             {held && row.heldAgainst && (
               <section aria-labelledby="ov04-existing" className="flex flex-col gap-2">
@@ -258,4 +273,37 @@ function QuestionBox({
       )}
     </div>
   );
+}
+
+/**
+ * The drawer's row: given directly (previews, tests) or fetched on open. The list rows carry no question text,
+ * so the real pages load it here and the drawer shows its loading state until it arrives.
+ */
+export function useRowDetail(
+  openId: string | null,
+  known: readonly ImportRowDetailDTO[],
+  loadRow?: (id: string) => Promise<ImportRowDetailDTO | null>,
+): { row: ImportRowDetailDTO | undefined; loading: boolean; failed: boolean } {
+  const [fetched, setFetched] = useState<{ id: string; row: ImportRowDetailDTO | null } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!openId || !loadRow) return;
+    let live = true;
+    loadRow(openId)
+      .then((row) => live && setFetched({ id: openId, row }))
+      .catch(() => live && setFetched({ id: openId, row: null }));
+    return () => {
+      live = false;
+    };
+  }, [openId, loadRow]);
+  const base = known.find((r) => r.id === openId);
+  if (!openId) return { row: undefined, loading: false, failed: false };
+  if (!loadRow) return { row: base, loading: false, failed: false };
+  const got = fetched?.id === openId ? fetched : null;
+  return {
+    row: got?.row ?? base,
+    loading: got === null && base !== undefined,
+    failed: got !== null && got.row === null,
+  };
 }

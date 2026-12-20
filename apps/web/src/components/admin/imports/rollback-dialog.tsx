@@ -25,6 +25,7 @@ export function RollbackDialog({
   preview,
   offline,
   referenceId,
+  errorText,
   initialTyped = '',
   onRetry,
   onConfirm,
@@ -37,9 +38,11 @@ export function RollbackDialog({
   preview?: RollbackPreviewDTO;
   offline: boolean;
   referenceId?: string;
+  /** Shown under the file name when the server refused (e.g. the name did not match). */
+  errorText?: string;
   initialTyped?: string;
   onRetry?: () => void;
-  onConfirm?: () => void;
+  onConfirm?: (typed: string) => void;
   onClose: () => void;
 }) {
   const d = t.imports.rollbackDialog;
@@ -107,6 +110,7 @@ export function RollbackDialog({
               {fmt(d.untouched, { n: n(preview.untouchedCount) })}
             </p>
           )}
+          {errorText && <Banner tone="error">{errorText}</Banner>}
           <TextField
             label={d.typeName}
             helper={fileName}
@@ -121,7 +125,7 @@ export function RollbackDialog({
               disabled={!matches || offline}
               loading={status === 'working'}
               loadingLabel={d.working}
-              onClick={onConfirm}
+              onClick={() => onConfirm?.(typed)}
             >
               {d.confirm}
             </Button>

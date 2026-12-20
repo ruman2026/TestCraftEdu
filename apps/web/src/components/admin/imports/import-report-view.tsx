@@ -1,32 +1,44 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
 import { fmt, formatCount, type Dict, type Lang } from '@/i18n';
 import type {
   ImportBatchDTO,
+  ImportErrorCodeCountDTO,
   ImportRowAction,
+  ImportRowDTO,
   ImportRowDetailDTO,
+  ImportRowFilter,
   RollbackPreviewDTO,
 } from '@/dto/admin/imports';
 import type { NavItem } from '@/lib/admin-nav';
 import { useOnline } from '@/lib/use-online';
 import { AdminShell, type ShellUser } from '@/components/layout/admin-shell';
 import { Banner } from '@/components/ui/banner';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { ChevronRightIcon } from '@/components/ui/icons';
 import { ErrorState } from '@/components/ui/messages';
 import { DelayedSkeleton, Skeleton } from '@/components/ui/states';
-import { ActionChip, BatchStatusChip, formatWhen } from './chips';
+import { actionError, ActionChip, BatchStatusChip, formatWhen, msgTitle } from './chips';
 import { RollbackDialog, type RollbackStatus } from './rollback-dialog';
-import { RowDrawer } from './row-drawer';
+import { RowDrawer, useRowDetail } from './row-drawer';
 
 export type ImportReportStatus = 'success' | 'loading' | 'error' | 'offline';
 
 export interface ReportPreview {
   openRowId?: string;
   rollback?: { status: RollbackStatus; typed?: string };
+}
+
+/** What the rollback dialog needs from the server (real page only; the gallery passes `preview`). */
+export interface RollbackActions {
+  loadPreview: () => Promise<RollbackPreviewDTO | null>;
+  /** Returns an error code, or undefined when the rollback was queued. */
+  confirm: (typedName: string) => Promise<string | undefined>;
+  status: () => Promise<string | null>;
 }
 
 const FILTERS: ImportRowAction[] = [
@@ -38,6 +50,9 @@ const FILTERS: ImportRowAction[] = [
   'SKIP_IDENTICAL',
 ];
 
+const asDetail = (r: ImportRowDTO | ImportRowDetailDTO): ImportRowDetailDTO =>
+  'stemText' in r ? r : { ...r, stemText: '', optionTexts: [], heldAgainst: null };
+
 /** ADM-06: what happened, row by row. Errors come first; rolling back is a deliberate, separate step. */
 export function ImportReportView({
   t,
@@ -47,6 +62,13 @@ export function ImportReportView({
   status,
   batch,
   rows,
+  filter,
+  filterBase,
+  errorCodes = [],
+  moreHref,
+  downloadHref,
+  loadRow,
+  rollbackActions,
   rollbackPreview,
   preview,
   referenceId,
@@ -59,7 +81,17 @@ export function ImportReportView({
   nav: NavItem[];
   status: ImportReportStatus;
   batch?: ImportBatchDTO;
-  rows: ImportRowDetailDTO[];
+  rows: Array<ImportRowDTO | ImportRowDetailDTO>;
+  /** The filter in the URL (real page). Without `filterBase` the gallery filters in the browser instead. */
+  filter?: ImportRowFilter;
+  /** Path the filter links point at, e.g. /admin/imports/<id>; the filter goes in the query string. */
+  filterBase?: string;
+  /** Error codes that occur on ERROR rows; the second filter row only exists when there are some. */
+  errorCodes?: ImportErrorCodeCountDTO[];
+  moreHref?: string | null;
+  downloadHref?: string;
+  loadRow?: (id: string) => Promise<ImportRowDetailDTO | null>;
+  rollbackActions?: RollbackActions;
   rollbackPreview?: RollbackPreviewDTO;
   preview?: ReportPreview;
   referenceId?: string;
@@ -67,17 +99,79 @@ export function ImportReportView({
   onRetry?: () => void;
 }) {
   const online = useOnline();
+  const router = useRouter();
   const offline = status === 'offline' || !online;
-  const [filter, setFilter] = useState<ImportRowAction | null>(null);
+  const [local, setLocal] = useState<ImportRowFilter>({});
+  const active = filterBase ? (filter ?? {}) : local;
   const [openRow, setOpenRow] = useState<string | null>(preview?.openRowId ?? null);
-  const [rolling, setRolling] = useState(preview?.rollback !== undefined);
+  const known = rows.map(asDetail);
+  const detail = useRowDetail(openRow, known, loadRow);
   const n = (v: number) => formatCount(v, lang);
+
+  // ── rollback dialog (OV-05) ──
+  const [rb, setRb] = useState<{
+    status: RollbackStatus;
+    preview?: RollbackPreviewDTO;
+    error?: string;
+  } | null>(
+    preview?.rollback ? { status: preview.rollback.status, preview: rollbackPreview } : null,
+  );
+  const openRollback = useCallback(async () => {
+    if (!rollbackActions) return setRb({ status: 'ready', preview: rollbackPreview });
+    setRb({ status: 'loading' });
+    try {
+      const p = await rollbackActions.loadPreview();
+      setRb(p ? { status: 'ready', preview: p } : { status: 'error' });
+    } catch {
+      setRb({ status: 'error' });
+    }
+  }, [rollbackActions, rollbackPreview]);
+  const working = rb?.status === 'working' && rollbackActions !== undefined;
+  useEffect(() => {
+    if (!working || !rollbackActions) return;
+    const id = setInterval(() => {
+      rollbackActions
+        .status()
+        .then((s) => {
+          if (s === 'ROLLED_BACK') setRb((x) => (x ? { ...x, status: 'done' } : x));
+        })
+        .catch(() => undefined);
+    }, 2000);
+    return () => clearInterval(id);
+  }, [working, rollbackActions]);
 
   const by = (a: ImportRowAction) => batch?.counts.byAction[a] ?? 0;
   const errors = by('ERROR');
   const canRollBack = batch?.status === 'COMMITTED' || batch?.status === 'PARTIAL';
-  const shown = filter ? rows.filter((r) => r.action === filter) : rows;
-  const row = rows.find((r) => r.id === openRow);
+  const shown = filterBase
+    ? rows
+    : rows.filter(
+        (r) =>
+          (!active.action || r.action === active.action) &&
+          (!active.code || r.messages.some((m) => m.code === active.code)),
+      );
+  const hrefFor = (f: ImportRowFilter) => {
+    const s = new URLSearchParams();
+    if (f.action) s.set('action', f.action);
+    if (f.code) s.set('code', f.code);
+    const qs = s.toString();
+    return qs ? `${filterBase}?${qs}` : (filterBase ?? '');
+  };
+  const chip = (f: ImportRowFilter, label: string, on: boolean, key: string) => {
+    const cls = cn(
+      'tap inline-flex min-h-12 items-center rounded-pill border-[1.5px] px-4 text-ui',
+      on ? 'border-brand bg-brand-tint text-brand' : 'border-control bg-surface text-ink',
+    );
+    return filterBase ? (
+      <Link key={key} href={hrefFor(f)} aria-current={on ? 'true' : undefined} className={cls}>
+        {label}
+      </Link>
+    ) : (
+      <button key={key} type="button" aria-pressed={on} onClick={() => setLocal(f)} className={cls}>
+        {label}
+      </button>
+    );
+  };
 
   return (
     <AdminShell
@@ -114,7 +208,7 @@ export function ImportReportView({
             referenceLabel={t.common.reference}
             referenceId={referenceId}
             action={
-              <Button variant="secondary" onClick={onRetry}>
+              <Button variant="secondary" onClick={onRetry ?? (() => router.refresh())}>
                 {t.common.retry}
               </Button>
             }
@@ -148,14 +242,21 @@ export function ImportReportView({
                 <p className="text-ui text-ink-muted">{t.imports.report.errorsHelp}</p>
               )}
               <div className="flex flex-col gap-2 tablet:flex-row">
-                {errors > 0 && (
-                  <Button disabled={offline}>{t.imports.report.downloadFailed}</Button>
-                )}
+                {errors > 0 &&
+                  (downloadHref && !offline ? (
+                    <a href={downloadHref} download className={buttonClass('primary')}>
+                      {t.imports.report.downloadFailed}
+                    </a>
+                  ) : (
+                    <Button disabled={offline || !downloadHref}>
+                      {t.imports.report.downloadFailed}
+                    </Button>
+                  ))}
                 {batch.status !== 'ROLLED_BACK' && batch.status !== 'DISCARDED' && (
                   <Button
                     variant="secondary"
                     disabled={offline || !canRollBack}
-                    onClick={() => setRolling(true)}
+                    onClick={() => void openRollback()}
                   >
                     {t.imports.report.rollback}
                   </Button>
@@ -177,23 +278,28 @@ export function ImportReportView({
                 aria-label={t.imports.report.filterLabel}
                 className="flex flex-wrap gap-2"
               >
-                {[null, ...FILTERS.filter((a) => by(a) > 0)].map((a) => (
-                  <button
-                    key={a ?? 'all'}
-                    type="button"
-                    aria-pressed={filter === a}
-                    onClick={() => setFilter(a)}
-                    className={cn(
-                      'tap min-h-12 rounded-pill border-[1.5px] px-4 text-ui',
-                      filter === a
-                        ? 'border-brand bg-brand-tint text-brand'
-                        : 'border-control bg-surface text-ink',
-                    )}
-                  >
-                    {a ? t.imports.actions[a] : t.imports.report.filterAll}
-                  </button>
-                ))}
+                {chip({}, t.imports.report.filterAll, !active.action && !active.code, 'all')}
+                {FILTERS.filter((a) => by(a) > 0).map((a) =>
+                  chip({ action: a }, t.imports.actions[a], active.action === a && !active.code, a),
+                )}
               </div>
+              {errorCodes.length > 0 && (
+                <div
+                  role="group"
+                  aria-label={t.imports.report.codeFilter}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <span className="text-caption text-ink-muted">{t.imports.report.codeFilter}</span>
+                  {errorCodes.map((c) =>
+                    chip(
+                      { action: 'ERROR', code: c.code },
+                      `${(t.imports.codes as Record<string, string>)[c.code] ?? c.code} · ${n(c.count)}`,
+                      active.code === c.code,
+                      `code-${c.code}`,
+                    ),
+                  )}
+                </div>
+              )}
 
               {shown.length === 0 ? (
                 <p className="text-ui text-ink-muted">{t.imports.report.noRows}</p>
@@ -220,7 +326,7 @@ export function ImportReportView({
                           </span>
                           {r.messages[0] ? (
                             <span lang="bn" className="text-ui text-ink-muted">
-                              {r.messages[0].message}
+                              {msgTitle(t, r.messages[0])}
                               {r.messages[0].field && (
                                 <span className="num ms-2 text-caption">{r.messages[0].field}</span>
                               )}
@@ -235,34 +341,54 @@ export function ImportReportView({
                   ))}
                 </ul>
               )}
+              {moreHref && (
+                <div>
+                  <Link href={moreHref} className={buttonClass('secondary')}>
+                    {t.imports.report.more}
+                  </Link>
+                </div>
+              )}
             </section>
           </>
         )}
       </div>
 
-      {row && (
+      {detail.row && (
         <RowDrawer
-          key={row.id}
+          key={detail.row.id}
           t={t}
           lang={lang}
-          row={row}
+          row={detail.row}
           canDecide={false}
           offline={offline}
+          loading={detail.loading}
           onClose={() => setOpenRow(null)}
         />
       )}
 
-      {rolling && batch && (
+      {rb && batch && (
         <RollbackDialog
           t={t}
           lang={lang}
           fileName={batch.fileName}
-          status={preview?.rollback?.status ?? 'ready'}
-          preview={rollbackPreview}
+          status={rb.status}
+          preview={rb.preview}
           offline={offline}
           referenceId={referenceId}
+          errorText={rb.error ? actionError(t, rb.error) : undefined}
           initialTyped={preview?.rollback?.typed}
-          onClose={() => setRolling(false)}
+          onRetry={() => void openRollback()}
+          onConfirm={async (typed) => {
+            if (!rollbackActions) return;
+            setRb((x) => (x ? { ...x, status: 'working', error: undefined } : x));
+            const code = await rollbackActions.confirm(typed).catch(() => 'generic');
+            if (code) setRb((x) => (x ? { ...x, status: 'ready', error: code } : x));
+          }}
+          onClose={() => {
+            const finished = rb.status === 'done';
+            setRb(null);
+            if (finished) router.refresh();
+          }}
         />
       )}
     </AdminShell>
