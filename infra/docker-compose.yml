@@ -59,7 +59,8 @@ services:
     cpus: 1.5 # ADJUST
     pids_limit: 256
     stop_grace_period: 30s
-    depends_on: { db: { condition: service_healthy } }
+    # web enqueues email jobs into pg-boss but never creates the pgboss schema; the worker does (DEPLOYMENT §2.4).
+    depends_on: { db: { condition: service_healthy }, worker: { condition: service_healthy } }
     healthcheck:
       test:
         [

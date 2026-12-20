@@ -32,6 +32,21 @@ describe('logger', () => {
     expect(text).toContain('yes');
   });
 
+  it('redacts one-time links, OAuth artefacts and emails (P1-S2)', () => {
+    const { lines, log } = capture();
+    log.info('auth', {
+      url: 'https://x/reset?token=SECRETTOK',
+      code: 'SECRETCODE',
+      idToken: 'SECRETID',
+      email: 'a@b.c',
+      ok: 'fine',
+    });
+    const text = lines[0] ?? '';
+    for (const secret of ['SECRETTOK', 'SECRETCODE', 'SECRETID', 'a@b.c'])
+      expect(text).not.toContain(secret);
+    expect(text).toContain('fine');
+  });
+
   it('child loggers keep base fields', () => {
     const { lines, log } = capture();
     log.child({ requestId: 'r1' }).info('x');

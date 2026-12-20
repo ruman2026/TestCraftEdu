@@ -20,3 +20,129 @@ model SystemHealth {
 
   @@map("system_health")
 }
+
+// ───────── P1-S2: users, roles, audit (PRD D.5, D.9) ─────────
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  CONTENT_EDITOR
+  CONTENT_ADMIN
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum ContentLanguage {
+  BN
+  EN
+}
+
+/// Better Auth user. Better Auth's required `name` is mapped to `displayName` in the auth config.
+model User {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  displayName        String
+  email              String          @unique @db.Citext
+  emailVerified      Boolean         @default(false)
+  image              String?
+  status             UserStatus      @default(ACTIVE)
+  hscYear            Int?
+  /// FK to Group is added in P1-S3 (Group does not exist yet).
+  groupId            String?         @db.Uuid
+  uiLanguage         ContentLanguage @default(BN)
+  /// 6 chars, Crockford Base32, used in the bKash reference (PRD D.5).
+  referenceCode      String          @unique
+  /// Set when a password-only account is promoted to a staff role (PRD C.1: staff need 12+ chars).
+  /// Blocks password sign-in until the user resets the password.
+  mustChangePassword Boolean         @default(false)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
+
+  sessions Session[]
+  accounts Account[]
+  roles    UserRole[]
+  granted  UserRole[] @relation("RoleGrantor")
+}
+
+model Session {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  /// Raw IP is deliberately never stored (PRD L.9); the auth config does not populate this column.
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  userId                String    @db.Uuid
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+model UserRole {
+  userId      String   @db.Uuid
+  role        Role
+  /// Null for the bootstrap script and system grants.
+  grantedById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  user      User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  grantedBy User? @relation("RoleGrantor", fields: [grantedById], references: [id], onDelete: Restrict)
+
+  @@id([userId, role])
+}
+
+/// Append-only (trigger in the raw SQL part of 0002). actorId has no FK so account anonymisation
+/// (PRD C.1) can never be blocked; null actor = system or bootstrap script.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @db.Uuid
+  actorRole  Role?
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  ipHash     String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}

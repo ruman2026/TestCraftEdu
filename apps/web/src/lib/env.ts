@@ -1,9 +1,9 @@
-import { baseEnvSchema, parseEnv, type BaseEnv } from '@hsc/runtime';
+import { parseEnv, webEnvSchema, type WebEnv } from '@hsc/runtime';
 
-let cached: BaseEnv | undefined;
+let cached: WebEnv | undefined;
 
 /** Validated server env, parsed once per process. */
-export function getEnv(): BaseEnv {
-  cached ??= parseEnv(baseEnvSchema, process.env);
+export function getEnv(): WebEnv {
+  cached ??= parseEnv(webEnvSchema, process.env);
   return cached;
 }

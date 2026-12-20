@@ -1,0 +1,45 @@
+import type { Action, Resource, AuthUser } from './authorize';
+
+/**
+ * Every protected route and the action it requires (PRD L.10). The 401/403 tests are generated from
+ * this list, so a new protected route that is not listed here is caught in review, and listing it
+ * gives it guest / wrong-role / owner tests for free.
+ *
+ * `planned: true` rows are routes that arrive in a later slice. They are checked now at the
+ * authorization level (B.1 criterion 9); the slice that builds the route flips `planned` off and
+ * adds the HTTP-level test.
+ */
+export interface RouteEntry {
+  path: string;
+  kind: 'page' | 'api';
+  action: Action;
+  /** Resource the route would derive from the request, given the signed-in user. */
+  resource?: (user: AuthUser) => Resource;
+  planned?: { slice: string };
+}
+
+const own = (u: AuthUser): Resource => ({ ownerId: u.id });
+
+export const ROUTE_MANIFEST: readonly RouteEntry[] = [
+  { path: '/admin', kind: 'page', action: 'admin.access' }, // ADM-01
+  { path: '/me/devices', kind: 'page', action: 'session.manage', resource: own }, // AUTH-06
+  // Planned: authorization is verified now, routes arrive later (B.1 criterion 9).
+  { path: '/admin/academic', kind: 'page', action: 'academic.manage', planned: { slice: 'P1-S3' } },
+  {
+    path: '/admin/exam-bodies',
+    kind: 'page',
+    action: 'academic.manage',
+    planned: { slice: 'P1-S3' },
+  },
+  { path: '/admin/imports/new', kind: 'page', action: 'import.run', planned: { slice: 'P1-S6' } },
+  { path: '/admin/imports', kind: 'page', action: 'import.run', planned: { slice: 'P1-S6' } },
+  { path: '/admin/questions', kind: 'page', action: 'question.edit', planned: { slice: 'P1-S8' } },
+];
+
+/** Public (guest-allowed) auth pages are not protected routes and are intentionally absent. */
+export const PUBLIC_AUTH_PATHS = [
+  '/login',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+] as const;

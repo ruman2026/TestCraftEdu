@@ -18,7 +18,15 @@ const BAN = [
   /GOOGLE_AI_/,
 ];
 const roots = ['apps/web', 'apps/worker', 'apps/pdf-worker', 'packages'];
-const skip = new Set(['node_modules', '.next', 'dist', 'generated', 'coverage']);
+const skip = new Set([
+  'node_modules',
+  '.next',
+  '.next-gallery',
+  '.next-flows',
+  'dist',
+  'generated',
+  'coverage',
+]);
 const hits = [];
 function walk(dir) {
   for (const name of readdirSync(dir)) {
