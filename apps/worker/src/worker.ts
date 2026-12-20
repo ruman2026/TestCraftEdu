@@ -5,11 +5,22 @@ import {
   EMAIL_QUEUE,
   EMAIL_QUEUE_OPTIONS,
   errorFields,
+  IMPORT_VALIDATE_QUEUE,
+  IMPORT_VALIDATE_QUEUE_OPTIONS,
+  IMPORT_WRITE_QUEUE,
+  IMPORT_WRITE_QUEUE_OPTIONS,
   parseEnv,
   workerEnvSchema,
 } from '@hsc/runtime';
 import { createEmailProcessor } from './email/processor';
 import { createDevProvider, createResendProvider } from './email/provider';
+import {
+  createImportValidateProcessor,
+  createImportWriteProcessor,
+  reconcileImports,
+  STALE_MINUTES_AT_START,
+  STALE_MINUTES_PERIODIC,
+} from './imports/processor';
 
 const env = parseEnv(workerEnvSchema, process.env);
 const log = createLogger({ service: 'worker', level: env.LOG_LEVEL });
@@ -20,6 +31,7 @@ const boss = new PgBoss({ connectionString: env.DATABASE_URL, max: 3 });
 boss.on('error', (err) => log.error('pg-boss error', errorFields(err)));
 
 let timer: NodeJS.Timeout | undefined;
+let reconcileTimer: NodeJS.Timeout | undefined;
 let stopping = false;
 
 async function beat(): Promise<void> {
@@ -35,6 +47,7 @@ async function shutdown(signal: string): Promise<void> {
   stopping = true;
   log.info('shutting down', { signal });
   if (timer) clearInterval(timer);
+  if (reconcileTimer) clearInterval(reconcileTimer);
   try {
     await boss.stop({ graceful: true, timeout: 25_000 });
     await prisma.$disconnect();
@@ -62,6 +75,33 @@ async function main(): Promise<void> {
   // Low concurrency on purpose: 384 MB worker budget (PRD M.4) and provider rate limits.
   await boss.work(EMAIL_QUEUE, { batchSize: 5, pollingIntervalSeconds: 5 }, processEmail);
   log.info('email queue ready', { provider: env.EMAIL_PROVIDER });
+
+  // Import pipeline (PRD E.8): validation may queue (web caps it at 3), commit and rollback share one
+  // `singleton` queue so only one write job runs. batchSize 1 and one poller each keep memory bounded.
+  await boss.createQueue(IMPORT_VALIDATE_QUEUE, IMPORT_VALIDATE_QUEUE_OPTIONS);
+  await boss.createQueue(IMPORT_WRITE_QUEUE, IMPORT_WRITE_QUEUE_OPTIONS);
+  await boss.work(
+    IMPORT_VALIDATE_QUEUE,
+    { batchSize: 1, pollingIntervalSeconds: 5 },
+    createImportValidateProcessor({ prisma, log }),
+  );
+  await boss.work(
+    IMPORT_WRITE_QUEUE,
+    { batchSize: 1, pollingIntervalSeconds: 5 },
+    createImportWriteProcessor({ prisma, log }),
+  );
+  const reconcile = (staleMinutes: number) =>
+    reconcileImports({
+      prisma,
+      log,
+      staleMinutes,
+      sendValidate: (batchId) => boss.send(IMPORT_VALIDATE_QUEUE, { batchId }),
+      sendCommit: (batchId, requestedById) =>
+        boss.send(IMPORT_WRITE_QUEUE, { kind: 'commit', batchId, requestedById }),
+    }).catch((err) => log.error('import reconcile failed', errorFields(err)));
+  await reconcile(STALE_MINUTES_AT_START);
+  reconcileTimer = setInterval(() => void reconcile(STALE_MINUTES_PERIODIC), 5 * 60_000);
+  log.info('import queues ready');
   // The heartbeat starts only now, so a healthy worker means the pgboss schema and queues exist
   // (web's depends_on: worker healthy relies on this).
   await beat();

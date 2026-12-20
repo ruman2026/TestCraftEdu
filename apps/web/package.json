@@ -18,6 +18,7 @@
     "pg-boss": "12.43.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "yauzl": "3.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -28,6 +29,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/yauzl": "^3.4.0",
     "pg": "^8.23.1",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",

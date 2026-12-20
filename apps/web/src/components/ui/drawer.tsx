@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { cn } from './cn';
 import { XIcon } from './icons';
 
 /**
@@ -15,6 +16,7 @@ export function Drawer({
   closeLabel,
   footer,
   children,
+  wide,
 }: {
   open: boolean;
   onRequestClose: () => void;
@@ -22,6 +24,8 @@ export function Drawer({
   closeLabel: string;
   footer: ReactNode;
   children: ReactNode;
+  /** 640 px on tablet and up (OV-04) instead of 480 px. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -44,7 +48,10 @@ export function Drawer({
       onClick={(e) => {
         if (e.target === e.currentTarget) onRequestClose();
       }}
-      className="m-0 ms-auto h-dvh max-h-none w-full max-w-none bg-surface p-0 text-ink shadow-sheet tablet:w-[480px]"
+      className={cn(
+        'm-0 ms-auto h-dvh max-h-none w-full max-w-none bg-surface p-0 text-ink shadow-sheet',
+        wide ? 'tablet:w-[640px]' : 'tablet:w-[480px]',
+      )}
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-2 border-b border-hairline px-5 py-3">
@@ -60,7 +67,9 @@ export function Drawer({
             <XIcon size={20} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div tabIndex={0} className="flex-1 overflow-y-auto px-5 py-4">
+          {children}
+        </div>
         <div className="flex flex-col gap-2 border-t border-hairline bg-surface px-5 py-3 tablet:flex-row tablet:justify-end">
           {footer}
         </div>

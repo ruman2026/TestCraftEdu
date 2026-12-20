@@ -25,9 +25,12 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/me/devices', kind: 'page', action: 'session.manage', resource: own }, // AUTH-06
   { path: '/admin/academic', kind: 'page', action: 'academic.manage' }, // ADM-02
   { path: '/admin/exam-bodies', kind: 'page', action: 'academic.manage' }, // ADM-03
+  { path: '/admin/imports/new', kind: 'page', action: 'import.run' }, // ADM-04
+  { path: '/admin/imports', kind: 'page', action: 'import.run' }, // ADM-05
+  { path: '/admin/imports/[batchId]', kind: 'page', action: 'import.run' }, // ADM-06
+  { path: '/api/admin/imports', kind: 'api', action: 'import.run' }, // upload (POST)
+  { path: '/api/admin/imports/[batchId]/failed-rows', kind: 'api', action: 'import.run' },
   // Planned: authorization is verified now, routes arrive later (B.1 criterion 9).
-  { path: '/admin/imports/new', kind: 'page', action: 'import.run', planned: { slice: 'P1-S6' } },
-  { path: '/admin/imports', kind: 'page', action: 'import.run', planned: { slice: 'P1-S6' } },
   { path: '/admin/questions', kind: 'page', action: 'question.edit', planned: { slice: 'P1-S8' } },
 ];
 

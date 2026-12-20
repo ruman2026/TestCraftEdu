@@ -75,6 +75,7 @@ model User {
   familiesCreated    QuestionFamily[]          @relation("FamilyCreatedBy")
   familyMembersAdded FamilyMember[]            @relation("FamilyMemberAddedBy")
   appearancesCreated QuestionAppearance[]      @relation("AppearanceCreatedBy")
+  importBatches      ImportBatch[]             @relation("ImportBatchCreatedBy")
 }
 
 model Session {
@@ -524,6 +525,7 @@ model Question {
   familyMember     FamilyMember?
   representativeOf QuestionFamily[]          @relation("FamilyRepresentative")
   appearances      QuestionAppearance[]
+  importRows       ImportRow[]               @relation("ImportRowQuestion")
 
   @@index([status, type])
   @@index([stimulusGroupId, stimulusOrder])
@@ -531,17 +533,20 @@ model Question {
 
 /// Immutable passage block shared by several MCQs (PRD D.3.8). Editing creates a new row.
 model StimulusGroup {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  titleBn     String?
-  bodySource  String
-  bodyHtml    String
-  contentHash String   @db.Char(64)
-  createdById String   @db.Uuid
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  id            String   @id @default(uuid(7)) @db.Uuid
+  titleBn       String?
+  bodySource    String
+  bodyHtml      String
+  contentHash   String   @db.Char(64)
+  createdById   String   @db.Uuid
+  /// Batch that created this group (P1-S6): rollback deletes it last if nothing else references it.
+  importBatchId String?  @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
 
-  createdBy User              @relation("StimulusCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  questions Question[]
-  versions  QuestionVersion[]
+  createdBy   User              @relation("StimulusCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  importBatch ImportBatch?      @relation("StimulusImportBatch", fields: [importBatchId], references: [id], onDelete: Restrict)
+  questions   Question[]
+  versions    QuestionVersion[]
 
   @@index([contentHash])
 }
@@ -570,7 +575,6 @@ model QuestionVersion {
   changeNote      String?
   changeKind      ChangeKind
   createdById     String          @db.Uuid
-  /// FK to ImportBatch is added in P1-S6 (that table does not exist yet).
   importBatchId   String?         @db.Uuid
   createdAt       DateTime        @default(now()) @db.Timestamptz(3)
 
@@ -579,6 +583,7 @@ model QuestionVersion {
   stimulusGroup StimulusGroup?         @relation(fields: [stimulusGroupId], references: [id], onDelete: Restrict)
   appearances   QuestionAppearance[]   @relation("PrintedVersion")
   createdBy     User                   @relation("VersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  importBatch   ImportBatch?           @relation("VersionImportBatch", fields: [importBatchId], references: [id], onDelete: Restrict)
   options       McqOption[]
   answerKey     McqAnswerKey?
   explanation   QuestionExplanation?
@@ -586,11 +591,13 @@ model QuestionVersion {
   subQuestions  CqSubQuestion[]
   assets        QuestionVersionAsset[]
   searchRows    QuestionSearch[]
+  importRows    ImportRow[]            @relation("ImportRowVersion")
 
   @@unique([questionId, versionNo])
   @@index([duplicateHash])
   @@index([questionId, versionHash])
   @@index([stimulusGroupId])
+  @@index([importBatchId])
 }
 
 model McqOption {
@@ -827,19 +834,23 @@ model QuestionFamily {
 }
 
 model FamilyMember {
-  id          String      @id @default(uuid(7)) @db.Uuid
-  familyId    String      @db.Uuid
+  id            String      @id @default(uuid(7)) @db.Uuid
+  familyId      String      @db.Uuid
   /// Unique: one family per question (PRD D.4.1, acceptance criterion 5).
-  questionId  String      @unique @db.Uuid
-  variantType VariantType
-  addedById   String      @db.Uuid
-  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  questionId    String      @unique @db.Uuid
+  variantType   VariantType
+  addedById     String      @db.Uuid
+  /// Batch that added the membership (P1-S6): a membership of another batch makes the question "referenced" (E.8).
+  importBatchId String?     @db.Uuid
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
 
-  family   QuestionFamily @relation(fields: [familyId], references: [id], onDelete: Restrict)
-  question Question       @relation(fields: [questionId], references: [id], onDelete: Restrict)
-  addedBy  User           @relation("FamilyMemberAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+  importBatch ImportBatch?   @relation("FamilyMemberImportBatch", fields: [importBatchId], references: [id], onDelete: Restrict)
+  family      QuestionFamily @relation(fields: [familyId], references: [id], onDelete: Restrict)
+  question    Question       @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  addedBy     User           @relation("FamilyMemberAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
 
   @@index([familyId])
+  @@index([importBatchId])
 }
 
 /// One canonical source per board paper: setCode is NULL for HSC_BOARD/SSC_BOARD (check constraint, D.4.2).
@@ -891,7 +902,6 @@ model QuestionAppearance {
   citation            String?
   verificationStatus  AppearanceVerification @default(UNVERIFIED)
   createdById         String                 @db.Uuid
-  /// FK to ImportBatch arrives with that table in P1-S6.
   importBatchId       String?                @db.Uuid
   createdAt           DateTime               @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime               @default(now()) @updatedAt @db.Timestamptz(3)
@@ -900,9 +910,119 @@ model QuestionAppearance {
   printedVersion QuestionVersion @relation("PrintedVersion", fields: [printedVersionId], references: [id], onDelete: Restrict)
   examSource     ExamSource      @relation(fields: [examSourceId], references: [id], onDelete: Restrict)
   createdBy      User            @relation("AppearanceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  importBatch    ImportBatch?    @relation("AppearanceImportBatch", fields: [importBatchId], references: [id], onDelete: Restrict)
 
   @@unique([examSourceId, questionId])
+  @@index([importBatchId])
   @@index([questionId])
   @@index([examSourceId, sortKey])
   @@index([printedVersionId])
+}
+
+// ───────── P1-S6: import pipeline (PRD D.9, E.8) ─────────
+// Deviations (logged in DATABASE_SCHEMA.md §0.3): ImportPayload is a 1:1 side table instead of a column on
+// ImportBatch, so no list/report query can pull the 20 MB file by accident; ImportRow.questionId/versionId are
+// ON DELETE SET NULL (rollback deletes the question; the row keeps `questionCode` and `rollbackResult`);
+// ImportRow gains decision/decisionReason/committedAt/questionCode/rollbackResult.
+
+enum ImportMode {
+  CREATE_ONLY
+  UPSERT
+}
+
+enum ImportBatchStatus {
+  VALIDATING
+  VALIDATED
+  COMMITTING
+  COMMITTED
+  PARTIAL
+  FAILED
+  ROLLED_BACK
+  DISCARDED
+}
+
+enum ImportRowAction {
+  CREATE
+  NEW_VERSION
+  SKIP_IDENTICAL
+  METADATA_ONLY
+  ERROR
+  HELD_DUPLICATE
+}
+
+/// OV-04: what the importer chose for a HELD_DUPLICATE row (E.7).
+enum ImportDecision {
+  SAME_ADD_APPEARANCE
+  VARIANT
+  DIFFERENT
+}
+
+model ImportBatch {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  fileName      String
+  fileSha256    String            @db.Char(64)
+  schemaVersion String
+  label         String?
+  mode          ImportMode
+  status        ImportBatchStatus @default(VALIDATING)
+  /// { total, byAction: {...}, errors, warnings, processed } — small; safe to select in lists.
+  counts        Json              @default("{}")
+  createdById   String            @db.Uuid
+  committedAt   DateTime?         @db.Timestamptz(3)
+  rolledBackAt  DateTime?         @db.Timestamptz(3)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+
+  createdBy     User                 @relation("ImportBatchCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  payload       ImportPayload?
+  rows          ImportRow[]
+  versions      QuestionVersion[]    @relation("VersionImportBatch")
+  appearances   QuestionAppearance[] @relation("AppearanceImportBatch")
+  familyMembers FamilyMember[]       @relation("FamilyMemberImportBatch")
+  stimuli       StimulusGroup[]      @relation("StimulusImportBatch")
+
+  @@index([fileSha256])
+  @@index([status])
+  @@index([createdAt])
+}
+
+/// The uploaded records.json (≤ 20 MB) until commit/discard clears it. Never join this from list or report queries.
+model ImportPayload {
+  batchId   String   @id @db.Uuid
+  json      Bytes
+  /// Asset files of a ZIP upload, by AssetStore key (small JSON map); the files themselves live in the store.
+  assets    Json     @default("[]")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  batch ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+}
+
+model ImportRow {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  batchId        String          @db.Uuid
+  rowIndex       Int
+  importKey      String
+  action         ImportRowAction
+  questionId     String?         @db.Uuid
+  versionId      String?         @db.Uuid
+  /// Public code kept after a rollback deletes the question.
+  questionCode   String?
+  /// [{ level, code, field, text }] (E.11)
+  messages       Json            @default("[]")
+  decision       ImportDecision?
+  decisionReason String?
+  /// Set in the same transaction as the record's writes; a retried commit skips rows that have it.
+  committedAt    DateTime?       @db.Timestamptz(3)
+  /// Rollback outcome per row: { outcome: "DELETED" | "ARCHIVED" | "VERSION_KEPT" | ..., reasons: [...] }
+  rollbackResult Json?
+
+  batch    ImportBatch      @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  question Question?        @relation("ImportRowQuestion", fields: [questionId], references: [id], onDelete: SetNull)
+  version  QuestionVersion? @relation("ImportRowVersion", fields: [versionId], references: [id], onDelete: SetNull)
+
+  @@unique([batchId, rowIndex])
+  @@index([batchId, action])
+  @@index([importKey])
+  @@index([questionId])
+  @@index([versionId])
 }

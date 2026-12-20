@@ -14,7 +14,7 @@ export { applyRoleGrant } from './role-grant';
 export type { RoleGrantResult } from './role-grant';
 export { wipeAcademicForTests } from './academic-testing';
 export { NodeStatus, ExamBodyType } from './generated/prisma/client';
-export { wipeQuestionsForTests } from './question-testing';
+export { createImportBatchForTests, wipeQuestionsForTests } from './question-testing';
 export { generatePublicCode, PUBLIC_CODE_PATTERN } from './reference-code';
 export {
   QuestionType,

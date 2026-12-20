@@ -72,6 +72,21 @@ Migration `0005_mappings_families_appearances`; models `QuestionAcademicMapping`
 
 Services (`apps/web/src/lib/questions/`): `mappings.ts`, `families.ts`, `exam-sources.ts` (Content Admin only), `appearances.ts`, `scope.ts`. Every write authorizes first, runs in one transaction, writes an audit row and calls `refreshQuestionSearch`. Content Editor subject scoping (PRD C.0) now applies to every question write, including the P1-S4 ones: a question's subjects are its mapped subjects; unmapped questions are open to any editor, who may map them only into their own subjects.
 
+### 0.3 As built (P1-S6): import pipeline
+
+Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `ImportRow`; enums `ImportMode`, `ImportBatchStatus`, `ImportRowAction`, `ImportDecision`. Deviations to carry into the PR description:
+
+| Topic | Draft / PRD | As built |
+| --- | --- | --- |
+| `importBatchId` foreign keys | plain `uuid` columns (0004, 0005) | real FKs (`ON DELETE RESTRICT`) on `QuestionVersion`, `QuestionAppearance` and the new columns below, each with an index |
+| New batch columns | only versions and appearances | nullable `importBatchId` FK on `FamilyMember` and `StimulusGroup` (founder-approved), so E.8's "added by a different batch" and "created by the batch" checks have data to read |
+| Uploaded file | `records.json` on `ImportBatch` | 1:1 side table `ImportPayload (batchId, json bytea, assets jsonb)`, so no batch list or report query can pull the 20 MB file by accident. Cleared on commit/discard |
+| `ImportRow` | id, batchId, rowIndex, importKey, action, questionId, versionId, messages | plus `decision`, `decisionReason` (OV-04), `committedAt` (a retried commit resumes at rows without it), `questionCode` and `rollbackResult` (the row survives its question). `questionId`/`versionId` are `ON DELETE SET NULL` (the PRD default `RESTRICT` would block the rollback delete). CHECK: `DIFFERENT` needs a reason (the decision stays on the row after it is applied, so the action shows the outcome) |
+| `ImportBatch` | D.9 fields | plus `label`, `rolledBackAt`, `createdAt`, `updatedAt`. Partial unique index allows one `COMMITTING` batch (backstop for the pg-boss singleton queue) |
+| Rollback helpers | `rollback_delete_question()` only | `rollback_delete_version(version, batch)` (restores the previous current version, removes the version's children and this batch's appearances that print it) and `rollback_delete_stimulus(group, batch)` (deletes only an unreferenced group of the batch). Both `SECURITY DEFINER`, pinned `search_path`, `EXECUTE` revoked from `PUBLIC`; the worker role is granted them with the roles migration |
+| `duplicateHash` (PRD E.7) | stem + sorted options / CQ prompts | a passage MCQ also hashes its stimulus `contentHash` under a `stimulus` key, added only when present, so non-passage hashes and the golden values are unchanged. Reason: generic stems under different passages are not the same question. Founder-approved deviation |
+| Payload lifecycle | cleared after commit/discard | `ImportPayload` is deleted on discard, on rollback, and on a commit with no failed rows. After a commit that left error or undecided rows it is **replaced by a small failed-rows file** (only those rows) for the report's download; it is read only by the row drawer, that download, and the jobs (guarded by `payload-guard.test.ts`). `ImportPayload.assets` lists the files of a ZIP upload (sha256, path, size, AssetStore key); the commit job creates one `MediaAsset` per file (`r2Key = import/<sha256>.<ext>`, `createMany ... skipDuplicates` on the unique sha256). No schema change in the wiring step |
+
 ## 1. Prisma schema (draft)
 
 ```prisma

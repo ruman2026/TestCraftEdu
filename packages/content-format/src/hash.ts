@@ -40,13 +40,23 @@ export interface HashableOption {
   text: string;
 }
 
-/** `duplicateHash` input for an MCQ: stem + sorted options. Ignores key, explanation and marks (E.7). */
-export function duplicateHashMcq(stem: string, options: readonly HashableOption[]): string {
+/**
+ * `duplicateHash` input for an MCQ: stem + sorted options. Ignores key, explanation and marks (E.7).
+ * Deviation from E.7 (P1-S6, founder-approved): a passage member also hashes its stimulus `contentHash`,
+ * so two generic stems ("what happens to Kc?") under different passages are not the same question.
+ * The `stimulus` key is added only when present, so non-passage hashes are unchanged.
+ */
+export function duplicateHashMcq(
+  stem: string,
+  options: readonly HashableOption[],
+  stimulusContentHash?: string | null,
+): string {
   return sha256Hex(
     canonicalJson({
       h: HASH_FORMAT_VERSION,
       stem: normalizeForHash(stem),
       options: options.map((o) => normalizeForHash(o.text)).sort(),
+      ...(stimulusContentHash ? { stimulus: stimulusContentHash } : {}),
     }),
   );
 }

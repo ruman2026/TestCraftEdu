@@ -5,16 +5,21 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/worker.ts",
-    "build": "esbuild src/worker.ts src/healthcheck.ts src/scripts/grant-role.ts src/scripts/seed-academic.ts --bundle --platform=node --format=esm --target=node24 --outdir=dist --packages=external --alias:@hsc/db=../../packages/db/src/index.ts --alias:@hsc/runtime=../../packages/runtime/src/index.ts",
+    "build": "esbuild src/worker.ts src/healthcheck.ts src/scripts/grant-role.ts src/scripts/seed-academic.ts --bundle --platform=node --format=esm --target=node24 --outdir=dist --packages=external --alias:@hsc/db=../../packages/db/src/index.ts --alias:@hsc/runtime=../../packages/runtime/src/index.ts --alias:@hsc/content-format=../../packages/content-format/src/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@hsc/content-format": "workspace:*",
     "@hsc/db": "workspace:*",
     "@hsc/runtime": "workspace:*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "ajv": "8.20.0",
+    "katex": "0.19.1",
+    "markdown-it": "15.1.1",
     "pg": "^8.13.0",
     "pg-boss": "^12.43.0",
+    "sanitize-html": "2.19.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

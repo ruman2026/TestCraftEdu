@@ -30,11 +30,12 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
   it('Admin (payments role) sees only the home link among the Phase 1 screens', () => {
     expect(keys(['ADMIN'])).toEqual(['home']);
   });
-  it('production hides unbuilt screens: Home and the P1-S3 screens exist so far', () => {
-    expect(keys(['SUPER_ADMIN'], false)).toEqual(['home', 'academic', 'examBodies']);
-    expect(keys(['CONTENT_ADMIN'], false)).toEqual(['home', 'academic', 'examBodies']);
+  it('production hides unbuilt screens: Home, the P1-S3 screens and the P1-S6 imports exist so far', () => {
+    expect(keys(['SUPER_ADMIN'], false)).toEqual(['home', 'academic', 'examBodies', 'imports']);
+    expect(keys(['CONTENT_ADMIN'], false)).toEqual(['home', 'academic', 'examBodies', 'imports']);
     expect(keys(['CONTENT_EDITOR'], false)).toEqual(['home']);
-    expect(canStartImport(u(['CONTENT_ADMIN']))).toBe(false);
+    expect(canStartImport(u(['CONTENT_ADMIN']))).toBe(true);
+    expect(canStartImport(u(['CONTENT_EDITOR']))).toBe(false);
     expect(canStartImport(u(['CONTENT_ADMIN']), { includeUnbuilt: true })).toBe(true);
     expect(canStartImport(u(['CONTENT_EDITOR']), { includeUnbuilt: true })).toBe(false);
   });
