@@ -30,6 +30,43 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - name: Production build must not contain the preview gallery
+        run: |
+          pnpm --filter @hsc/db generate
+          pnpm --filter @hsc/web build
+          pnpm check:no-preview
+
+  e2e:
+    name: 'E2E (Playwright: UI gallery with axe and screenshots, real auth flows)'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: hsc_e2e
+          POSTGRES_USER: hsc_owner
+          POSTGRES_PASSWORD: hsc_test_password
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U hsc_owner -d hsc_e2e"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hsc/db generate
+      - name: Migrate the E2E database
+        run: pnpm --filter @hsc/db exec prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://hsc_owner:hsc_test_password@localhost:5433/hsc_e2e
+      - run: pnpm --filter @hsc/web exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: gate1-screenshots, path: apps/web/gate1, retention-days: 14 }
 
   integration:
     name: Integration tests (real PostgreSQL 17)

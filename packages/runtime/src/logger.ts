@@ -22,6 +22,17 @@ const REDACT_KEYS = new Set([
   'senderphone',
   'databaseurl',
   'connectionstring',
+  // Auth (P1-S2): one-time links and OAuth artefacts must never reach logs.
+  'url',
+  'link',
+  'code',
+  'idtoken',
+  'accesstoken',
+  'refreshtoken',
+  'newpassword',
+  'currentpassword',
+  'email',
+  'to',
 ]);
 
 export function redact(value: unknown, depth = 0): unknown {

@@ -6,3 +6,6 @@ packages/db/prisma/migrations
 docs
 CLAUDE.md
 **/next-env.d.ts
+**/.next-*
+**/e2e/.results
+apps/web/gate1

@@ -1,0 +1,52 @@
+import { can, type Action, type AuthUser } from '@/lib/auth/authorize';
+import type { Dict } from '@/i18n';
+
+export interface NavItem {
+  key: keyof Dict['admin']['nav'];
+  href: string;
+  /** The same action the route enforces on the server, so the menu can never offer what the route denies. */
+  action: Action;
+  /** False until the slice that builds the screen lands; unbuilt items are hidden in production (no dead links). */
+  built: boolean;
+  slice: string;
+}
+
+/** Order is the order shown. Flip `built` in the slice that adds the route. */
+export const ADMIN_NAV: readonly NavItem[] = [
+  { key: 'home', href: '/admin', action: 'admin.access', built: true, slice: 'P1-S2' },
+  {
+    key: 'academic',
+    href: '/admin/academic',
+    action: 'academic.manage',
+    built: false,
+    slice: 'P1-S3',
+  },
+  {
+    key: 'examBodies',
+    href: '/admin/exam-bodies',
+    action: 'academic.manage',
+    built: false,
+    slice: 'P1-S3',
+  },
+  { key: 'imports', href: '/admin/imports', action: 'import.run', built: false, slice: 'P1-S6' },
+  {
+    key: 'questions',
+    href: '/admin/questions',
+    action: 'question.edit',
+    built: false,
+    slice: 'P1-S8',
+  },
+];
+
+/** Items this user may open. `includeUnbuilt` is only for the preview gallery (shows the role differences). */
+export function visibleNav(user: AuthUser, opts: { includeUnbuilt?: boolean } = {}): NavItem[] {
+  return ADMIN_NAV.filter((i) => (i.built || opts.includeUnbuilt) && can(user, i.action));
+}
+
+/** ADM-01 primary action (Content Admin): hidden until the import wizard exists. */
+export function canStartImport(user: AuthUser, opts: { includeUnbuilt?: boolean } = {}): boolean {
+  return (
+    can(user, 'import.run') &&
+    (opts.includeUnbuilt === true || ADMIN_NAV.some((i) => i.key === 'imports' && i.built))
+  );
+}

@@ -1,6 +1,15 @@
 import { PgBoss } from 'pg-boss';
 import { createPrismaClient, touchSystemHealth, WORKER_HEARTBEAT_KEY } from '@hsc/db';
-import { createLogger, errorFields, parseEnv, workerEnvSchema } from '@hsc/runtime';
+import {
+  createLogger,
+  EMAIL_QUEUE,
+  EMAIL_QUEUE_OPTIONS,
+  errorFields,
+  parseEnv,
+  workerEnvSchema,
+} from '@hsc/runtime';
+import { createEmailProcessor } from './email/processor';
+import { createDevProvider, createResendProvider } from './email/provider';
 
 const env = parseEnv(workerEnvSchema, process.env);
 const log = createLogger({ service: 'worker', level: env.LOG_LEVEL });
@@ -37,8 +46,24 @@ async function shutdown(signal: string): Promise<void> {
 
 async function main(): Promise<void> {
   await boss.start();
-  // No business queues yet: import, sweeper and refresh jobs arrive in later slices. Every queue
-  // added later must set retentionSeconds, deleteAfterSeconds, expireInSeconds, warningQueueSize.
+  // The worker owns the pgboss schema and every queue (DEPLOYMENT §2.4); web only enqueues.
+  // Every queue sets retentionSeconds, deleteAfterSeconds, expireInSeconds and warningQueueSize.
+  await boss.createQueue(EMAIL_QUEUE, EMAIL_QUEUE_OPTIONS);
+  const provider =
+    env.EMAIL_PROVIDER === 'resend' && env.EMAIL_API_KEY
+      ? createResendProvider({ apiKey: env.EMAIL_API_KEY })
+      : createDevProvider(log);
+  const processEmail = createEmailProcessor({
+    provider,
+    from: env.EMAIL_FROM,
+    replyTo: env.EMAIL_REPLY_TO,
+    log,
+  });
+  // Low concurrency on purpose: 384 MB worker budget (PRD M.4) and provider rate limits.
+  await boss.work(EMAIL_QUEUE, { batchSize: 5, pollingIntervalSeconds: 5 }, processEmail);
+  log.info('email queue ready', { provider: env.EMAIL_PROVIDER });
+  // The heartbeat starts only now, so a healthy worker means the pgboss schema and queues exist
+  // (web's depends_on: worker healthy relies on this).
   await beat();
   timer = setInterval(() => void beat(), env.WORKER_HEARTBEAT_SECONDS * 1000);
   log.info('worker started', { heartbeatSeconds: env.WORKER_HEARTBEAT_SECONDS });

@@ -19,6 +19,8 @@ export default tseslint.config(
     ignores: [
       '**/dist/**',
       '**/.next/**',
+      '**/.next-*/**',
+      '**/e2e/.results/**',
       '**/node_modules/**',
       'packages/db/src/generated/**',
       'next-env.d.ts',

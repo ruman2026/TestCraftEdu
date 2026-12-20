@@ -118,7 +118,7 @@ services:
     cpus: 1.5                     # ADJUST
     pids_limit: 256
     stop_grace_period: 30s
-    depends_on: { db: { condition: service_healthy } }
+    depends_on: { db: { condition: service_healthy }, worker: { condition: service_healthy } }   # §2.4: worker creates the pgboss schema
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -273,6 +273,13 @@ DNS checklist (Cloudflare DNS), done before the first real email:
 - [ ] Return-path / bounce domain set up if the provider offers it.
 - [ ] Test mail to Gmail and Outlook shows SPF, DKIM and DMARC `pass` in the headers.
 - [ ] Bounce and complaint webhooks (or polling) mark the address so the worker stops sending; failures > 5% in an hour alert (PRD M.12).
+
+### 2.4 pg-boss schema ownership and start order (found in P1-S2)
+
+- The **worker owns the `pgboss` schema and every queue**: it runs `boss.start()` (which migrates the schema) and `createQueue(...)` with the PRD M.7 limits (`retentionSeconds`, `deleteAfterSeconds`, `expireInSeconds`, `warningQueueSize`). The `web` service only **enqueues** (for example the `email` queue from Better Auth hooks), using `new PgBoss({ supervise: false, schedule: false, migrate: false })`. On a database where the worker has never started, `web` cannot send: the schema and queue do not exist.
+- **Start order: `db` → `migrate` → `worker` → `web`.** The `web` service therefore has `depends_on: worker: condition: service_healthy`. This is reliable because the worker healthcheck reads the `SystemHealth` heartbeat, which the worker writes only after `boss.start()` has returned.
+- **Deploy and rollback (§8):** run `migrate`, then restart `worker`, wait until it is healthy, then restart `web`. A new queue added in a release exists only after the new worker has started.
+- **P1-S9 (database roles, `0003_roles.sql`):** `app_web` needs `USAGE` on schema `pgboss` and `SELECT, INSERT` on the pg-boss job tables (and `EXECUTE` on any pg-boss functions it calls) so that `send()` works; it must **not** get DDL. `app_worker` keeps full DML on `pgboss`. Until P1-S9 both services connect as the owner role, so this is not yet enforced. P1-S9 must add a test that `app_web` can `send()` and cannot `CREATE` in `pgboss`.
 
 ## 3. postgresql.conf (1,280 MB container)
 

@@ -1,0 +1,147 @@
+@import 'tailwindcss';
+
+/*
+ * DESIGN_SYSTEM §2 tokens. Semantic names only: the default Tailwind palette, radii, shadows and
+ * type scale are wiped, so a raw colour such as `bg-red-500` cannot compile (DESIGN_SYSTEM §2, "never raw hex").
+ * Phase 4 dark mode redefines the same variable names under [data-theme='dark']; components do not change.
+ */
+@theme {
+  --color-*: initial;
+  --color-paper: #faf8f3;
+  --color-surface: #ffffff;
+  --color-tint: #f3efe6;
+  --color-ink: #1c1b22;
+  --color-ink-muted: #4a4855;
+  --color-ink-subtle: #6b6875;
+  --color-brand: #3730a3;
+  --color-on-brand: #ffffff;
+  --color-brand-tint: #eef0fb;
+  --color-success-text: #065f46;
+  --color-success-ui: #047857;
+  --color-success-tint: #e7f6ef;
+  --color-mint-deco: #10b981; /* decorative only, never text/icon/border/progress */
+  --color-warning-text: #92400e;
+  --color-warning-ui: #b45309;
+  --color-warning-tint: #fbf1e3;
+  --color-amber-deco: #d97706; /* decorative only */
+  --color-danger-text: #b91c1c;
+  --color-danger-ui: #dc2626;
+  --color-danger-tint: #fceded;
+  --color-border-control: #857f73;
+  --color-border-hairline: #e4ded2;
+  --color-track: #d9d2c3;
+  --color-focus: #3730a3;
+  --color-diagram-frame: #ffffff;
+
+  --radius-*: initial;
+  --radius-control: 12px;
+  --radius-sheet: 16px;
+  --radius-pill: 9999px;
+  --radius-none: 0px;
+
+  /* Two elevations only (§2.7). */
+  --shadow-*: initial;
+  --shadow-sheet: 0 -2px 12px rgb(28 27 34 / 0.1);
+  --shadow-sticky: 0 1px 0 var(--color-border-hairline);
+
+  /* §3.1 breakpoints; 360 px is the design base (no prefix). */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 390px;
+  --breakpoint-md: 430px;
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1280px;
+
+  /* §2.5 type scale: 12 (dense admin Latin only), 14, 16, 17, 20, 24, 30 px. */
+  --text-*: initial;
+  --text-dense: 0.75rem;
+  --text-dense--line-height: 1.4;
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.5;
+  --text-ui: 1rem;
+  --text-ui--line-height: 1.4;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.7;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.4;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.35;
+  --text-display: 1.875rem;
+  --text-display--line-height: 1.35;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600; /* Latin (Inter) only; Bengali has one weight (§2.5.1) */
+
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* Tailwind-key aliases from §2.2 (`border-hairline`, `border-control`, `bg-danger`). */
+@theme inline {
+  --color-hairline: var(--color-border-hairline);
+  --color-control: var(--color-border-control);
+  --color-danger: var(--color-danger-text);
+  /* Bengali stack first; Latin glyphs fall through to Inter because the Hind face covers Bengali only. */
+  --font-bn: var(--font-hind), var(--font-inter), 'Noto Sans Bengali', system-ui, sans-serif;
+  --font-latin: var(--font-inter), system-ui, Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-bn);
+    font-size: 16px;
+    line-height: 1.4;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    margin: 0;
+  }
+  /* Never removed (§4.1): 2 px focus ring with a 2 px paper offset. */
+  :focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--color-paper),
+      0 0 0 4px var(--color-focus);
+  }
+  /* Bengali never breaks inside a word (§2.6). */
+  :lang(bn) {
+    word-break: normal;
+  }
+  /* Codes, ids, prices, timers (§2.5). */
+  .num {
+    font-family: var(--font-latin);
+    font-feature-settings: 'tnum';
+    font-variant-numeric: tabular-nums;
+  }
+  dialog::backdrop {
+    background: rgb(28 27 34 / 0.45);
+  }
+}
+
+/* §2.8 tap feedback; the 150 ms press scale is the only motion on controls. */
+@utility tap {
+  transition: transform 150ms var(--ease-out);
+  &:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.98);
+  }
+}
+
+/* §2.8 --motion-none: everything off under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A modal dialog is open: the page behind it must not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}

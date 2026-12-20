@@ -9,3 +9,8 @@ coverage/
 packages/db/src/generated/
 .claude/settings.local.json
 **/next-env.d.ts
+apps/web/gate1/
+apps/web/e2e/.results/
+apps/web/.next-gallery/
+apps/web/.next-flows/
+apps/web/AGENTS.md
