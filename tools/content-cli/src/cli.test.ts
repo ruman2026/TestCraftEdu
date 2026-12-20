@@ -25,7 +25,7 @@ describe('cli skeleton', () => {
     );
   });
   it('unimplemented commands fail with exit code 2', async () => {
-    expect(await run(['lint', 'x.json'])).toBe(2);
+    expect(await run(['explain', 'x.json'])).toBe(2);
   });
 });
 
