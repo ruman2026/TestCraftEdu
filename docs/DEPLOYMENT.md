@@ -412,3 +412,11 @@ Migrations are expand/contract only, so rollback never needs a down-migration.
 ## 10. Upgrade triggers
 
 See PRD M.12. Recommend more resources only when a trigger persists for two weeks in the resource samples.
+
+## Academic seed (P1-S3)
+
+Reference data (HSC Science down to papers, and the exam bodies incl. `ALL_BOARDS`) is seeded by a worker script, not by a migration (rows need application-generated UUIDv7 ids, PRD D.1). It is **insert-only and idempotent**: re-running never overwrites an admin's rename, order or status change.
+
+- Local: `pnpm db:seed-academic` (needs `DATABASE_URL`).
+- Production: from the worker image, `node dist/scripts/seed-academic.js` with the same environment as the worker. Run it once after the first `migrate deploy`; it is safe to run again after any deploy.
+- It prints `N created, M already present` and writes one `academic.seed` AuditLog row (null actor) only when something was created.

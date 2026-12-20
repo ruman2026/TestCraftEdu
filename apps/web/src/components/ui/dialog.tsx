@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { cn } from './cn';
 
 interface DialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** 480 px on tablet and up (OV-02) instead of the 400 px default (OV-06). */
+  wide?: boolean;
 }
 
 /**
@@ -14,7 +17,7 @@ interface DialogProps {
  * returns focus to the opener. Mobile = bottom sheet (16 px top corners), tablet+ = 400 px centred
  * dialog (OV-06). One overlay at a time; a backdrop tap closes it.
  */
-export function Dialog({ open, onClose, title, children }: DialogProps) {
+export function Dialog({ open, onClose, title, children, wide }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -33,7 +36,10 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose(); // click on the backdrop, not the panel
       }}
-      className="mt-auto mb-0 w-full max-w-none rounded-t-sheet rounded-b-none bg-surface p-0 text-ink shadow-sheet tablet:m-auto tablet:w-[400px] tablet:rounded-sheet"
+      className={cn(
+        'mt-auto mb-0 w-full max-w-none rounded-t-sheet rounded-b-none bg-surface p-0 text-ink shadow-sheet tablet:m-auto tablet:rounded-sheet',
+        wide ? 'tablet:w-[480px]' : 'tablet:w-[400px]',
+      )}
     >
       <div className="flex flex-col gap-4 p-5">
         <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-pill bg-track tablet:hidden" />

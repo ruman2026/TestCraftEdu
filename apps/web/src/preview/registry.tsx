@@ -2,12 +2,18 @@ import type { ReactNode } from 'react';
 import type { Role } from '@hsc/db';
 import { getDict, type Lang } from '@/i18n';
 import { canStartImport, visibleNav } from '@/lib/admin-nav';
+import { can } from '@/lib/auth/authorize';
+import { neededRoleFor } from '@/lib/auth/needed-role';
 import { LoginView, type LoginStatus } from '@/components/auth/login-view';
 import { ForgotView, type ForgotStatus } from '@/components/auth/forgot-view';
 import { ResetView, type ResetStatus } from '@/components/auth/reset-view';
 import { VerifyView, type VerifyStatus } from '@/components/auth/verify-view';
 import { DevicesView, type DevicesStatus } from '@/components/auth/devices-view';
 import { AdminHomeView, type AdminHomeStatus } from '@/components/admin/admin-home-view';
+import { AcademicView, type AcademicStatus } from '@/components/admin/academic-view';
+import { ExamBodiesView, type ExamBodiesStatus } from '@/components/admin/exam-bodies-view';
+import type { TreePreview } from '@/components/admin/academic-tree';
+import type { BodiesPreview } from '@/components/admin/exam-bodies-view';
 import {
   ErrorView,
   ForbiddenView,
@@ -15,6 +21,10 @@ import {
   type NeededRole,
 } from '@/components/system/system-views';
 import {
+  ACADEMIC_GROUP_OPTIONS,
+  ACADEMIC_TREE,
+  ACADEMIC_TREE_WITH_HIDDEN,
+  EXAM_BODIES,
   mockUser,
   PREVIEW_NOW,
   REFERENCE_ID,
@@ -40,6 +50,66 @@ export interface Entry {
 }
 
 const offline = (s: string) => s === 'offline';
+
+/** Shared by ADM-02 and OV-01/OV-02: the page, optionally with an overlay open (UI_PAGE_INVENTORY C.2). */
+function academicPage(
+  { state, role, lang }: PreviewCtx,
+  opts: { tree?: typeof ACADEMIC_TREE; preview?: TreePreview } = {},
+) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  // The real route authorizes before rendering; a refused role gets the shared 403 (SYS-03).
+  if (state === 'forbidden' || !can(user, 'academic.manage')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('academic.manage') as NeededRole} />;
+  }
+  const status: AcademicStatus =
+    state === 'offline' || state === 'loading' || state === 'empty' || state === 'error'
+      ? state
+      : 'success';
+  const offlineOverlay = state === 'offline' && opts.preview?.overlay;
+  return (
+    <AcademicView
+      t={t}
+      lang={lang}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      // With an overlay open, the state belongs to the overlay (e.g. ov-02 "loading"), not the page.
+      status={opts.preview?.overlay ? (offlineOverlay ? 'offline' : 'success') : status}
+      nodes={status === 'empty' ? [] : (opts.tree ?? ACADEMIC_TREE)}
+      groupOptions={ACADEMIC_GROUP_OPTIONS}
+      referenceId={REFERENCE_ID}
+      preview={opts.preview}
+    />
+  );
+}
+
+function bodiesPage({ state, role, lang }: PreviewCtx, preview?: BodiesPreview) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  if (state === 'forbidden' || !can(user, 'academic.manage')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('academic.manage') as NeededRole} />;
+  }
+  const status: ExamBodiesStatus =
+    state === 'offline' || state === 'loading' || state === 'error' ? state : 'success';
+  return (
+    <ExamBodiesView
+      t={t}
+      lang={lang}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      status={status}
+      bodies={EXAM_BODIES}
+      referenceId={REFERENCE_ID}
+      preview={preview}
+    />
+  );
+}
+
+const PHY_CH3 = 'phy-ch3';
+const IMPACT_312 = {
+  status: 'ready',
+  impact: { questionCount: 312, descendantCount: 1, sourceCount: 0 },
+} as const;
 
 export const ENTRIES: readonly Entry[] = [
   {
@@ -168,6 +238,138 @@ export const ENTRIES: readonly Entry[] = [
           referenceId={REFERENCE_ID}
         />
       );
+    },
+  },
+  {
+    id: 'adm-02',
+    title: 'ADM-02 Academic structure',
+    route: '/admin/academic',
+    usesRole: true,
+    states: ['success', 'hidden-above', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) =>
+      academicPage(c, {
+        tree: c.state === 'hidden-above' ? ACADEMIC_TREE_WITH_HIDDEN : ACADEMIC_TREE,
+        preview: { expandAll: true },
+      }),
+  },
+  {
+    id: 'adm-03',
+    title: 'ADM-03 Exam bodies',
+    route: '/admin/exam-bodies',
+    usesRole: true,
+    states: ['success', 'loading', 'error', 'offline', 'forbidden'],
+    render: (c) => bodiesPage(c),
+  },
+  {
+    id: 'ov-01',
+    title: 'OV-01 Academic node drawer',
+    route: '/admin/academic (drawer)',
+    states: [
+      'create-subject',
+      'create-chapter',
+      'edit-topic',
+      'field-errors',
+      'form-error',
+      'saving',
+      'unsaved-prompt',
+      'offline',
+    ],
+    render: (c) => {
+      const create = (kind: 'subject' | 'chapter', parentId: string) =>
+        ({ type: 'node', mode: 'create', kind, parentId }) as const;
+      const base: TreePreview = { expandAll: true };
+      switch (c.state) {
+        case 'create-chapter':
+          return academicPage(c, { preview: { ...base, overlay: create('chapter', 'phy-p2') } });
+        case 'edit-topic':
+          return academicPage(c, {
+            preview: { ...base, overlay: { type: 'node', mode: 'edit', id: 'phy-ch3-t1' } },
+          });
+        case 'field-errors':
+          return academicPage(c, {
+            preview: {
+              ...base,
+              overlay: create('subject', 'cur-2013'),
+              drawerErrors: {
+                nameBn: getDict(c.lang).academic.dialogs.errRequired,
+                slug: getDict(c.lang).academic.dialogs.errSlugTaken,
+              },
+            },
+          });
+        case 'form-error':
+          return academicPage(c, {
+            preview: {
+              ...base,
+              overlay: create('subject', 'cur-2013'),
+              drawerFormError: getDict(c.lang).academic.dialogs.errGeneric,
+            },
+          });
+        case 'saving':
+          return academicPage(c, {
+            preview: {
+              ...base,
+              overlay: { type: 'node', mode: 'edit', id: 'phy-ch3' },
+              drawerSaving: true,
+            },
+          });
+        case 'unsaved-prompt':
+          return academicPage(c, {
+            preview: {
+              ...base,
+              overlay: { type: 'node', mode: 'edit', id: 'phy-ch3' },
+              drawerConfirmClose: true,
+            },
+          });
+        default:
+          return academicPage(c, { preview: { ...base, overlay: create('subject', 'cur-2013') } });
+      }
+    },
+  },
+  {
+    id: 'ov-02',
+    title: 'OV-02 Archive impact',
+    route: '/admin/academic (modal)',
+    states: ['impact', 'no-impact', 'loading', 'error', 'offline'],
+    render: (c) => {
+      const impact =
+        c.state === 'loading'
+          ? ({ status: 'loading' } as const)
+          : c.state === 'error'
+            ? ({ status: 'error' } as const)
+            : c.state === 'no-impact'
+              ? ({
+                  status: 'ready',
+                  impact: { questionCount: 0, descendantCount: 0, sourceCount: 0 },
+                } as const)
+              : IMPACT_312;
+      return academicPage(c, {
+        preview: { expandAll: true, overlay: { type: 'archive', id: PHY_CH3 }, impact },
+      });
+    },
+  },
+  {
+    id: 'ov-03',
+    title: 'OV-03 Exam body drawer',
+    route: '/admin/exam-bodies (drawer)',
+    states: ['create', 'edit', 'field-errors', 'saving', 'offline'],
+    render: (c) => {
+      const d = getDict(c.lang).academic.dialogs;
+      switch (c.state) {
+        case 'edit':
+          return bodiesPage(c, { overlay: { type: 'form', mode: 'edit', id: 'b-dha' } });
+        case 'field-errors':
+          return bodiesPage(c, {
+            overlay: { type: 'form', mode: 'create' },
+            drawerErrors: { nameEn: d.errRequired, code: d.errCodeTaken },
+          });
+        case 'saving':
+          return bodiesPage(c, {
+            overlay: { type: 'form', mode: 'edit', id: 'b-dha' },
+            drawerSaving: true,
+          });
+        default:
+          return bodiesPage(c, { overlay: { type: 'form', mode: 'create' } });
+      }
     },
   },
   {

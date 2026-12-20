@@ -1,0 +1,144 @@
+import { createPrismaClient, uuidv7, writeAudit, type PrismaClient } from '@hsc/db';
+import { baseEnvSchema, parseEnv } from '@hsc/runtime';
+import { CURRICULUM, EXAM_BODIES, LEVEL, STUDY_GROUP, SUBJECTS } from './academic-seed-data';
+
+/**
+ * Ops script: `pnpm db:seed-academic` (docs/DEPLOYMENT.md). Seeds the HSC Science tree down to papers and the
+ * exam bodies (PRD D.2).
+ *
+ * INSERT-ONLY by design: a row that already exists is left exactly as it is, so re-running the seed
+ * never undoes an admin's rename, reorder or status change. Explicit UUIDv7 ids (the column has no
+ * database default, PRD D.1). One transaction: all or nothing.
+ */
+export interface SeedResult {
+  created: number;
+  existing: number;
+}
+
+export async function seedAcademic(prisma: PrismaClient): Promise<SeedResult> {
+  return prisma.$transaction(async (tx) => {
+    let created = 0;
+    let existing = 0;
+    /** Find by natural key; create only when missing. Never updates. */
+    const ensure = async <T>(find: () => Promise<T | null>, make: () => Promise<T>): Promise<T> => {
+      const hit = await find();
+      if (hit) {
+        existing++;
+        return hit;
+      }
+      created++;
+      return make();
+    };
+
+    const level = await ensure(
+      () => tx.level.findUnique({ where: { code: LEVEL.code } }),
+      () => tx.level.create({ data: { id: uuidv7(), ...LEVEL, sortOrder: 1 } }),
+    );
+    const curriculum = await ensure(
+      () =>
+        tx.curriculumVersion.findUnique({
+          where: { levelId_code: { levelId: level.id, code: CURRICULUM.code } },
+        }),
+      () =>
+        tx.curriculumVersion.create({ data: { id: uuidv7(), levelId: level.id, ...CURRICULUM } }),
+    );
+    const group = await ensure(
+      () =>
+        tx.studyGroup.findUnique({
+          where: { levelId_code: { levelId: level.id, code: STUDY_GROUP.code } },
+        }),
+      () =>
+        tx.studyGroup.create({
+          data: { id: uuidv7(), levelId: level.id, ...STUDY_GROUP, sortOrder: 1 },
+        }),
+    );
+
+    for (const [i, s] of SUBJECTS.entries()) {
+      const subject = await ensure(
+        () =>
+          tx.subject.findUnique({
+            where: {
+              curriculumVersionId_code: { curriculumVersionId: curriculum.id, code: s.code },
+            },
+          }),
+        () =>
+          tx.subject.create({
+            data: {
+              id: uuidv7(),
+              curriculumVersionId: curriculum.id,
+              code: s.code,
+              slug: s.slug,
+              nameBn: s.nameBn,
+              nameEn: s.nameEn,
+              sortOrder: i + 1,
+            },
+          }),
+      );
+      await ensure(
+        () =>
+          tx.subjectGroup.findUnique({
+            where: { subjectId_groupId: { subjectId: subject.id, groupId: group.id } },
+          }),
+        () =>
+          tx.subjectGroup.create({
+            data: { subjectId: subject.id, groupId: group.id, isCompulsory: s.isCompulsory },
+          }),
+      );
+      for (const [j, p] of s.papers.entries()) {
+        await ensure(
+          () =>
+            tx.paper.findUnique({
+              where: { subjectId_paperNo: { subjectId: subject.id, paperNo: p.paperNo } },
+            }),
+          () =>
+            tx.paper.create({
+              data: { id: uuidv7(), subjectId: subject.id, ...p, sortOrder: j + 1 },
+            }),
+        );
+      }
+    }
+
+    for (const [i, b] of EXAM_BODIES.entries()) {
+      await ensure(
+        () =>
+          tx.examBody.findUnique({
+            where: { type_code: { type: 'EDUCATION_BOARD', code: b.code } },
+          }),
+        () =>
+          tx.examBody.create({
+            data: { id: uuidv7(), type: 'EDUCATION_BOARD', ...b, sortOrder: i + 1 },
+          }),
+      );
+    }
+
+    if (created > 0) {
+      await writeAudit(tx, {
+        actorId: null, // ops script: no signed-in actor
+        actorRole: null,
+        action: 'academic.seed',
+        entityType: 'AcademicSeed',
+        entityId: 'hsc-science',
+        after: { created, existing },
+      });
+    }
+    return { created, existing };
+  });
+}
+
+async function main(): Promise<void> {
+  const env = parseEnv(baseEnvSchema, process.env);
+  const prisma = createPrismaClient(env.DATABASE_URL, 2);
+  try {
+    const r = await seedAcademic(prisma);
+    console.log(`academic seed: ${r.created} created, ${r.existing} already present`);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+if (process.argv[1] && /seed-academic\.(ts|js|mjs)$/.test(process.argv[1].replace(/\\/g, '/'))) {
+  main().catch((e: unknown) => {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
+}

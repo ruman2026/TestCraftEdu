@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/worker.ts",
-    "build": "esbuild src/worker.ts src/healthcheck.ts src/scripts/grant-role.ts --bundle --platform=node --format=esm --target=node24 --outdir=dist --packages=external --alias:@hsc/db=../../packages/db/src/index.ts --alias:@hsc/runtime=../../packages/runtime/src/index.ts",
+    "build": "esbuild src/worker.ts src/healthcheck.ts src/scripts/grant-role.ts src/scripts/seed-academic.ts --bundle --platform=node --format=esm --target=node24 --outdir=dist --packages=external --alias:@hsc/db=../../packages/db/src/index.ts --alias:@hsc/runtime=../../packages/runtime/src/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

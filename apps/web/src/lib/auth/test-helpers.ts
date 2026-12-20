@@ -16,6 +16,7 @@ export async function wipeUsers(prisma: PrismaClient): Promise<void> {
   await prisma.session.deleteMany();
   await prisma.account.deleteMany();
   await prisma.verification.deleteMany();
+  await prisma.editorSubjectAssignment.deleteMany();
   await prisma.userRole.deleteMany();
   await prisma.user.deleteMany();
 }
