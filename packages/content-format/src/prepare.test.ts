@@ -197,6 +197,16 @@ describe('hash format is frozen (PRD E.7, founder-approved)', () => {
     );
   });
 
+  it('duplicateHash of a passage member includes the stimulus (E.7 deviation); non-passage is unchanged', () => {
+    const plain = ok(mcq()).duplicateHash;
+    const a = ok(mcq({ stimulusContentHash: 'a'.repeat(64) })).duplicateHash;
+    const b = ok(mcq({ stimulusContentHash: 'b'.repeat(64) })).duplicateHash;
+    expect(a).not.toBe(plain);
+    expect(a).not.toBe(b);
+    expect(ok(mcq({ stimulusContentHash: 'a'.repeat(64) })).duplicateHash).toBe(a);
+    expect(plain).toBe('6ddb106a197d1f703151f20bc15578f7f23e9d52614be7251e3849c8801daced');
+  });
+
   it('golden values: changing any of these re-versions every question on the next UPSERT import', () => {
     expect(HASH_FORMAT_VERSION).toBe(1);
     const v = ok(mcq());

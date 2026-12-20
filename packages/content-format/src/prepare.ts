@@ -250,6 +250,7 @@ export function prepareQuestionVersion(
       duplicateHash: duplicateHashMcq(
         stem.source,
         options.map((o) => ({ text: o.source })),
+        input.stimulusContentHash,
       ),
       versionHash: '',
       mcqFormat: input.mcqFormat,

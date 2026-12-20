@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  createImportBatchForTests,
   createPrismaClient,
   generatePublicCode,
   generateReferenceCode,
@@ -611,7 +612,7 @@ describe('rollback_delete_question (PRD E.8 step 6)', () => {
     const a = await newQuestion();
     const keep = await newQuestion();
     await prisma.question.update({ where: { id: a.q.id }, data: { status: 'PUBLISHED' } });
-    const batch = uuidv7();
+    const batch = await createImportBatchForTests(prisma, authorId);
     await prisma.questionAcademicMapping.create({
       data: {
         id: uuidv7(),
@@ -674,7 +675,9 @@ describe('rollback_delete_question (PRD E.8 step 6)', () => {
     const t = await tree();
     const a = await newQuestion();
     const s = await source(t);
-    await appearance(a.q.id, a.v.id, s.id, 1, { importBatchId: uuidv7() });
+    await appearance(a.q.id, a.v.id, s.id, 1, {
+      importBatchId: await createImportBatchForTests(prisma, authorId),
+    });
     await expect(
       prisma.$transaction(
         (tx) => tx.$executeRaw`SELECT rollback_delete_question(${a.q.id}::uuid, ${uuidv7()}::uuid)`,

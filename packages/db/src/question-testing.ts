@@ -1,3 +1,4 @@
+import { uuidv7 } from './uuid';
 import type { PrismaClient } from './generated/prisma/client';
 
 /**
@@ -27,5 +28,29 @@ export async function wipeQuestionsForTests(prisma: PrismaClient): Promise<void>
     await tx.question.deleteMany();
     await tx.stimulusGroup.deleteMany();
     await tx.mediaAsset.deleteMany();
+    await tx.importRow.deleteMany();
+    await tx.importPayload.deleteMany();
+    await tx.importBatch.deleteMany();
   });
+}
+
+/** Test support: a minimal ImportBatch (the importBatchId columns are real foreign keys since 0006). */
+export async function createImportBatchForTests(
+  prisma: PrismaClient,
+  createdById: string,
+  data: { status?: 'VALIDATING' | 'VALIDATED' | 'COMMITTING' | 'COMMITTED' | 'PARTIAL' } = {},
+): Promise<string> {
+  const id = uuidv7();
+  await prisma.importBatch.create({
+    data: {
+      id,
+      fileName: 'test.json',
+      fileSha256: 'c'.repeat(64),
+      schemaVersion: '1.0',
+      mode: 'UPSERT',
+      status: data.status ?? 'COMMITTED',
+      createdById,
+    },
+  });
+  return id;
 }
