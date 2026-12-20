@@ -39,6 +39,7 @@ export function ExamBodyDrawer({
   mode,
   initial,
   offline,
+  archiveBlocked,
   forcedSaving,
   initialErrors,
   initialFormError,
@@ -47,6 +48,8 @@ export function ExamBodyDrawer({
 }: {
   t: Dict;
   mode: 'create' | 'edit';
+  /** ALL_BOARDS: the status list leaves out Archived (the server refuses it too). */
+  archiveBlocked?: boolean;
   initial: ExamBodyFormValues;
   offline?: boolean;
   forcedSaving?: boolean;
@@ -196,7 +199,7 @@ export function ExamBodyDrawer({
           label={t.academic.status.label}
           value={v.status}
           onChange={(e) => set('status', e.target.value as ExamBodyFormValues['status'])}
-          options={statusOptions(t)}
+          options={statusOptions(t).filter((o) => !(archiveBlocked && o.value === 'ARCHIVED'))}
         />
         <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
       </form>

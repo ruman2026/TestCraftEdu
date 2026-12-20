@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 import { fmt, formatCount, type Dict, type Lang } from '@/i18n';
 import type {
   AcademicActions,
@@ -13,6 +13,8 @@ import type {
   NodeStatus,
 } from '@/dto/admin/academic';
 import { moveBefore, moveSibling, orderedIds } from '@/lib/academic/reorder';
+import { safe } from '@/lib/academic/safe';
+import { useOnline } from '@/lib/use-online';
 import {
   CHILD_KIND,
   countDescendants,
@@ -88,7 +90,7 @@ export function AcademicTree({
   nodes: initialNodes,
   groupOptions,
   actions,
-  offline,
+  offline: offlineProp,
   preview,
 }: {
   t: Dict;
@@ -99,7 +101,11 @@ export function AcademicTree({
   offline?: boolean;
   preview?: TreePreview;
 }) {
+  const online = useOnline();
+  const offline = offlineProp || !online;
   const [nodes, setNodes] = useState(initialNodes);
+  // After a server action revalidates the page, new props arrive: the server is the truth.
+  useEffect(() => setNodes(initialNodes), [initialNodes]);
   const [expanded, setExpanded] = useState<Set<string>>(
     () => new Set(preview?.expandAll ? parentIds(initialNodes) : initialNodes.map((n) => n.id)),
   );
@@ -127,8 +133,8 @@ export function AcademicTree({
     const kind = siblings[0]?.kind;
     setNodes((prev) => setChildren(prev, parentId, next));
     if (actions?.reorder && kind) {
-      const r = await actions.reorder(parentId, kind, orderedIds(next));
-      if (!r.ok) {
+      const r = await safe(actions.reorder(parentId, kind, orderedIds(next)));
+      if (r && !r.ok) {
         setNodes((prev) => setChildren(prev, parentId, siblings)); // roll back
         setError(t.academic.dialogs.errGeneric);
       }
@@ -137,7 +143,7 @@ export function AcademicTree({
 
   async function applyStatus(n: AcademicNodeDTO, status: NodeStatus) {
     setNodes((prev) => mapNode(prev, n.id, (x) => ({ ...x, status })));
-    const r = await actions?.setStatus?.(n.id, n.kind, status);
+    const r = await safe(actions?.setStatus?.(n.id, n.kind, status));
     if (r && !r.ok) {
       setNodes((prev) => mapNode(prev, n.id, (x) => ({ ...x, status: n.status })));
       setError(t.academic.dialogs.errGeneric);
@@ -148,7 +154,7 @@ export function AcademicTree({
     if (!nameBn.trim() || !nameEn.trim()) return;
     setNodes((prev) => mapNode(prev, n.id, (x) => ({ ...x, nameBn, nameEn })));
     setRenaming(null);
-    const r = await actions?.rename?.(n.id, n.kind, nameBn, nameEn);
+    const r = await safe(actions?.rename?.(n.id, n.kind, nameBn, nameEn));
     if (r && !r.ok) {
       setNodes((prev) =>
         mapNode(prev, n.id, (x) => ({ ...x, nameBn: n.nameBn, nameEn: n.nameEn })),
@@ -228,7 +234,7 @@ export function AcademicTree({
             </button>
 
             <span
-              draggable={!offline}
+              draggable={!offline && n.kind !== 'curriculum'}
               aria-hidden="true"
               onDragStart={(e) => {
                 const row = (e.currentTarget as HTMLElement).closest('[data-row]');
@@ -303,7 +309,7 @@ export function AcademicTree({
               <button
                 type="button"
                 className={iconBtn}
-                disabled={idx <= 0 || offline}
+                disabled={idx <= 0 || offline || n.kind === 'curriculum'}
                 aria-label={t.academic.moveUp}
                 title={t.academic.moveUp}
                 onClick={() => void reorder(parentId, siblings, moveSibling(siblings, n.id, -1))}
@@ -313,7 +319,7 @@ export function AcademicTree({
               <button
                 type="button"
                 className={iconBtn}
-                disabled={idx === siblings.length - 1 || offline}
+                disabled={idx === siblings.length - 1 || offline || n.kind === 'curriculum'}
                 aria-label={t.academic.moveDown}
                 title={t.academic.moveDown}
                 onClick={() => void reorder(parentId, siblings, moveSibling(siblings, n.id, 1))}
@@ -412,7 +418,7 @@ export function AcademicTree({
           onClose={() => setOverlay(null)}
           onSave={async (v) => {
             if (overlay.mode === 'edit' && editNode) {
-              const r = (await actions?.update?.(editNode.id, editNode.kind, v)) ?? {
+              const r = (await safe(actions?.update?.(editNode.id, editNode.kind, v))) ?? {
                 ok: true as const,
               };
               if (r.ok) {
@@ -431,7 +437,7 @@ export function AcademicTree({
               return r;
             }
             if (overlay.mode === 'create') {
-              const r = (await actions?.create?.(overlay.parentId, overlay.kind, v)) ?? {
+              const r = (await safe(actions?.create?.(overlay.parentId, overlay.kind, v))) ?? {
                 ok: true as const,
               };
               if (r.ok && !actions?.create) {
@@ -456,6 +462,8 @@ export function AcademicTree({
                 if (parent) setExpanded((s) => new Set(s).add(parent));
               }
               if (r.ok) {
+                const parent = overlay.parentId;
+                if (parent) setExpanded((s) => new Set(s).add(parent)); // show the new child
                 setToast(t.academic.saved);
                 setOverlay(null);
               }

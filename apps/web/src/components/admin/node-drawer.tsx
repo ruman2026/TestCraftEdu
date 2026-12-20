@@ -28,6 +28,7 @@ export function errorText(t: Dict, e: ActionError): string {
     number_taken: d.errNumberTaken,
     single_paper_conflict: d.errSingle,
     current_curriculum_exists: d.errCurrent,
+    all_boards_protected: d.errAllBoards,
     generic: d.errGeneric,
   }[e];
 }

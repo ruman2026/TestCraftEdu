@@ -53,6 +53,8 @@ export interface ExamBodyDTO {
   sortOrder: number;
   /** Exam sources that use this body; 0 until exam sources exist (P1-S5). */
   sourceCount: number;
+  /** ALL_BOARDS: combined-paper imports and the board selector depend on it, so it cannot be archived. */
+  archiveBlocked: boolean;
 }
 
 /** What archiving a node touches (OV-02, PRD J.2 "312 questions mapped"). */
@@ -96,6 +98,7 @@ export type ActionError =
   | 'number_taken'
   | 'single_paper_conflict'
   | 'current_curriculum_exists'
+  | 'all_boards_protected'
   | 'generic';
 
 /** Server actions return this; the drawers map `error` to Bengali copy next to `field`. */

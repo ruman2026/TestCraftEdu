@@ -23,14 +23,9 @@ const own = (u: AuthUser): Resource => ({ ownerId: u.id });
 export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/admin', kind: 'page', action: 'admin.access' }, // ADM-01
   { path: '/me/devices', kind: 'page', action: 'session.manage', resource: own }, // AUTH-06
+  { path: '/admin/academic', kind: 'page', action: 'academic.manage' }, // ADM-02
+  { path: '/admin/exam-bodies', kind: 'page', action: 'academic.manage' }, // ADM-03
   // Planned: authorization is verified now, routes arrive later (B.1 criterion 9).
-  { path: '/admin/academic', kind: 'page', action: 'academic.manage', planned: { slice: 'P1-S3' } },
-  {
-    path: '/admin/exam-bodies',
-    kind: 'page',
-    action: 'academic.manage',
-    planned: { slice: 'P1-S3' },
-  },
   { path: '/admin/imports/new', kind: 'page', action: 'import.run', planned: { slice: 'P1-S6' } },
   { path: '/admin/imports', kind: 'page', action: 'import.run', planned: { slice: 'P1-S6' } },
   { path: '/admin/questions', kind: 'page', action: 'question.edit', planned: { slice: 'P1-S8' } },

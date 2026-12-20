@@ -98,6 +98,8 @@ enum ImportRowAction { CREATE NEW_VERSION SKIP_IDENTICAL METADATA_ONLY ERROR HEL
 // Topic has @@unique([id, chapterId]) so SyllabusVariantItem(topicId, chapterId) can be a composite FK.
 // Seed (insert-only, `pnpm db:seed-academic`): HSC > NCTB_2013 > SCIENCE group > PHY CHEM HMATH BIO ICT
 // with their papers, and ExamBody DHA RAJ CUM JES CTG BAR SYL DIN MYM + ALL_BOARDS. No chapters or topics.
+// CurriculumVersion has no sortOrder (PRD D.2): ordered by effectiveFromYear; the admin UI does not reorder it.
+// ALL_BOARDS cannot be archived or changed (server action guard, P1-S3); status writes never cascade to children.
 
 // ───────── Questions ─────────
 model Question {

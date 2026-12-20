@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fmt, formatCount, type Dict, type Lang } from '@/i18n';
 import type {
   ArchiveImpactDTO,
@@ -10,6 +10,8 @@ import type {
   FieldKey,
 } from '@/dto/admin/academic';
 import type { NavItem } from '@/lib/admin-nav';
+import { safe } from '@/lib/academic/safe';
+import { useOnline } from '@/lib/use-online';
 import { AdminShell, type ShellUser } from '@/components/layout/admin-shell';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -72,10 +74,13 @@ export function ExamBodiesView({
   onRetry?: () => void;
 }) {
   const [bodies, setBodies] = useState(initialBodies);
+  // After a server action revalidates the page, new props arrive: the server is the truth.
+  useEffect(() => setBodies(initialBodies), [initialBodies]);
+  const online = useOnline();
   const [overlay, setOverlay] = useState<Overlay>(preview?.overlay ?? null);
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
-  const offline = status === 'offline';
+  const offline = status === 'offline' || !online;
 
   const editing =
     overlay?.type === 'form' && overlay.mode === 'edit'
@@ -98,7 +103,7 @@ export function ExamBodiesView({
 
   async function setStatus(b: ExamBodyDTO, next: ExamBodyDTO['status']) {
     setBodies((prev) => prev.map((x) => (x.id === b.id ? { ...x, status: next } : x)));
-    const r = await actions?.setStatus?.(b.id, next);
+    const r = await safe(actions?.setStatus?.(b.id, next));
     if (r && !r.ok)
       setBodies((prev) => prev.map((x) => (x.id === b.id ? { ...x, status: b.status } : x)));
     else setToast(next === 'ARCHIVED' ? t.academic.archivedDone : t.academic.saved);
@@ -142,7 +147,7 @@ export function ExamBodiesView({
           />
         )}
 
-        {(status === 'success' || offline) && (
+        {(status === 'success' || status === 'offline') && (
           <>
             <div>
               <Button
@@ -262,6 +267,7 @@ export function ExamBodiesView({
           t={t}
           mode={overlay.mode}
           initial={editing ? toForm(editing) : EMPTY_BODY_FORM}
+          archiveBlocked={editing?.archiveBlocked}
           offline={offline}
           forcedSaving={preview?.drawerSaving}
           initialErrors={preview?.drawerErrors}
@@ -269,7 +275,7 @@ export function ExamBodiesView({
           onClose={() => setOverlay(null)}
           onSave={async (v) => {
             if (editing) {
-              const r = (await actions?.update?.(editing.id, v)) ?? { ok: true as const };
+              const r = (await safe(actions?.update?.(editing.id, v))) ?? { ok: true as const };
               if (r.ok) {
                 setBodies((prev) =>
                   prev.map((x) =>
@@ -283,12 +289,18 @@ export function ExamBodiesView({
               }
               return r;
             }
-            const r = (await actions?.create?.(v)) ?? { ok: true as const };
+            const r = (await safe(actions?.create?.(v))) ?? { ok: true as const };
             if (r.ok) {
               if (!actions?.create)
                 setBodies((prev) => [
                   ...prev,
-                  { id: `new-${Date.now()}`, ...v, sortOrder: prev.length + 1, sourceCount: 0 },
+                  {
+                    id: `new-${Date.now()}`,
+                    ...v,
+                    sortOrder: prev.length + 1,
+                    sourceCount: 0,
+                    archiveBlocked: false,
+                  },
                 ]);
               setToast(t.academic.saved);
               setOverlay(null);
@@ -358,12 +370,15 @@ function RowActions({
       ) : (
         <Button
           variant="ghost"
-          disabled={offline}
+          disabled={offline || b.archiveBlocked}
           aria-label={`${t.examBodies.archive}: ${label}`}
           onClick={() => setOverlay({ type: 'archive', id: b.id })}
         >
           {t.examBodies.archive}
         </Button>
+      )}
+      {b.archiveBlocked && (
+        <p className="w-full text-caption text-ink-muted">{t.examBodies.archiveBlocked}</p>
       )}
     </div>
   );

@@ -176,6 +176,7 @@ export const en: Dict = {
       errSingle: 'A subject has either one single paper or numbered papers, not both',
       errCurrent: 'Another curriculum is already current. Set its end year first.',
       errGeneric: 'Could not save. Try again.',
+      errAllBoards: 'All Boards is needed for combined-paper imports and cannot be archived',
     },
     archive: {
       title: 'Archive this?',
@@ -202,6 +203,7 @@ export const en: Dict = {
     columns: { name: 'Name', code: 'Code', type: 'Type', status: 'Status', actions: 'Actions' },
     papers: '{n} papers',
     archive: 'Archive',
+    archiveBlocked: 'Cannot be archived: combined-paper imports depend on it',
     restore: 'Restore',
   },
   system: {

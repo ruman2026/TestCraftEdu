@@ -217,6 +217,7 @@ const body = (
   status: 'ACTIVE',
   sortOrder: order,
   sourceCount: 0,
+  archiveBlocked: code === 'ALL_BOARDS',
   ...extra,
 });
 
