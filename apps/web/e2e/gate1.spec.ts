@@ -60,12 +60,59 @@ const SCREENS: Shot[] = [
   },
   { entry: 'ov-02', states: ['impact', 'no-impact', 'loading', 'error', 'offline'] },
   { entry: 'ov-03', states: ['create', 'edit', 'field-errors', 'saving', 'offline'] },
+  {
+    entry: 'adm-04',
+    states: [
+      'upload',
+      'already-imported',
+      'file-error',
+      'validating',
+      'review',
+      'review-clean',
+      'committing',
+      'committed',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+  },
+  { entry: 'adm-05', states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'] },
+  {
+    entry: 'adm-06',
+    states: [
+      'success',
+      'clean',
+      'rolled-back',
+      'committing',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+  },
+  {
+    entry: 'ov-04',
+    states: ['duplicate', 'decided', 'reason-needed', 'saving', 'error-row', 'loading', 'offline'],
+  },
+  {
+    entry: 'ov-05',
+    states: [
+      'preview',
+      'name-typed',
+      'archive-only',
+      'loading',
+      'error',
+      'working',
+      'done',
+      'offline',
+    ],
+  },
   { entry: 'sys-01', states: ['student', 'staff'] },
   { entry: 'sys-02', states: ['with-reference', 'no-reference'] },
   { entry: 'sys-03', states: ['student', 'CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'STAFF'] },
 ];
 /** Overlay entries must actually open their dialog (a screenshot of a closed overlay proves nothing). */
-const OVERLAYS = new Set(['ov-01', 'ov-02', 'ov-03', 'ov-06']);
+const OVERLAYS = new Set(['ov-01', 'ov-02', 'ov-03', 'ov-04', 'ov-05', 'ov-06']);
 const VIEWPORTS = {
   '360': { width: 360, height: 740 },
   '1280': { width: 1280, height: 800 },
@@ -105,7 +152,20 @@ for (const s of SCREENS) {
 }
 
 // English variants of the key screens, and the admin role differences.
-for (const entry of ['auth-01', 'auth-06', 'adm-01', 'adm-02', 'adm-03', 'ov-01', 'sys-03']) {
+for (const entry of [
+  'auth-01',
+  'auth-06',
+  'adm-01',
+  'adm-02',
+  'adm-03',
+  'ov-01',
+  'sys-03',
+  'adm-04',
+  'adm-05',
+  'adm-06',
+  'ov-04',
+  'ov-05',
+]) {
   test(`${entry} 360 en`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS['360']);
     await page.goto(`/_preview/frame/${entry}?lang=en`);
@@ -140,6 +200,60 @@ for (const entry of ['adm-02', 'adm-03']) {
     });
   }
 }
+
+// Imports are Content Admin and Super Admin only (B.1 criterion 9); everyone else gets the shared 403 page.
+for (const entry of ['adm-04', 'adm-05', 'adm-06']) {
+  for (const role of ['CONTENT_ADMIN', 'SUPER_ADMIN', 'CONTENT_EDITOR', 'ADMIN', 'STUDENT']) {
+    test(`${entry} 360 role ${role}`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS['360']);
+      await page.goto(`/_preview/frame/${entry}?role=${role}`);
+      await page.evaluate(() => document.fonts.ready);
+      const allowed = role === 'CONTENT_ADMIN' || role === 'SUPER_ADMIN';
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByText('এটা কনটেন্ট অ্যাডমিনের কাজ')).toHaveCount(allowed ? 0 : 1);
+    });
+  }
+}
+
+test('imports 1280: wizard review, history and report side by side with the rail', async ({
+  page,
+}) => {
+  await page.setViewportSize(VIEWPORTS['1280']);
+  for (const [entry, state] of [
+    ['adm-04', 'review'],
+    ['adm-05', 'success'],
+    ['adm-06', 'success'],
+    ['ov-04', 'duplicate'],
+    ['ov-05', 'preview'],
+  ] as const) {
+    await page.goto(`/_preview/frame/${entry}?state=${state}`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: path.join(OUT, `${entry}-1280-${state}-full.png`),
+      fullPage: true,
+    });
+  }
+});
+
+test('ov-04: choosing আলাদা asks for a reason and will not save without one', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/ov-04?state=duplicate&lang=bn');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('radio', { name: /আলাদা/ }).check();
+  await dialog.getByRole('button', { name: 'সিদ্ধান্ত সেভ করো' }).click();
+  await expect(dialog.getByText('কেন আলাদা, লিখে দাও')).toBeVisible();
+});
+
+test('ov-05: the rollback button stays off until the file name is typed', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/ov-05?state=preview&lang=bn');
+  const dialog = page.getByRole('dialog');
+  const confirm = dialog.getByRole('button', { name: 'রোলব্যাক নিশ্চিত করো' });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('textbox').fill('chemistry2-batch-2026-12-21.json');
+  await expect(confirm).toBeEnabled();
+});
 
 test('adm-02 1280 with a drawer open (desktop)', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS['1280']);

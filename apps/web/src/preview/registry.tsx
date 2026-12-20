@@ -15,6 +15,22 @@ import { ExamBodiesView, type ExamBodiesStatus } from '@/components/admin/exam-b
 import type { TreePreview } from '@/components/admin/academic-tree';
 import type { BodiesPreview } from '@/components/admin/exam-bodies-view';
 import {
+  ImportWizardView,
+  type WizardPhase,
+  type WizardPreview,
+} from '@/components/admin/imports/import-wizard-view';
+import {
+  ImportHistoryView,
+  type ImportHistoryStatus,
+} from '@/components/admin/imports/import-history-view';
+import {
+  ImportReportView,
+  type ImportReportStatus,
+  type ReportPreview,
+} from '@/components/admin/imports/import-report-view';
+import { formatWhen } from '@/components/admin/imports/chips';
+import * as im from './import-mocks';
+import {
   ErrorView,
   ForbiddenView,
   NotFoundView,
@@ -101,6 +117,101 @@ function bodiesPage({ state, role, lang }: PreviewCtx, preview?: BodiesPreview) 
       bodies={EXAM_BODIES}
       referenceId={REFERENCE_ID}
       preview={preview}
+    />
+  );
+}
+
+/** Shared by ADM-04 and OV-04: the wizard, optionally with a row drawer open. */
+function wizardPage(
+  { state, role, lang }: PreviewCtx,
+  opts: { phase: WizardPhase; clean?: boolean; picked?: boolean; preview?: WizardPreview },
+) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  if (state === 'forbidden' || !can(user, 'import.run')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('import.run') as NeededRole} />;
+  }
+  return (
+    <ImportWizardView
+      t={t}
+      lang={lang}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      phase={opts.phase}
+      offline={offline(state)}
+      fileName={opts.phase === 'upload' && !opts.picked ? undefined : im.WIZARD_FILE.name}
+      fileSizeLabel={im.WIZARD_FILE.sizeLabel}
+      alreadyImportedWhen={
+        state === 'already-imported' ? formatWhen('2026-12-17T11:30:00Z', lang) : undefined
+      }
+      fileErrors={lang === 'bn' ? im.WIZARD_FILE_ERRORS : im.WIZARD_FILE_ERRORS_EN}
+      progress={opts.phase === 'committing' ? { done: 31, total: 49 } : { done: 18, total: 50 }}
+      counts={opts.clean ? im.WIZARD_COUNTS_CLEAN : im.WIZARD_COUNTS}
+      attentionRows={
+        opts.clean ? [] : state === 'held-decided' ? im.WIZARD_ROWS_DECIDED : im.WIZARD_ROWS
+      }
+      preview={opts.preview}
+      referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+function historyPage({ state, role, lang }: PreviewCtx) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  if (state === 'forbidden' || !can(user, 'import.run')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('import.run') as NeededRole} />;
+  }
+  const status: ImportHistoryStatus =
+    state === 'loading' || state === 'empty' || state === 'error' || state === 'offline'
+      ? state
+      : 'success';
+  return (
+    <ImportHistoryView
+      t={t}
+      lang={lang}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      status={status}
+      batches={status === 'empty' ? [] : im.HISTORY_BATCHES}
+      referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** Shared by ADM-06 and OV-05. */
+function reportPage(
+  { state, role, lang }: PreviewCtx,
+  opts: { batch?: typeof im.REPORT_BATCH; preview?: ReportPreview; archiveOnly?: boolean } = {},
+) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  if (state === 'forbidden' || !can(user, 'import.run')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('import.run') as NeededRole} />;
+  }
+  const status: ImportReportStatus =
+    state === 'loading' || state === 'error' || state === 'offline' ? state : 'success';
+  const batch =
+    opts.batch ??
+    (state === 'clean'
+      ? im.REPORT_BATCH_CLEAN
+      : state === 'rolled-back'
+        ? im.REPORT_BATCH_ROLLED_BACK
+        : state === 'committing'
+          ? im.REPORT_BATCH_COMMITTING
+          : im.REPORT_BATCH);
+  return (
+    <ImportReportView
+      t={t}
+      lang={lang}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      status={status}
+      batch={batch}
+      rows={batch === im.REPORT_BATCH_CLEAN ? im.REPORT_COUNTS_CLEAN_ROWS : im.REPORT_ROWS}
+      rollbackPreview={opts.archiveOnly ? im.ROLLBACK_PREVIEW_ARCHIVE_ONLY : im.ROLLBACK_PREVIEW}
+      preview={opts.preview}
+      referenceId={REFERENCE_ID}
     />
   );
 }
@@ -261,6 +372,68 @@ export const ENTRIES: readonly Entry[] = [
     render: (c) => bodiesPage(c),
   },
   {
+    id: 'adm-04',
+    title: 'ADM-04 New import',
+    route: '/admin/imports/new',
+    usesRole: true,
+    states: [
+      'upload',
+      'already-imported',
+      'file-error',
+      'validating',
+      'review',
+      'review-clean',
+      'committing',
+      'committed',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+    render: (c) => {
+      const phase: Record<string, WizardPhase> = {
+        upload: 'upload',
+        'already-imported': 'upload',
+        'file-error': 'file-error',
+        validating: 'validating',
+        review: 'review',
+        'review-clean': 'review',
+        committing: 'committing',
+        committed: 'committed',
+        error: 'error',
+      };
+      return wizardPage(c, {
+        phase: phase[c.state] ?? 'upload',
+        clean: c.state === 'review-clean',
+        picked: c.state === 'already-imported',
+      });
+    },
+  },
+  {
+    id: 'adm-05',
+    title: 'ADM-05 Import history',
+    route: '/admin/imports',
+    usesRole: true,
+    states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => historyPage(c),
+  },
+  {
+    id: 'adm-06',
+    title: 'ADM-06 Import report',
+    route: '/admin/imports/[batchId]',
+    usesRole: true,
+    states: [
+      'success',
+      'clean',
+      'rolled-back',
+      'committing',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+    render: (c) => reportPage(c),
+  },
+  {
     id: 'ov-01',
     title: 'OV-01 Academic node drawer',
     route: '/admin/academic (drawer)',
@@ -370,6 +543,56 @@ export const ENTRIES: readonly Entry[] = [
         default:
           return bodiesPage(c, { overlay: { type: 'form', mode: 'create' } });
       }
+    },
+  },
+  {
+    id: 'ov-04',
+    title: 'OV-04 Import row drawer',
+    route: '/admin/imports/new (drawer)',
+    states: ['duplicate', 'decided', 'reason-needed', 'saving', 'error-row', 'loading', 'offline'],
+    render: (c) => {
+      const openRowId = c.state === 'error-row' ? 'row-14' : 'row-27';
+      const preview: WizardPreview = { openRowId };
+      if (c.state === 'reason-needed') {
+        preview.drawerDecision = 'DIFFERENT';
+        preview.drawerReasonError = true;
+      }
+      if (c.state === 'saving') preview.drawerSaving = true;
+      if (c.state === 'loading') preview.drawerLoading = true;
+      return wizardPage(c, { phase: 'review', preview });
+    },
+  },
+  {
+    id: 'ov-05',
+    title: 'OV-05 Rollback preview',
+    route: '/admin/imports/[batchId] (modal)',
+    states: [
+      'preview',
+      'name-typed',
+      'archive-only',
+      'loading',
+      'error',
+      'working',
+      'done',
+      'offline',
+    ],
+    render: (c) => {
+      const status =
+        c.state === 'loading' || c.state === 'error' || c.state === 'working' || c.state === 'done'
+          ? c.state
+          : 'ready';
+      return reportPage(c, {
+        archiveOnly: c.state === 'archive-only',
+        preview: {
+          rollback: {
+            status,
+            typed:
+              c.state === 'name-typed' || c.state === 'working'
+                ? im.REPORT_BATCH.fileName
+                : undefined,
+          },
+        },
+      });
     },
   },
   {

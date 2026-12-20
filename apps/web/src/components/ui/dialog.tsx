@@ -10,6 +10,8 @@ interface DialogProps {
   children: ReactNode;
   /** 480 px on tablet and up (OV-02) instead of the 400 px default (OV-06). */
   wide?: boolean;
+  /** 640 px on tablet and up (OV-05); tall content scrolls inside the sheet. */
+  xwide?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ interface DialogProps {
  * returns focus to the opener. Mobile = bottom sheet (16 px top corners), tablet+ = 400 px centred
  * dialog (OV-06). One overlay at a time; a backdrop tap closes it.
  */
-export function Dialog({ open, onClose, title, children, wide }: DialogProps) {
+export function Dialog({ open, onClose, title, children, wide, xwide }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -38,10 +40,10 @@ export function Dialog({ open, onClose, title, children, wide }: DialogProps) {
       }}
       className={cn(
         'mt-auto mb-0 w-full max-w-none rounded-t-sheet rounded-b-none bg-surface p-0 text-ink shadow-sheet tablet:m-auto tablet:rounded-sheet',
-        wide ? 'tablet:w-[480px]' : 'tablet:w-[400px]',
+        xwide ? 'tablet:w-[640px]' : wide ? 'tablet:w-[480px]' : 'tablet:w-[400px]',
       )}
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex max-h-[92dvh] flex-col gap-4 overflow-y-auto p-5">
         <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-pill bg-track tablet:hidden" />
         <h2 id={titleId} className="text-section text-ink">
           {title}

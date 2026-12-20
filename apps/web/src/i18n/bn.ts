@@ -209,6 +209,177 @@ export const bn = {
     archiveBlocked: 'আর্কাইভ করা যাবে না: একত্রিত প্রশ্নপত্র ইমপোর্ট এর উপর নির্ভর করে',
     restore: 'আবার চালু করো',
   },
+  imports: {
+    title: 'ইমপোর্ট',
+    newTitle: 'নতুন ইমপোর্ট',
+    historyTitle: 'ইমপোর্টের ইতিহাস',
+    newImport: 'নতুন ইমপোর্ট', // DOC (ADM-05 primary)
+    historyEmpty: 'এখনো কোনো ইমপোর্ট হয়নি', // DOC (ADM-05 empty)
+    modes: {
+      CREATE_ONLY: 'শুধু নতুন প্রশ্ন',
+      UPSERT: 'নতুন প্রশ্ন + বদলানো প্রশ্ন',
+    },
+    modeHelp: {
+      CREATE_ONLY: 'আগে থেকে থাকা প্রশ্নে হাত পড়বে না।',
+      UPSERT: 'আগের প্রশ্ন বদলালে নতুন সংস্করণ হবে। পুরনোটা থেকে যাবে।',
+    },
+    modeLabel: 'কীভাবে ইমপোর্ট হবে',
+    status: {
+      VALIDATING: 'যাচাই চলছে',
+      VALIDATED: 'সেভের অপেক্ষায়',
+      COMMITTING: 'সেভ হচ্ছে',
+      COMMITTED: 'সেভ হয়েছে',
+      PARTIAL: 'কিছু সেভ হয়নি',
+      FAILED: 'সেভ হয়নি',
+      ROLLED_BACK: 'ফেরত নেওয়া হয়েছে',
+      DISCARDED: 'বাদ দেওয়া হয়েছে',
+    },
+    actions: {
+      CREATE: 'নতুন',
+      NEW_VERSION: 'নতুন সংস্করণ',
+      SKIP_IDENTICAL: 'আগের মতোই',
+      METADATA_ONLY: 'শুধু তথ্য বদল',
+      ERROR: 'ভুল',
+      HELD_DUPLICATE: 'মিল পাওয়া গেছে',
+    },
+    decisions: {
+      SAME_ADD_APPEARANCE: 'একই প্রশ্ন — appearance যোগ করো', // DOC (OV-04)
+      VARIANT: 'ভ্যারিয়েশন', // DOC (OV-04)
+      DIFFERENT: 'আলাদা', // DOC (OV-04)
+    },
+    decisionHelp: {
+      SAME_ADD_APPEARANCE: 'নতুন প্রশ্ন হবে না। শুধু এই পরীক্ষার তথ্য আগের প্রশ্নে জুড়বে।',
+      VARIANT: 'নতুন প্রশ্ন হবে, আগেরটার ভ্যারিয়েশন হিসেবে।',
+      DIFFERENT: 'নতুন, আলাদা প্রশ্ন হবে। কেন আলাদা, লিখে দিতে হবে।',
+    },
+    decisionShort: {
+      SAME_ADD_APPEARANCE: 'একই প্রশ্ন',
+      VARIANT: 'ভ্যারিয়েশন',
+      DIFFERENT: 'আলাদা',
+    },
+    steps: {
+      aria: 'ইমপোর্টের ধাপ',
+      step: 'ধাপ {n}/{total}',
+      file: 'ফাইল',
+      check: 'যাচাই',
+      review: 'দেখে নাও',
+      save: 'সেভ',
+    },
+    upload: {
+      drop: 'ফাইলটা এখানে ছাড়ো',
+      choose: 'ফাইল বাছাই করো',
+      hint: 'JSON অথবা ZIP ফাইল, ২০ MB পর্যন্ত',
+      picked: 'বাছাই করা ফাইল',
+      change: 'অন্য ফাইল',
+      validate: 'যাচাই করো', // DOC (ADM-04 primary)
+      same: 'এই ফাইল আগেই ইমপোর্ট হয়েছে ({when})। চাইলে আবার ইমপোর্ট করতে পারো।',
+    },
+    validating: {
+      title: 'ফাইল যাচাই হচ্ছে',
+      progress: '{done}/{total}টি প্রশ্ন দেখা হয়েছে',
+      note: 'এই পাতা বন্ধ করলেও কাজ চলতে থাকবে। ইমপোর্টের ইতিহাস থেকে ফিরে আসতে পারবে।',
+    },
+    fileError: {
+      title: 'ফাইলটা নেওয়া যায়নি',
+      fix: 'ফাইল ঠিক করে আবার বাছাই করো।',
+      SCHEMA_VERSION: 'ফাইলের ফরম্যাটের সংস্করণ এই সিস্টেম নেয় না। ফরম্যাট সংস্করণ ১.০ লাগবে।',
+      TOO_LARGE: 'ফাইলটা ২০ MB এর চেয়ে বড়। ভাগ করে আলাদা আলাদা ইমপোর্ট করো।',
+      HASH_MISMATCH: 'ZIP এর ভেতরের একটা ছবি তালিকার সাথে মেলেনি। ZIP আবার বানাও।',
+    },
+    review: {
+      title: 'ফাইলটা দেখা হয়েছে',
+      willSave: '{n}টি প্রশ্ন সেভ হবে',
+      nothingToSave: 'সেভ করার মতো কিছু নেই',
+      errorsNote: 'ভুল আছে {n}টিতে। এগুলো বাদ থাকবে, বাকিগুলো সেভ হবে।',
+      heldNote: 'সিদ্ধান্ত বাকি {n}টিতে। না নিলে এগুলো সেভ হবে না।',
+      attention: 'যেগুলো দেখা দরকার',
+      allGood: 'সব ঠিক আছে। কিছু দেখার দরকার নেই।',
+      look: 'দেখো',
+      commit: 'কমিট করো', // DOC (ADM-04 primary)
+      discard: 'বাদ দাও',
+      row: 'প্রশ্ন {n}',
+    },
+    committing: {
+      title: 'প্রশ্ন সেভ হচ্ছে',
+      progress: '{done}/{total}টি সেভ হয়েছে',
+      note: 'সেভ চলার সময় পাতা বন্ধ করা যাবে। শেষ হলে ইতিহাসে দেখতে পাবে।',
+    },
+    committed: {
+      title: 'ইমপোর্ট শেষ',
+      body: '{n}টি প্রশ্ন সেভ হয়েছে।',
+      report: 'রিপোর্ট দেখো',
+      another: 'আরেকটা ইমপোর্ট',
+    },
+    counts: {
+      created: '{n}টি নতুন',
+      versions: '{n}টি নতুন সংস্করণ',
+      errors: '{n}টি ভুল',
+      held: '{n}টি সিদ্ধান্ত বাকি',
+      none: 'কিছুই বদলায়নি',
+    },
+    history: {
+      columns: {
+        file: 'ফাইল',
+        mode: 'ধরন',
+        status: 'অবস্থা',
+        result: 'ফলাফল',
+        by: 'কে করেছে',
+        at: 'কখন',
+      },
+      open: 'দেখো',
+      pending: 'এখনো সেভ হয়নি',
+    },
+    report: {
+      title: 'ইমপোর্টের রিপোর্ট',
+      back: 'ইতিহাসে ফিরে যাও',
+      by: '{name} করেছে',
+      rows: 'সারি',
+      filterAll: 'সব',
+      filterLabel: 'সারি বাছাই',
+      noRows: 'এই বাছাইয়ে কোনো সারি নেই',
+      downloadFailed: 'ভুল সারি ডাউনলোড', // DOC (ADM-06 primary)
+      rollback: 'রোলব্যাক', // DOC (ADM-06 destructive)
+      rolledBackNote: 'এই ইমপোর্ট ফেরত নেওয়া হয়েছে। এর প্রশ্ন আর বাকি নেই।',
+      rollbackUnavailable: 'ফেরত নেওয়ার আগে সেভ শেষ হতে হবে',
+      errorsHelp: 'ভুল সারি ঠিক করে নতুন ফাইল হিসেবে আবার ইমপোর্ট করো।',
+      field: 'জায়গা',
+      noMessages: 'কোনো সমস্যা নেই',
+    },
+    drawer: {
+      title: 'প্রশ্ন {n}',
+      messages: 'কী সমস্যা',
+      question: 'ফাইলের প্রশ্ন',
+      existing: 'আগে থেকে থাকা প্রশ্ন',
+      compare: 'এটা আগের একটা প্রশ্নের সাথে মিলে যাচ্ছে। কী করবে?',
+      reasonLabel: 'কেন আলাদা?',
+      reasonHelp: 'এক-দুই লাইনে লেখো। পরে দেখলে বোঝা যাবে।',
+      reasonRequired: 'কেন আলাদা, লিখে দাও',
+      save: 'সিদ্ধান্ত সেভ করো',
+      saving: 'সেভ হচ্ছে…',
+      readOnlyError: 'এই সারি ঠিক না করে সেভ করা যাবে না। ফাইলে ঠিক করে আবার আপলোড করো।',
+      loading: 'প্রশ্নটা আনা হচ্ছে…',
+      optionN: 'অপশন {n}',
+    },
+    rollbackDialog: {
+      title: 'রোলব্যাক করবে?',
+      intro: 'এই ইমপোর্ট ফেরত নিলে যা হবে:',
+      delete: '{n}টি প্রশ্ন মুছে যাবে',
+      deleteHelp: 'শুধু এই ফাইলে এসেছিল, আর কোথাও ব্যবহার হয়নি।',
+      archive: '{n}টি প্রশ্ন আর্কাইভ হবে',
+      archiveHelp: 'অন্য জায়গায় ব্যবহার হয়েছে, তাই মোছা যাবে না। শিক্ষার্থীরা আর দেখবে না।',
+      versions: '{n}টি নতুন সংস্করণ সরে যাবে',
+      versionsHelp: 'আগের সংস্করণ যেমন ছিল তেমনই থাকবে।',
+      untouched: '{n}টি সারিতে কিছু বদলাবে না',
+      nothingDeleted: 'কিছু মুছবে না — সব আর্কাইভ হবে', // DOC (OV-05 empty)
+      typeName: 'নিশ্চিত করতে ফাইলের নাম লেখো',
+      confirm: 'রোলব্যাক নিশ্চিত করো', // DOC (OV-05 destructive)
+      working: 'ফেরত নেওয়া হচ্ছে…',
+      loading: 'কী কী বদলাবে দেখা হচ্ছে…',
+      done: 'ফেরত নেওয়া হয়েছে',
+      doneBody: 'ইমপোর্টের অবস্থা এখন “ফেরত নেওয়া হয়েছে”।',
+      close: 'ঠিক আছে',
+    },
+  },
   system: {
     notFound: { title: 'এই পাতাটা খুঁজে পাওয়া যায়নি' }, // DOC
     forbidden: {
