@@ -711,7 +711,7 @@ test.describe('imports (P1-S6): the full flow with the worker', () => {
     }
     throw new Error('worker did not create the import queues');
   });
-  test.afterEach(async ({}, info) => {
+  test.afterEach(async (_fixtures, info) => {
     if (info.status !== info.expectedStatus) console.log('WORKER LOG\n' + workerLog.slice(-6000));
   });
   test.afterAll(async () => {
