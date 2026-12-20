@@ -141,9 +141,9 @@ const esc = (v: string) =>
     .replace(/</g, '&lt;');
 
 function safeValue(name: string, raw: string): string | null {
-  const v = decode(raw)
-    .replace(/[\u0000-\u0020\u007f-\u009f]+/g, ' ')
-    .trim();
+  // Drop control characters and spaces before inspecting: `java\tscript:` must not slip past the checks.
+  // eslint-disable-next-line no-control-regex -- matching control characters is the point
+  const v = decode(raw).replace(/[\u0000-\u0020\u007f-\u009f]+/g, '');
   if (name === 'href' || name === 'xlink:href') return /^#[\w.:-]+$/.test(v) ? v : null;
   if (name === 'xmlns' || name === 'xmlns:xlink') return NAMESPACES.has(v) ? v : null;
   if (/javascript:|vbscript:|data:|expression\s*\(|@import|behavior\s*:|-moz-binding/i.test(v))

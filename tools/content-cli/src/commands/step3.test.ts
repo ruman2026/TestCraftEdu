@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- tests poke at loosely typed JSON records */
-import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,7 +14,6 @@ import { buildExport, ExportRefused } from './export';
 let dir: string;
 beforeAll(async () => void (dir = await mkdtemp(join(tmpdir(), 'cc3-'))));
 afterAll(async () => rm(dir, { recursive: true, force: true }));
-const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
 // ───────── SVG sanitizer ─────────
 describe('sanitizeSvg', () => {
@@ -43,7 +41,7 @@ describe('sanitizeSvg', () => {
   it('removes external href / xlink:href and javascript: links, keeps same-document #refs', () => {
     const out = sanitizeSvg(
       wrap(
-        '<defs><path id="a" d="M0 0"/></defs><use href="http://evil.test/x.svg#a"/><use xlink:href="https://evil.test/a"/><use xlink:href="javascript:alert(1)"/><use href="#a"/><use xlink:href="#a"/>' +
+        '<defs><path id="a" d="M0 0"/></defs><use href="http://evil.test/x.svg#a"/><use xlink:href="https://evil.test/a"/><use xlink:href="javascript:alert(1)"/><use xlink:href="java&#x09;script:alert(2)"/><rect fill="url( http://evil.test/x )"/><use href="#a"/><use xlink:href="#a"/>' +
           '<a href="http://evil.test"><text>link</text></a><image href="http://evil.test/p.png"/>',
       ),
     );

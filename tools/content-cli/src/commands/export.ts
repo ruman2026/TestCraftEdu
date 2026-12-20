@@ -7,7 +7,6 @@ import {
   IMAGE_EXT,
   MAX_ORIGINAL_BYTES,
   MIN_WIDTH_PX,
-  RASTER_EXT,
   makeWebDerivative,
   rasterSize,
 } from '../lib/images';
