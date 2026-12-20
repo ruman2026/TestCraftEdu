@@ -142,9 +142,12 @@ jobs:
         run: |
           docker run -d --name worker --network host --read-only --tmpfs /tmp:size=64m \
             -e DATABASE_URL=postgresql://hsc_owner:hsc_smoke_password@127.0.0.1:5434/hsc \
-            -e WORKER_HEARTBEAT_SECONDS=5 hsc-app:ci node apps/worker/dist/worker.js
+            -e WORKER_HEARTBEAT_SECONDS=5 \
+            -e EMAIL_PROVIDER=resend -e EMAIL_API_KEY=smoke-test-never-used \
+            hsc-app:ci node apps/worker/dist/worker.js
           sleep 10
-          docker exec worker node apps/worker/dist/healthcheck.js
+          # Production refuses the dev email adapter, so the smoke test names resend (no job is sent).
+          docker exec worker node apps/worker/dist/healthcheck.js || { docker logs worker; exit 1; }
       - name: Push image (main only)
         if: github.ref == 'refs/heads/main'
         run: |
