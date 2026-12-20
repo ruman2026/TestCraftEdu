@@ -28,6 +28,7 @@ import {
   type AssetUrl,
 } from './assets';
 import { refreshQuestionSearch } from './search';
+import { assertQuestionScope } from './scope';
 
 // Question core write paths (PRD D.3, D.10, E.1, E.2). Every function authorizes first, runs in ONE
 // transaction, writes its audit row in that transaction and refreshes the search row in it (CLAUDE.md).
@@ -435,6 +436,7 @@ export async function createVersion(
   try {
     return await prisma.$transaction(async (tx) => {
       await lockQuestion(tx, input.questionId);
+      await assertQuestionScope(tx, actor, input.questionId, 'question.edit');
       const q = await tx.question.findUnique({
         where: { id: input.questionId },
         select: {
@@ -501,6 +503,7 @@ export async function publishVersion(
   assertCan(actor, 'question.publish');
   return prisma.$transaction(async (tx) => {
     await lockQuestion(tx, input.questionId);
+    await assertQuestionScope(tx, actor, input.questionId, 'question.publish');
     const q = await tx.question.findUnique({
       where: { id: input.questionId },
       select: { id: true, status: true, currentVersionId: true, publishedAt: true },
@@ -556,6 +559,7 @@ export async function transitionQuestion(
   const rule = TRANSITIONS[input.action];
   return prisma.$transaction(async (tx) => {
     await lockQuestion(tx, input.questionId);
+    await assertQuestionScope(tx, actor, input.questionId, 'question.publish');
     const q = await tx.question.findUnique({
       where: { id: input.questionId },
       select: { id: true, status: true, currentVersionId: true },
@@ -744,6 +748,7 @@ export async function editPassage(
     const versionIds: string[] = [];
     for (const m of members) {
       await lockQuestion(tx, m.id);
+      await assertQuestionScope(tx, actor, m.id, 'question.edit');
       if (!m.currentVersionId) return fail('not_found');
       const content = await loadMcqContent(tx, m.currentVersionId);
       const prepared = await prepare(tx, content, g.contentHash, opts);
