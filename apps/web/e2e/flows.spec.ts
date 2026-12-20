@@ -713,7 +713,16 @@ test.describe('imports (P1-S6): the full flow with the worker', () => {
   });
   // eslint-disable-next-line no-empty-pattern -- Playwright requires a destructured first argument
   test.afterEach(async ({}, info) => {
-    if (info.status !== info.expectedStatus) console.log('WORKER LOG\n' + workerLog.slice(-6000));
+    if (info.status !== info.expectedStatus) {
+      console.log('WORKER LOG\n' + workerLog.slice(-6000));
+      const jobs = await q(
+        "SELECT name, state, retry_count, created_on FROM pgboss.job WHERE name LIKE 'import-%' ORDER BY created_on DESC LIMIT 5",
+      ).catch((e) => [String(e)]);
+      const batches = await q(
+        'SELECT status, "fileName" FROM "ImportBatch" ORDER BY "createdAt" DESC LIMIT 3',
+      ).catch((e) => [String(e)]);
+      console.log('PGBOSS JOBS ' + JSON.stringify(jobs) + ' BATCHES ' + JSON.stringify(batches));
+    }
   });
   test.afterAll(async () => {
     worker?.kill();
