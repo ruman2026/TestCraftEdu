@@ -36,6 +36,24 @@ Everything a staff action writes to `AuditLog` is written in the same transactio
 
 pg-boss owns its own `pgboss` schema (created by the worker; see DEPLOYMENT.md §2.4). It is not part of the Prisma schema.
 
+### 0.1 As built (P1-S4): question core
+
+Migration `0004_question_core`; models `Question`, `StimulusGroup`, `QuestionVersion`, `McqOption`, `McqAnswerKey`, `QuestionExplanation`, `OptionExplanation`, `CqSubQuestion`, `CqSubQuestionAnswer`, `MediaAsset`, `QuestionVersionAsset`, `QuestionSearch`. Deviations to carry into the PR description:
+
+| Topic | Draft below | As built |
+| --- | --- | --- |
+| `Question.publicCode` | URL-safe text | CHECK `^Q[0-9A-HJKMNP-TV-Z]{6}$` (`Q` + 6 Crockford Base32; founder-approved) |
+| `Question.importKey` | unique | plus CHECK `^[a-z0-9][a-z0-9-]{4,78}[a-z0-9]$` (E.6); once set it never changes (trigger `question_guard`), together with `type`, `publicCode`, `createdById` |
+| Visibility invariants | prose only | CHECKs: `PUBLISHED`/`HIDDEN_PENDING_REVIEW` need a `currentVersionId`; `examOnly` is never teacher-private; stimulus members are MCQs; `currentVersionId` must be a version of the same question (trigger) |
+| `question_owner_idx` | `UNIQUE (ownerTeacherId, id)` | plain partial index on `ownerTeacherId` (the unique form added nothing, `id` is already unique) |
+| Immutability triggers | 7 version tables + `StimulusGroup` | plus `QuestionVersionAsset` (which assets a version uses is part of its content). Reuses `forbid_mutation()` from 0002, rollback bypass `app.allow_version_delete = 'on'` is transaction-local (tested) |
+| Version completeness | "checked at version creation" | enforced in the database too: deferred CONSTRAINT TRIGGER `question_version_complete` (AFTER INSERT on `QuestionVersion`, checked at COMMIT): MCQ needs `mcqFormat`, 2-6 options, an answer key and no sub-questions; CQ needs no `mcqFormat`/stimulus, no options, 1-4 sub-questions and `defaultMarks` = their sum. It fires on INSERT only, so the rollback function's DELETE order is unaffected |
+| Version rules | `change_note_required` | plus `versionNo >= 1`, `changeKind = INITIAL` exactly for v1, 64-hex hash format on `duplicateHash`/`versionHash`/`contentHash`/`MediaAsset.sha256`, `OptionExplanation` option must belong to the same version, `MediaAsset` file columns frozen (alt text and rights note editable), `bytes <= 2 MiB` |
+| `QuestionVersion.importBatchId` | FK to `ImportBatch` | plain `uuid` column until `ImportBatch` exists (FK added in P1-S6) |
+| `QuestionSearch` | arrays for mappings, appearances, bodies, variants | table, indexes and `refreshQuestionSearch()` exist; the mapping/appearance/body/variant arrays stay empty until P1-S5 extends the function. Extra GIN index `qsearch_topics` |
+| Hashes | field lists in E.7 | canonical JSON (sorted keys, UTF-8, fixed two-decimal marks, `h: 1` format tag), frozen by a golden test in `packages/content-format`. `versionHash` excludes provenance metadata (origin, generatorLabel, styleGuideVersion, sourceRef, triage) so re-importing only a changed model label is `SKIP_IDENTICAL`. `duplicateHash` follows E.7 literally (stem + options), so two passage questions with an identical stem under different stimuli look alike: settle in P1-S6 (duplicate rows are only held for review, never dropped) |
+| Not built here | | `rollback_delete_question()` (needs the P1-S5 tables), `QuestionDraft` (needs the editor), nightly `reconcile-question-search` job, R2 upload and the public media URL (the service takes an `assetUrl` function, default `/media/<r2Key>`) |
+
 ## 1. Prisma schema (draft)
 
 ```prisma

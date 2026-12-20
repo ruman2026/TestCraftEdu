@@ -6,7 +6,7 @@ const config: NextConfig = {
   output: 'standalone',
   // Monorepo root so workspace packages are traced into the standalone bundle.
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
-  transpilePackages: ['@hsc/db', '@hsc/runtime'],
+  transpilePackages: ['@hsc/db', '@hsc/runtime', '@hsc/content-format'],
   serverExternalPackages: ['pg', 'pg-boss'],
   // `forbidden()` renders app/forbidden.tsx with HTTP 403 (SYS-03). Still experimental in Next 16.5.3.
   experimental: { authInterrupts: true },

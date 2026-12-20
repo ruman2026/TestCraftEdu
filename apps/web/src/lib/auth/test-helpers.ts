@@ -2,6 +2,7 @@ import {
   createPrismaClient,
   generateReferenceCode,
   uuidv7,
+  wipeQuestionsForTests,
   type PrismaClient,
   type Role,
 } from '@hsc/db';
@@ -13,6 +14,7 @@ export function testPrisma(): PrismaClient {
 
 /** Remove every user and dependent row. AuditLog is append-only and is left alone (no FK to User). */
 export async function wipeUsers(prisma: PrismaClient): Promise<void> {
+  await wipeQuestionsForTests(prisma); // questions reference their authors (ON DELETE RESTRICT)
   await prisma.session.deleteMany();
   await prisma.account.deleteMany();
   await prisma.verification.deleteMany();

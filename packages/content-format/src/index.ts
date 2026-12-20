@@ -1,2 +1,6 @@
-// Placeholder. Normalization, hashing and KaTeX/mhchem config arrive in P1-S4/P1-S6.
-export {};
+// Shared content formatting (CLAUDE.md): used by apps/web and tools/content-cli. Do not duplicate.
+export * from './normalize';
+export * from './hash';
+export * from './render';
+export * from './prepare';
+export { stimulusContentHash } from './stimulus';

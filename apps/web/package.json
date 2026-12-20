@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@hsc/content-format": "workspace:*",
     "@hsc/db": "workspace:*",
     "@hsc/runtime": "workspace:*",
     "better-auth": "1.7.31",

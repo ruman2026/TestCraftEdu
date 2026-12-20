@@ -14,3 +14,19 @@ export { applyRoleGrant } from './role-grant';
 export type { RoleGrantResult } from './role-grant';
 export { wipeAcademicForTests } from './academic-testing';
 export { NodeStatus, ExamBodyType } from './generated/prisma/client';
+export { wipeQuestionsForTests } from './question-testing';
+export { generatePublicCode, PUBLIC_CODE_PATTERN } from './reference-code';
+export {
+  QuestionType,
+  QuestionStatus,
+  RightsStatus,
+  SourceType,
+  VerificationStatus,
+  Difficulty,
+  AiTriage,
+  ChangeKind,
+  McqFormat,
+  ContentOrigin,
+  CqLabel,
+  CognitiveLevel,
+} from './generated/prisma/client';
