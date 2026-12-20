@@ -4,7 +4,8 @@ import { CliError } from './batch';
 
 /**
  * Hand-made academic-structure file (P1-S7 decision; the Admin "Export for CLI" action comes later).
- * Codes must match the seeded P1-S3 codes. Used by `validate` and the `template` dropdowns.
+ * Shapes follow the import schema's `mappings`: subject code, integer paper (0 = single paper),
+ * integer chapter, topic slug. The P1-S3 seed has no chapters or topics, so the team lists the ones it uses.
  */
 export const structureSchema = z.object({
   subjects: z.array(
@@ -12,10 +13,15 @@ export const structureSchema = z.object({
       code: z.string().min(1),
       papers: z.array(
         z.object({
-          code: z.string().min(1),
-          chapters: z.array(
-            z.object({ code: z.string().min(1), topics: z.array(z.string().min(1)).default([]) }),
-          ),
+          paperNo: z.number().int().min(0).max(4),
+          chapters: z
+            .array(
+              z.object({
+                chapterNo: z.number().int().min(1).max(60),
+                topics: z.array(z.string().min(1)).default([]),
+              }),
+            )
+            .default([]),
         }),
       ),
     }),

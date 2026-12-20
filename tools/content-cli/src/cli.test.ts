@@ -49,7 +49,7 @@ describe('batch and structure files', () => {
       await writeFile(
         st,
         JSON.stringify({
-          subjects: [{ code: 'PHY', papers: [{ code: 'P1', chapters: [{ code: 'C1' }] }] }],
+          subjects: [{ code: 'PHY', papers: [{ paperNo: 1, chapters: [{ chapterNo: 1 }] }] }],
         }),
       );
       expect((await readStructure(st)).subjects[0]?.papers[0]?.chapters[0]?.topics).toEqual([]);

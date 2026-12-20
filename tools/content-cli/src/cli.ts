@@ -1,5 +1,17 @@
 import { Command } from 'commander';
 import { CliError } from './lib/batch';
+import { normalizeCommand } from './commands/normalize';
+import { sheet2jsonCommand } from './commands/sheet2json';
+import { templateCommand } from './commands/template';
+import { validateCommand } from './commands/validate';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const HANDLERS: Record<string, (...a: any[]) => Promise<void>> = {
+  template: templateCommand,
+  sheet2json: sheet2jsonCommand,
+  normalize: normalizeCommand,
+  validate: validateCommand,
+};
 
 export const CLI_VERSION = '0.1.0';
 
@@ -80,8 +92,14 @@ export function buildProgram(): Command {
   for (const c of COMMANDS) {
     const cmd = program.command(`${c.name} ${c.args}`.trim()).description(c.summary);
     for (const [flags, desc] of c.options ?? []) cmd.option(flags, desc);
-    cmd.action(() => {
-      throw new CliError(`'${c.name}' is not implemented yet (P1-S7 is built in steps).`, 2);
+    const handler = HANDLERS[c.name];
+    cmd.action(async (...a: unknown[]) => {
+      if (!handler)
+        throw new CliError(`'${c.name}' is not implemented yet (P1-S7 is built in steps).`, 2);
+      // commander passes (…positional args, options, command)
+      const positional = a.slice(0, c.args.split(' ').filter(Boolean).length);
+      const opts = a[positional.length];
+      await handler(...positional, opts);
     });
   }
   return program;

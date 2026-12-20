@@ -54,3 +54,24 @@ export async function readBatch(path: string): Promise<Batch> {
 export async function writeBatch(path: string, batch: Batch): Promise<void> {
   await writeFile(path, JSON.stringify(batch, null, 2) + '\n', 'utf8');
 }
+
+/** Internal per-record working state (never written to records.json). */
+export const SCRATCH_KEY = '_cli';
+
+export function scratch(rec: Record<string, unknown>): Record<string, unknown> {
+  const s = (rec[SCRATCH_KEY] as Record<string, unknown> | undefined) ?? {};
+  rec[SCRATCH_KEY] = s;
+  return s;
+}
+
+/** Copy of the batch without scratch state, as the server schema sees it. */
+export function withoutScratch(batch: Batch): Batch {
+  return {
+    ...batch,
+    records: batch.records.map((r) => {
+      const copy = { ...(r as Record<string, unknown>) };
+      delete copy[SCRATCH_KEY];
+      return copy as (typeof batch.records)[number];
+    }),
+  };
+}
