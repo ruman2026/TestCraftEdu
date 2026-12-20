@@ -1,0 +1,15 @@
+# Install as /etc/systemd/system/hsc.slice (DEPLOYMENT §1.1)
+[Unit]
+Description=HSC EdTech project resource slice (4G RAM cap)
+
+[Slice]
+MemoryAccounting=yes
+MemoryHigh=3800M
+MemoryMax=4096M
+MemorySwapMax=0
+CPUAccounting=yes
+# ADJUST: 50% of host vCPUs (200% = 2 cores on a 4-core host)
+CPUQuota=200%
+IOAccounting=yes
+IOWeight=50
+TasksMax=2048

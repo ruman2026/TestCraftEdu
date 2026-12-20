@@ -1,0 +1,26 @@
+{
+  "name": "@hsc/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/worker.ts",
+    "build": "esbuild src/worker.ts src/healthcheck.ts --bundle --platform=node --format=esm --target=node24 --outdir=dist --packages=external --alias:@hsc/db=../../packages/db/src/index.ts --alias:@hsc/runtime=../../packages/runtime/src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hsc/db": "workspace:*",
+    "@hsc/runtime": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.13.0",
+    "pg-boss": "^12.43.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.0",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3"
+  }
+}

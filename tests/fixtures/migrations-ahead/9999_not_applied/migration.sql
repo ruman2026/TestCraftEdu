@@ -1,0 +1,1 @@
+-- fixture: a migration that exists on disk but not in the database

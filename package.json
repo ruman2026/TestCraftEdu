@@ -1,0 +1,33 @@
+{
+  "name": "hsc-question-bank",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.17.0",
+  "engines": {
+    "node": ">=24.0.0 <25",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @hsc/web dev",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run --config vitest.config.ts",
+    "test:int": "vitest run --config vitest.integration.config.ts",
+    "e2e": "echo \"Playwright E2E is wired up in a later slice\" && exit 0",
+    "db:migrate": "pnpm --filter @hsc/db migrate:dev",
+    "db:generate": "pnpm --filter @hsc/db generate",
+    "check:prisma-pin": "node scripts/check-prisma-pin.mjs",
+    "check:ai-guard": "node scripts/check-no-runtime-ai.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

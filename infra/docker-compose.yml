@@ -1,0 +1,141 @@
+# Production Compose (PRD M.2, M.4; docs/DEPLOYMENT.md §2). Images are built in CI and pulled here.
+# Variables: GHCR_OWNER (GitHub user or org, lowercase; default ruman2026), IMAGE_TAG. Env files live under /srv/hsc/env.
+name: hsc
+
+x-defaults: &defaults
+  restart: unless-stopped
+  cgroup_parent: hsc.slice
+  logging:
+    driver: json-file
+    options: { max-size: '10m', max-file: '3' }
+  ulimits:
+    nofile: { soft: 65536, hard: 65536 }
+
+services:
+  db:
+    <<: *defaults
+    # P1-S9 replaces this with the hsc-db image that adds the wal-g binary (DEPLOYMENT §2.1).
+    image: postgres:17
+    command: ['postgres', '-c', 'config_file=/etc/postgresql/postgresql.conf']
+    environment:
+      POSTGRES_DB: hsc
+      POSTGRES_USER: hsc_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner_password
+    volumes:
+      - /srv/hsc/pgdata:/var/lib/postgresql/data
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    secrets: [pg_owner_password]
+    shm_size: 256m
+    mem_limit: 1280m
+    memswap_limit: 1280m
+    cpus: 1.5 # ADJUST
+    pids_limit: 256
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hsc_owner -d hsc']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+
+  web:
+    <<: *defaults
+    image: ghcr.io/${GHCR_OWNER:-ruman2026}/hsc-app:${IMAGE_TAG:?set IMAGE_TAG}
+    command: ['node', 'apps/web/server.js']
+    env_file: /srv/hsc/env/web.env
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=512
+      PORT: '3000'
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '127.0.0.1:3100:3000' # host proxy (Option A) connects here
+    tmpfs:
+      - /tmp:size=64m
+      - /app/apps/web/.next/cache:size=128m,uid=1001,gid=1001 # Next.js data cache (verified in P1-S1)
+      - /app/apps/web/.next/server/route-cache:size=32m,uid=1001,gid=1001 # ISR page regeneration writes here (found in P1-S1)
+    read_only: true
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1.5 # ADJUST
+    pids_limit: 256
+    stop_grace_period: 30s
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [internal]
+
+  worker:
+    <<: *defaults
+    image: ghcr.io/${GHCR_OWNER:-ruman2026}/hsc-app:${IMAGE_TAG:?set IMAGE_TAG}
+    command: ['node', 'apps/worker/dist/worker.js']
+    env_file: /srv/hsc/env/worker.env
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=256
+    tmpfs:
+      - /tmp:size=256m
+    read_only: true
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 0.5
+    pids_limit: 128
+    stop_grace_period: 30s
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck: # reads the SystemHealth heartbeat row (PRD M.13)
+      test: ['CMD', 'node', 'apps/worker/dist/healthcheck.js']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks: [internal]
+
+  migrate:
+    <<: *defaults
+    profiles: ['deploy']
+    restart: 'no'
+    image: ghcr.io/${GHCR_OWNER:-ruman2026}/hsc-app:${IMAGE_TAG:?set IMAGE_TAG}
+    command:
+      [
+        'node',
+        'packages/db/node_modules/prisma/build/index.js',
+        'migrate',
+        'deploy',
+        '--config',
+        'packages/db/prisma.config.ts',
+      ]
+    env_file: /srv/hsc/env/migrate.env
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    depends_on: { db: { condition: service_healthy } }
+    networks: [internal]
+
+  nginx:
+    <<: *defaults
+    profiles: ['ownproxy'] # Option B only
+    image: nginx:1.27-alpine
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - /srv/hsc/env/certs:/etc/nginx/certs:ro
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.25
+    networks: [internal]
+
+# `backup` (P1-S9) and `pdf-worker` (Phase 3, profile `pdf`) are added by their slices.
+
+networks:
+  internal: {}
+
+secrets:
+  pg_owner_password:
+    file: /srv/hsc/env/pg_owner_password

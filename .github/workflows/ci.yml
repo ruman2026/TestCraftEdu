@@ -1,0 +1,117 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PNPM_VERSION: 12.17.0
+
+jobs:
+  checks:
+    name: Type check, lint, guards, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:prisma-pin
+      - run: pnpm check:ai-guard
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  integration:
+    name: Integration tests (real PostgreSQL 17)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: hsc_test
+          POSTGRES_USER: hsc_owner
+          POSTGRES_PASSWORD: hsc_test_password
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U hsc_owner -d hsc_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hsc/db generate
+      - run: pnpm test:int
+
+  build-image:
+    name: Build image and read-only smoke test
+    needs: [checks, integration]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: hsc
+          POSTGRES_USER: hsc_owner
+          POSTGRES_PASSWORD: hsc_smoke_password
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U hsc_owner -d hsc"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile
+          load: true
+          tags: hsc-app:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Migrate from the image
+        run: >
+          docker run --rm --network host
+          -e DATABASE_URL=postgresql://hsc_owner:hsc_smoke_password@127.0.0.1:5434/hsc
+          hsc-app:ci node packages/db/node_modules/prisma/build/index.js
+          migrate deploy --config packages/db/prisma.config.ts
+      - name: Read-only web smoke test (health, ISR cache write)
+        run: |
+          docker run -d --name web --network host --read-only \
+            --tmpfs /tmp:size=64m \
+            --tmpfs /app/apps/web/.next/cache:size=128m,uid=1001,gid=1001 \
+            --tmpfs /app/apps/web/.next/server/route-cache:size=32m,uid=1001,gid=1001 \
+            -e DATABASE_URL=postgresql://hsc_owner:hsc_smoke_password@127.0.0.1:5434/hsc \
+            -e HOSTNAME=127.0.0.1 -e PORT=3000 hsc-app:ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/api/health/ready && break; sleep 1; done
+          curl -sf http://127.0.0.1:3000/api/health
+          curl -sf -o /dev/null http://127.0.0.1:3000/
+          sleep 12; curl -sf -o /dev/null http://127.0.0.1:3000/; sleep 3
+          docker exec web sh -c 'find /app/apps/web/.next/server/route-cache -type f | grep -q .'
+          if docker logs web 2>&1 | grep -E 'EROFS|ENOENT|Failed to update'; then exit 1; fi
+      - name: Worker heartbeat smoke test
+        run: |
+          docker run -d --name worker --network host --read-only --tmpfs /tmp:size=64m \
+            -e DATABASE_URL=postgresql://hsc_owner:hsc_smoke_password@127.0.0.1:5434/hsc \
+            -e WORKER_HEARTBEAT_SECONDS=5 hsc-app:ci node apps/worker/dist/worker.js
+          sleep 10
+          docker exec worker node apps/worker/dist/healthcheck.js
+      - name: Push image (main only)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          docker tag hsc-app:ci ghcr.io/$OWNER/hsc-app:${{ github.sha }}
+          docker push ghcr.io/$OWNER/hsc-app:${{ github.sha }}

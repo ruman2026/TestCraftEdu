@@ -1,0 +1,13 @@
+{
+  "name": "@hsc/content-cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "echo ok"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

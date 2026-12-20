@@ -1,0 +1,22 @@
+// P1-S1 skeleton: datasource, generator and SystemHealth only. Domain models arrive in later slices.
+// IDs: UUIDv7 is generated client-side by Prisma (@default(uuid(7))); the column has no DB default
+// (PostgreSQL 17 has no native generator). Raw SQL inserts must pass explicit UUIDs.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Key/value operational health rows (PRD M.10, M.13). Shape defined by the founder at P1-S1:
+/// the PRD and DATABASE_SCHEMA.md name SystemHealth but do not define its columns.
+model SystemHealth {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  key        String   @unique
+  lastSeenAt DateTime @db.Timestamptz(3)
+  detail     Json?
+
+  @@map("system_health")
+}
