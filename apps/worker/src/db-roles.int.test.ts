@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 import { PgBoss } from 'pg-boss';
@@ -83,6 +83,22 @@ beforeAll(async () => {
 afterAll(async () => {
   await owner(`DROP DATABASE IF EXISTS ${DB_NAME} WITH (FORCE)`, 'postgres');
 });
+
+// `prisma migrate dev` replays the files into a shadow database that has no `_prisma_migrations`.
+it('every migration applies to an empty database without the history table', async () => {
+  const shadow = `${DB_NAME}_shadow`;
+  await owner(`DROP DATABASE IF EXISTS ${shadow} WITH (FORCE)`, 'postgres');
+  await owner(`CREATE DATABASE ${shadow}`, 'postgres');
+  const dir = path.dirname(path.dirname(MIGRATION));
+  try {
+    for (const entry of readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .sort((a, b) => a.name.localeCompare(b.name)))
+      await owner(readFileSync(path.join(dir, entry.name, 'migration.sql'), 'utf8'), shadow);
+  } finally {
+    await owner(`DROP DATABASE IF EXISTS ${shadow} WITH (FORCE)`, 'postgres');
+  }
+}, 60_000);
 
 describe('pg-boss under the app roles', () => {
   async function roundTrip() {

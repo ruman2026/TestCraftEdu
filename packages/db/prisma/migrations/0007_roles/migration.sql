@@ -34,8 +34,14 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_web, app_worker;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_web, app_worker;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO app_web, app_worker;
 
--- The migration history is read by the readiness check, never written by the app.
-REVOKE INSERT, UPDATE, DELETE ON "_prisma_migrations" FROM app_web, app_worker;
+-- The migration history is read by the readiness check, never written by the app. The table is absent
+-- in the shadow database `prisma migrate dev` builds, so revoke only where it exists.
+DO $$
+BEGIN
+  IF to_regclass('public._prisma_migrations') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE ON "_prisma_migrations" FROM app_web, app_worker;
+  END IF;
+END $$;
 
 -- Append-only and version history (PRD D.3.2, D.9): the boundary behind the triggers. Version deletes happen only
 -- inside the SECURITY DEFINER rollback functions.

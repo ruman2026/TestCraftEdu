@@ -928,6 +928,8 @@ model QuestionAppearance {
   importBatch    ImportBatch?    @relation("AppearanceImportBatch", fields: [importBatchId], references: [id], onDelete: Restrict)
 
   @@unique([examSourceId, questionId])
+  // DEFERRABLE in 0005's SQL (reorders swap keys). Declared so `migrate dev` does not propose dropping it.
+  @@unique([examSourceId, sortKey])
   @@index([importBatchId])
   @@index([questionId])
   @@index([examSourceId, sortKey])
