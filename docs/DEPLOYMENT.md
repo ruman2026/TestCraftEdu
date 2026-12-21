@@ -106,6 +106,9 @@ services:
       NODE_ENV: production
       NODE_OPTIONS: --max-old-space-size=512
       PORT: "3000"
+      IMPORT_TMP_DIR: /srv/hsc/staging/imports # §2.5
+    volumes:
+      - /srv/hsc/staging/imports:/srv/hsc/staging/imports
     ports:
       - "127.0.0.1:3100:3000"     # host proxy (Option A) connects here
     tmpfs:
@@ -279,16 +282,32 @@ DNS checklist (Cloudflare DNS), done before the first real email:
 - The **worker owns the `pgboss` schema and every queue**: it runs `boss.start()` (which migrates the schema) and `createQueue(...)` with the PRD M.7 limits (`retentionSeconds`, `deleteAfterSeconds`, `expireInSeconds`, `warningQueueSize`). The `web` service only **enqueues** (for example the `email` queue from Better Auth hooks), using `new PgBoss({ supervise: false, schedule: false, migrate: false })`. On a database where the worker has never started, `web` cannot send: the schema and queue do not exist.
 - **Start order: `db` → `migrate` → `worker` → `web`.** The `web` service therefore has `depends_on: worker: condition: service_healthy`. This is reliable because the worker healthcheck reads the `SystemHealth` heartbeat, which the worker writes only after `boss.start()` has returned.
 - **Deploy and rollback (§8):** run `migrate`, then restart `worker`, wait until it is healthy, then restart `web`. A new queue added in a release exists only after the new worker has started.
-- **P1-S9 (database roles, `0003_roles.sql`):** `app_web` needs `USAGE` on schema `pgboss` and `SELECT, INSERT` on the pg-boss job tables (and `EXECUTE` on any pg-boss functions it calls) so that `send()` works; it must **not** get DDL. `app_worker` keeps full DML on `pgboss`. Until P1-S9 both services connect as the owner role, so this is not yet enforced. P1-S9 must add a test that `app_web` can `send()` and cannot `CREATE` in `pgboss`.
+- **Database roles (`0007_roles`, §2.6):** `app_web` can `send()` and cannot create anything; `app_worker` owns `pgboss` and starts pg-boss with `createSchema: false`. Covered by `apps/worker/src/db-roles.int.test.ts`.
 
 ### 2.5 Import pipeline (P1-S6)
 
 - **Upload path.** `POST /api/admin/imports` takes the file as the request body: JSON ≤ 20 MB, or a ZIP package of ≤ 20 MB JSON + ≤ 200 MB of images (each ≤ 2 MB), 230 MB in all. Nginx raises `client_max_body_size` to 230 MB for that one path only (`infra/nginx/conf.d/hsc.conf`). The app streams the body to a temp file, never holds it whole, and deletes the file in a `finally`. The route checks the session, then the `Origin` header against `BETTER_AUTH_URL` / `BETTER_AUTH_TRUSTED_ORIGINS` (it is a cookie-authenticated POST outside the server-action CSRF protection).
-- **Temp space (intentional deviation from "temp files go to tmpfs").** The upload is streamed to a temp file under `IMPORT_TMP_DIR`, which is set to a directory on the 60 GB data volume, `/srv/hsc/staging/imports` (owner uid 1001, mounted read-write into `web` only). A 256 MB tmpfs would count against the 768 MB `web` limit, and the founder decided not to raise that limit. The route deletes each temp file in a `finally`; a file left by a crash is removed by the P1-S9 disk-hygiene job (§6). Compose: `environment: IMPORT_TMP_DIR: /srv/hsc/staging/imports` and `volumes: ["/srv/hsc/staging/imports:/srv/hsc/staging/imports"]` on `web`. JSON-only imports (≤ 20 MB) use the same path.
-- **AssetStore.** Images from a ZIP are stored by hash through `AssetStore` (`apps/web/src/lib/imports/asset-store.ts`); the commit job then creates `MediaAsset` rows that point at them. Only a **filesystem** adapter exists (`ASSET_STORE_DIR`, default `<tmp>/hsc-assets`), meant for development and tests. **Production needs the R2 adapter** (an S3 client dependency and bucket credentials, not built in this slice). The R2 adapter and a clean-up job for files left by discarded ZIP uploads are deferred to P1-S9 (R2 and operations setup). Until then, do not run ZIP imports on the production VPS.
+- **Temp space (intentional deviation from "temp files go to tmpfs").** The upload is streamed to a temp file under `IMPORT_TMP_DIR`, a directory on the 60 GB data volume, `/srv/hsc/staging/imports` (create it once, owner uid 1001; mounted into `web` only, see `infra/docker-compose.yml`). A 256 MB tmpfs would count against the 768 MB `web` limit, and the founder decided not to raise that limit. The route deletes each temp file in a `finally`; directories left by a crash are swept by the next upload once they are 6 hours old.
+- **Image storage (P1-S9).** R2 in production, a directory in development (`ASSET_STORE_DIR`). Staging `imports/<batchId>/…`; the commit inserts `MediaAsset` rows and copies to `media/<2 hex>/<sha>.<ext>`; unreferenced `assets/original/` files go to `originals/…`. **Two buckets:** `R2_MEDIA_BUCKET` (only `media/`; the only one that may ever get a public domain) and `R2_PRIVATE_BUCKET` (`imports/`, `originals/`). Both `web.env` and `worker.env` need `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_MEDIA_BUCKET`, `R2_PRIVATE_BUCKET` (`R2_REGION` defaults to `auto`). The token is scoped to these two buckets with object read, write **and delete**; it is not the backup token. Production refuses to use a directory.
+- **Public delivery** is not set up yet: `/media/…` is served by the app to staff only. Before Phase 2 makes it public, SVG responses need the same `Content-Security-Policy` the app route sends, because the server does not sanitize SVG (the content CLI does).
+- **Clean-up** (worker, at start and every 6 hours): staged files of discarded, failed and rolled-back batches, and of committed batches after 30 days; staged files with no batch once 24 hours old. Library files with no `MediaAsset` row are only counted and logged, never deleted.
+- **One set of buckets per environment.** Staging runs locally with Docker Compose (PRD M.14), not on the VPS, and uses its own two buckets and token. Never point it at the production buckets.
 - **Queues** (created by the worker, §2.4): `import-validate` (standard; retry 1, expire 30 min, retention 1 h, delete after 24 h, warning at 10) and `import-write` (`singleton` policy; expire 1 h, retention 1 h, delete after 24 h, warning at 5). In pg-boss 12, `singleton` means one active job with any number queued: it never rejects. The limits PRD E.8 states (at most 3 waiting validations, one commit at a time) are therefore enforced in the database: the admission count in `createBatch` and the partial unique index `import_batch_one_committing`.
 - **Worker bundle.** The worker imports the web import code through `tsconfig` paths (`@/*` → `../web/src/*`) and esbuild aliases, so it carries `@hsc/content-format`, `ajv`, `katex`, `markdown-it` and `sanitize-html`. One record is processed at a time and the payload is read once per job (≤ 20 MB), inside the worker's 384 MB budget.
 - **Retention.** `ImportPayload` (the uploaded file) is deleted when a batch is discarded, rolled back, or committed with no failed rows. When rows failed, it is replaced by the small "failed rows" file behind the download button and stays until the batch is rolled back.
+
+### 2.6 Database role passwords (P1-S9)
+
+The `migrate` service connects as `hsc_owner`; `web` as `app_web`; `worker` as `app_worker`. The roles migration creates them without passwords, so set them once after the first `migrate` and before starting `worker`:
+
+```bash
+docker compose exec db psql -U hsc_owner -d hsc
+hsc=# \password app_web
+hsc=# \password app_worker
+hsc=# \password backup
+```
+
+`\password` keeps the value out of shell history and server logs. Then put it in `web.env` / `worker.env` `DATABASE_URL`.
 
 ## 3. postgresql.conf (1,280 MB container)
 
@@ -339,11 +358,17 @@ Schedule (host systemd timers or cron; times Asia/Dhaka):
 | Job | When | Command |
 | --- | --- | --- |
 | WAL push | continuous | `archive_command` in PostgreSQL |
-| Base backup | Sun 03:30 | `docker compose --profile ops run --rm backup wal-g backup-push` (connects over the network as `backup` role; WAL-G settings from `walg.env`) |
+| Base backup | Sun 03:30 | `docker compose exec -T db wal-g backup-push /var/lib/postgresql/data` (see departure 2) |
 | Logical dump | daily 03:45 | `docker compose --profile ops run --rm backup /scripts/dump.sh` |
-| Retention | daily 04:30 | `wal-g delete retain FULL 2 --confirm` + R2 lifecycle rules for dumps |
+| Retention | by R2 | lifecycle rules only (departure 1) |
 | Health record | after each job | script writes `SystemHealth` row via the app's internal endpoint |
 | WAL archiver check | every minute | worker job reads `pg_stat_archiver`; any increase in `failed_count` alerts immediately; `pg_wal` > 1.5 GB alerts (see §7) |
+
+**Approved departures (P1-S9; scripts arrive in PR B):**
+
+1. **No `wal-g delete`.** The backup token cannot delete (PRD M.9), so R2 lifecycle rules expire objects. `WALG_S3_PREFIX=s3://hsc-backups/wal` puts both WAL (`wal/wal_005/`) and base backups (`wal/basebackups_005/`) under `wal/`: one rule on that prefix with a TTL of **at least 21 days**, the same for both. A weekly base is then never removed while the WAL after it is still needed, and the 14-day PITR window holds. The margin assumes weekly bases succeed: the "base backup older than 8 days" alert (PRD M.10) must be acted on, or the last base can expire.
+2. **Base backup runs inside `db`** (`docker compose exec -T db wal-g backup-push …`), which already has `wal-g`, `walg.env` and `PGDATA`. `pgdata` is not mounted into `backup`, and the `backup` role needs no replication.
+3. **Resource samples are piped into the worker container** by the host cron, instead of the internal web endpoint of §7, so nothing new is exposed.
 
 `dump.sh` (outline):
 
@@ -372,7 +397,7 @@ Weekly and monthly copies: on Sundays copy to `dumps/weekly/`, on the 1st to `du
 
 ## 7. Monitoring
 
-- **Resource sampler:** host cron every minute: `docker stats --no-stream --format '{{json .}}' $(docker ps -q --filter label=org.hsc.project=true)` → POST to the app's internal `/api/internal/resource-samples` (token-protected, loopback only). Admin → System shows charts.
+- **Resource sampler:** host cron every minute: `docker stats --no-stream --format '{{json .}}' $(docker ps -q --filter label=org.hsc.project=true)` | `docker compose exec -T worker node <sample script>`, which stores `ResourceSample` rows and raises alerts (departure 3, §5). Charts on Admin → System are Phase 2 (P2-S9).
 - **OOM and restarts:** `docker events --filter event=oom --filter event=die` watched by a small systemd service that posts alerts.
 - **External uptime check** on `https://<domain>/api/health` every minute.
 - **WAL archiving:** the worker runs every minute
@@ -385,7 +410,7 @@ Weekly and monthly copies: on Sundays copy to `dumps/weekly/`, on the 1st to `du
   and stores the previous `failed_count`. Any increase raises an **immediate** alert (archiving failures make PostgreSQL keep WAL locally and can fill the 60 GB volume); a second alert fires when `pg_wal` exceeds 1.5 GB. Deploy check (P1-S9): point `walg.env` at a wrong bucket on staging, force `SELECT pg_switch_wal();`, and confirm the alert within 2 minutes.
 - **Search reconciliation:** alert when the nightly `reconcile-question-search` job corrects rows two nights in a row.
 - **Email:** alert when transactional email failures exceed 5% in an hour.
-- **Alert channels:** email and/or a Telegram bot (founder's choice).
+- **Alert channel:** a Telegram bot (founder decision, P1-S9); token and chat id from env.
 
 ## 8. Deploy and rollback
 

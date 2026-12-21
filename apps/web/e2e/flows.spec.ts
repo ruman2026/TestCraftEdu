@@ -15,6 +15,11 @@ import { makeZip } from '../src/lib/imports/zip-test-support';
 const BASE = 'http://localhost:3101';
 const DB =
   process.env.E2E_DATABASE_URL ?? 'postgresql://hsc_owner:hsc_test_password@localhost:5433/hsc_e2e';
+// The spawned worker runs as its own role, as in production (the web server does too: playwright.config.ts).
+const WORKER_DB = Object.assign(new URL(DB), {
+  username: 'app_worker',
+  password: 'hsc_test_password',
+}).toString();
 const PASSWORD = 'correct-horse-battery';
 const RUN = Date.now().toString(36);
 let ipCounter = 0;
@@ -703,7 +708,7 @@ test.describe('imports (P1-S6): the full flow with the worker', () => {
   test.beforeAll(async () => {
     worker = spawn(process.execPath, [path.resolve(__dirname, '../../worker/dist/worker.js')], {
       cwd: path.resolve(__dirname, '../../..'),
-      env: { ...process.env, DATABASE_URL: DB, NODE_ENV: 'development', LOG_LEVEL: 'info' },
+      env: { ...process.env, DATABASE_URL: WORKER_DB, NODE_ENV: 'development', LOG_LEVEL: 'info' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     worker.stdout?.on('data', (d: Buffer) => (workerLog += d.toString()));
@@ -1017,7 +1022,7 @@ test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
     await buildTree();
     worker = spawn(process.execPath, [path.resolve(__dirname, '../../worker/dist/worker.js')], {
       cwd: path.resolve(__dirname, '../../..'),
-      env: { ...process.env, DATABASE_URL: DB, NODE_ENV: 'development', LOG_LEVEL: 'info' },
+      env: { ...process.env, DATABASE_URL: WORKER_DB, NODE_ENV: 'development', LOG_LEVEL: 'info' },
       stdio: ['ignore', 'ignore', 'ignore'],
     });
     for (let i = 0; i < 60; i++) {
@@ -1192,7 +1197,7 @@ test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
       expect(g.status(), `guest ${p}`).toBe(307);
       expect(g.headers()['location']).toContain('/login');
     }
-    const media = await request.get('/media/import/' + 'a'.repeat(64) + '.png', {
+    const media = await request.get('/media/aa/' + 'a'.repeat(64) + '.png', {
       maxRedirects: 0,
     });
     expect(media.status()).toBe(401);
@@ -1204,7 +1209,7 @@ test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
       expect(r?.status(), `student ${p}`).toBe(403);
       expect(await student.content()).not.toContain('question-view');
     }
-    const sm = await student.request.get('/media/import/' + 'a'.repeat(64) + '.png');
+    const sm = await student.request.get('/media/aa/' + 'a'.repeat(64) + '.png');
     expect(sm.status()).toBe(403);
 
     const editor = await freshPage(browser);
@@ -1271,7 +1276,7 @@ test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
     });
     console.log('KATEX_BUDGET ' + JSON.stringify(report));
     expect(report.fonts.length).toBeGreaterThan(0); // math glyphs really were drawn from KaTeX fonts
-    expect(katexBytes).toBeLessThan(120 * 1024); // sanity only: a runaway font set would show here
+    expect(katexBytes).toBeLessThanOrEqual(60 * 1024); // the KaTeX budget (DESIGN_SYSTEM §2.5.1)
   });
 
   // Last: removes everything the suite imported, through the real rollback (versions are immutable, so no raw DELETE).

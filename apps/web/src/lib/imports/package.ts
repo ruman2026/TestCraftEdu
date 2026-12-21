@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import yauzl from 'yauzl';
 import { z } from 'zod';
-import { assetKey, type AssetStore, type StagedAsset } from './asset-store';
+import { stagingKey, type AssetStore, type StagedAsset } from './asset-store';
 
 export type { StagedAsset };
 
@@ -15,6 +15,7 @@ export const ASSETS_MAX_BYTES = 200 * 1024 * 1024;
 export const ASSET_MAX_BYTES = 2 * 1024 * 1024;
 /** Upload cap for a whole package (records + assets, compressed or not). */
 export const PACKAGE_MAX_BYTES = RECORDS_MAX_BYTES + ASSETS_MAX_BYTES + 4 * 1024 * 1024;
+const ORIGINAL_DIR = 'assets/original/';
 const MANIFEST_MAX_BYTES = 2 * 1024 * 1024;
 const MAX_ENTRIES = 6000;
 
@@ -133,7 +134,11 @@ export interface ReadPackage {
 }
 
 /** Read, verify and stage a ZIP package from a file on disk. Throws PackageError. */
-export async function readPackage(zipPath: string, store: AssetStore): Promise<ReadPackage> {
+export async function readPackage(
+  zipPath: string,
+  store: AssetStore,
+  batchId: string,
+): Promise<ReadPackage> {
   let records: Buffer | null = null;
   let manifestRaw: Buffer | null = null;
   // Pass 1: the two JSON files (assets may come before them in the archive).
@@ -200,7 +205,7 @@ export async function readPackage(zipPath: string, store: AssetStore): Promise<R
     const mimeType = MIME[ext];
     if (!mimeType)
       throw new PackageError('PACKAGE_INVALID', `${name} is not an image type we accept`);
-    const key = assetKey(sha, ext);
+    const key = stagingKey(batchId, sha, ext);
     await store.put(key, bytes);
     seen.add(name);
     staged.push({
@@ -217,6 +222,11 @@ export async function readPackage(zipPath: string, store: AssetStore): Promise<R
   for (const n of wanted.keys())
     if (n.startsWith('assets/') && !seen.has(n))
       throw new PackageError('ASSET_HASH_MISMATCH', `${n} is listed in manifest.json but missing`);
+  // Identical bytes can appear as an original and as a web file: then the web file wins.
+  const webShas = new Set(
+    staged.filter((s) => !s.path.startsWith(ORIGINAL_DIR)).map((s) => s.sha256),
+  );
+  for (const s of staged) s.original = !webShas.has(s.sha256);
   return { recordsJson: records, assets: staged };
 }
 

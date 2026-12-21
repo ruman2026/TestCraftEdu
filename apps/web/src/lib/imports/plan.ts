@@ -2,7 +2,7 @@ import type { AssetRef, ImportMessage, ImportRecordResult } from '@hsc/content-f
 import type { Tx } from '@/lib/academic/nodes';
 import { authorize, type AuthUser } from '@/lib/auth/authorize';
 import { defaultAssetUrl } from '@/lib/questions/assets';
-import type { StagedAsset } from './asset-store';
+import { libraryKey, ORIGINALS_PREFIX, type StagedAsset } from './asset-store';
 import {
   hasError,
   type Decision,
@@ -69,7 +69,13 @@ export async function buildAssetIndex(
     : [];
   const bySha = new Map<string, AssetRef>();
   const byId = new Map<string, AssetRef>();
+  // Archived originals are never served: such a file cannot be shown, even if a package brings it again.
+  const archived = new Set<string>();
   for (const r of rows) {
+    if (r.r2Key.startsWith(ORIGINALS_PREFIX)) {
+      archived.add(r.sha256);
+      continue;
+    }
     const ref: AssetRef = {
       id: r.id,
       sha256: r.sha256,
@@ -83,11 +89,11 @@ export async function buildAssetIndex(
   }
   // Files that came in the ZIP count as present during the dry run; the commit creates their MediaAsset rows first.
   for (const s of staged) {
-    if (bySha.has(s.sha256)) continue;
+    if (bySha.has(s.sha256) || archived.has(s.sha256) || s.original) continue;
     const ref: AssetRef = {
       id: provisionalId(s.sha256),
       sha256: s.sha256,
-      url: defaultAssetUrl(s.key),
+      url: defaultAssetUrl(libraryKey(s)),
       widthPx: s.widthPx,
       heightPx: s.heightPx,
       altText: null,

@@ -10,7 +10,8 @@ import { uploadHeadersInput, uploadResponseSchema } from '@/dto/admin/imports.sc
 import { requireApiAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/db';
 import { getEnv } from '@/lib/env';
-import { getAssetStore } from '@/lib/imports/asset-store';
+import { getAssetStore, stagingPrefix } from '@/lib/imports/asset-store';
+import { deletePrefix, sweepUploadTmp } from '@/lib/imports/cleanup';
 import { createBatch, IMPORT_MAX_BYTES } from '@/lib/imports/batch';
 import { enqueueValidation } from '@/lib/imports/enqueue';
 import {
@@ -20,6 +21,7 @@ import {
   rewriteFileRefs,
 } from '@/lib/imports/package';
 import { getLogger } from '@/lib/logger';
+import { uuidv7 } from '@hsc/db';
 import { errorFields } from '@hsc/runtime';
 
 export const dynamic = 'force-dynamic';
@@ -57,8 +59,14 @@ export async function POST(req: NextRequest) {
   const declared = Number(req.headers.get('content-length') ?? '0');
   if (declared > PACKAGE_MAX_BYTES) return err(413, 'TOO_LARGE');
 
-  const dir = await mkdtemp(path.join(process.env['IMPORT_TMP_DIR'] ?? os.tmpdir(), 'hsc-import-'));
+  const tmpRoot = process.env['IMPORT_TMP_DIR'] ?? os.tmpdir();
+  await sweepUploadTmp(tmpRoot);
+  const dir = await mkdtemp(path.join(tmpRoot, 'hsc-import-'));
   const file = path.join(dir, 'upload');
+  const batchId = uuidv7();
+  // Staged images are removed again unless a batch was created for them.
+  let keepStaged = false;
+  let stagedAny = false;
   try {
     let n = 0;
     const hash = createHash('sha256');
@@ -87,7 +95,8 @@ export async function POST(req: NextRequest) {
     let bytes: Buffer;
     let assets: Awaited<ReturnType<typeof readPackage>>['assets'] = [];
     if (isZip) {
-      const pkg = await readPackage(file, getAssetStore());
+      stagedAny = true;
+      const pkg = await readPackage(file, getAssetStore(), batchId);
       assets = pkg.assets;
       let doc: unknown;
       try {
@@ -107,11 +116,13 @@ export async function POST(req: NextRequest) {
       mode: headers.data.mode,
       assets,
       fileSha256,
+      batchId,
     });
     if (!r.ok) {
       const status = r.error === 'too_large' ? 413 : r.error === 'too_many_waiting' ? 429 : 422;
       return err(status, r.error.toUpperCase());
     }
+    keepStaged = true;
     const queued = await enqueueValidation(r.batchId).catch(() => false);
     if (!queued)
       getLogger().warn('import validation not queued; reconcile will retry', {
@@ -131,6 +142,10 @@ export async function POST(req: NextRequest) {
     return err(500, 'INTERNAL');
   } finally {
     await rm(dir, { recursive: true, force: true });
+    if (stagedAny && !keepStaged)
+      await deletePrefix(getAssetStore(), stagingPrefix(batchId)).catch((e) =>
+        getLogger().warn('staged files left for the clean-up job', errorFields(e)),
+      );
   }
 }
 

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { uuidv7 } from '@hsc/db';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { rollbackConfirmInput, wizardStateSchema } from '@/dto/admin/imports.schema';
-import { createFsAssetStore } from './asset-store';
+import { getAssetStore } from './asset-store';
 import { createBatch } from './batch';
 import { loadHistory, loadReport, loadRowDetail, loadWizardState } from './loaders';
 import { readPackage, rewriteFileRefs } from './package';
@@ -61,13 +62,15 @@ async function uploadZip(records: unknown[]) {
       'assets/original/d.png': PNG_1X1,
     }),
   );
-  const store = createFsAssetStore(path.join(dir, 'store'));
-  const pkg = await readPackage(zip, store);
+  const store = getAssetStore(); // the store the commit reads
+  const batchId = uuidv7();
+  const pkg = await readPackage(zip, store, batchId);
   const doc = rewriteFileRefs(JSON.parse(pkg.recordsJson.toString('utf8')), pkg.assets);
   const r = await createBatch(prisma, admin, {
     fileName: 'pkg.zip',
     bytes: Buffer.from(JSON.stringify(doc)),
     assets: pkg.assets,
+    batchId,
     fileSha256: sha,
   });
   if (!r.ok) throw new Error(r.error);
@@ -93,10 +96,11 @@ describe('ZIP package', () => {
     });
     expect(v.stemSource).toContain(`asset:${asset.id}`);
     expect(v.stemSource).not.toContain('asset:file:');
-    // the stored bytes are the original, byte for byte
+    // this original is shown by the question, so it is a library file, byte for byte
+    expect(asset.r2Key).toBe(`media/${sha.slice(0, 2)}/${sha}.png`);
     expect(
       createHash('sha256')
-        .update(await readFile(path.join(dir, 'store', asset.r2Key)))
+        .update((await store.get(asset.r2Key))!)
         .digest('hex'),
     ).toBe(sha);
   });

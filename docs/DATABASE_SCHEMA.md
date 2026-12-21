@@ -13,7 +13,7 @@ The drafts in sections 1 to 3 remain the target for later slices. P1-S2 implemen
 | --- | --- | --- |
 | Prisma generator | `prisma-client-js` | `prisma-client` (Prisma 7), output `packages/db/src/generated/prisma` (git-ignored), `@prisma/adapter-pg` |
 | Table names | not stated | PascalCase (`"User"`, `"UserRole"`, `"AuditLog"`), FKs `ON DELETE RESTRICT` |
-| Migration numbering | `0002_constraints`, `0003_roles` | `0001_init`, `0002_auth_audit` (auth tables, citext, audit triggers). Roles stay in `0003_roles` (P1-S9); constraints migrate with their slice |
+| Migration numbering | `0002_constraints`, `0003_roles` | `0001_init`, `0002_auth_audit` (auth tables, citext, audit triggers). Roles are `0007_roles` (P1-S9); constraints migrate with their slice |
 | Better Auth ids | Better Auth default | `advanced.database.generateId = uuidv7`; columns are `uuid` with no DB default |
 | `User.displayName` | `String?` | `String` (NOT NULL); Better Auth `name` is mapped onto it |
 | `User.email` | citext unique | `@db.Citext @unique`; the migration starts with `CREATE EXTENSION IF NOT EXISTS citext` |
@@ -85,7 +85,7 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 | `ImportBatch` | D.9 fields | plus `label`, `rolledBackAt`, `createdAt`, `updatedAt`. Partial unique index allows one `COMMITTING` batch (backstop for the pg-boss singleton queue) |
 | Rollback helpers | `rollback_delete_question()` only | `rollback_delete_version(version, batch)` (restores the previous current version, removes the version's children and this batch's appearances that print it) and `rollback_delete_stimulus(group, batch)` (deletes only an unreferenced group of the batch). Both `SECURITY DEFINER`, pinned `search_path`, `EXECUTE` revoked from `PUBLIC`; the worker role is granted them with the roles migration |
 | `duplicateHash` (PRD E.7) | stem + sorted options / CQ prompts | a passage MCQ also hashes its stimulus `contentHash` under a `stimulus` key, added only when present, so non-passage hashes and the golden values are unchanged. Reason: generic stems under different passages are not the same question. Founder-approved deviation |
-| Payload lifecycle | cleared after commit/discard | `ImportPayload` is deleted on discard, on rollback, and on a commit with no failed rows. After a commit that left error or undecided rows it is **replaced by a small failed-rows file** (only those rows) for the report's download; it is read only by the row drawer, that download, and the jobs (guarded by `payload-guard.test.ts`). `ImportPayload.assets` lists the files of a ZIP upload (sha256, path, size, AssetStore key); the commit job creates one `MediaAsset` per file (`r2Key = import/<sha256>.<ext>`, `createMany ... skipDuplicates` on the unique sha256). No schema change in the wiring step |
+| Payload lifecycle | cleared after commit/discard | `ImportPayload` is deleted on discard, on rollback, and on a commit with no failed rows. After a commit that left error or undecided rows it is **replaced by a small failed-rows file** (only those rows) for the report's download; it is read only by the row drawer, that download, and the jobs (guarded by `payload-guard.test.ts`). `ImportPayload.assets` lists the files of a ZIP upload (sha256, path, size, AssetStore key); the commit job creates one `MediaAsset` per file (`r2Key = import/<sha256>.<ext>`, `createMany ... skipDuplicates` on the unique sha256). No schema change in the wiring step. **P1-S9 key layout:** staging `imports/<batchId>/<sha>.<ext>`; `r2Key = media/<2 hex>/<sha>.<ext>`, or `originals/<2 hex>/<sha>.<ext>` for an `assets/original/` file that nothing in the package shows (never served, never resolvable from content). `ImportPayload.assets[].key` is the staging key | |
 
 ## 1. Prisma schema (draft)
 
@@ -850,16 +850,26 @@ END $$ LANGUAGE plpgsql SECURITY DEFINER;   -- owned by app_migrate; EXECUTE gra
 
 `refreshQuestionSearch(questionId, tx)` (application code) rebuilds one `QuestionSearch` row from source tables and is called in the same transaction as every write listed in PRD D.3.7. The nightly worker job `reconcile-question-search` recomputes rows in pages of 1,000, upserts differences and records the corrected count; it is idempotent.
 
-## 3. Database roles (migration `0003_roles.sql`)
+## 3. Database roles (migration `0007_roles`)
 
 | Role | Used by | Grants |
 | --- | --- | --- |
 | `app_web` | web | DML on application tables; no DDL; `statement_timeout = 10s` |
 | `app_worker` | worker | DML on application tables + pg-boss schema; member of `pg_monitor` (reads `pg_stat_archiver` and `pg_ls_waldir()` for WAL alerts); `statement_timeout = 120s` |
-| `app_migrate` | migrate | Owner of schema (DDL) |
+| `hsc_owner` | migrate | Owner of schema (DDL). **As built:** the existing owner stays the migration role; no separate `app_migrate` |
 | `pdf_worker` | pdf-worker (Phase 3) | `SELECT, UPDATE(status, r2Key, sha256, pageCount, bytes, attempts, errorCode, startedAt, finishedAt)` on `"PaperGeneration"`; usage on pg-boss schema; **nothing else** |
 | `backup` | backup | `pg_read_all_data` for dumps; replication for WAL-G base backups |
 | `readonly_ops` | founder ad-hoc queries (optional) | `SELECT` on reporting tables only |
+
+**As built (P1-S9, `0007_roles`):**
+
+- `app_web`, `app_worker`: `SELECT, INSERT, UPDATE, DELETE` on all `public` tables, granted to future tables by `ALTER DEFAULT PRIVILEGES` of the migration role. **A new append-only table must `REVOKE UPDATE, DELETE` in its own migration**, or the default grant allows both.
+- `UPDATE, DELETE` revoked on `AuditLog`, `QuestionVersion`, `McqOption`, `McqAnswerKey`, `QuestionExplanation`, `OptionExplanation`, `CqSubQuestion`, `CqSubQuestionAnswer`, `QuestionVersionAsset`, `StimulusGroup`; no `TRUNCATE` anywhere; `_prisma_migrations` is read-only.
+- `EXECUTE` on the three `rollback_delete_*` functions: `app_worker` only.
+- `pgboss` is created by the migration and owned by `app_worker` (which runs pg-boss with `createSchema: false`); `app_web` has `USAGE`, `SELECT, INSERT`. An existing `pgboss` schema is reassigned.
+- `backup`: `pg_read_all_data`. Replication is not granted: PR B runs `wal-g backup-push` inside the `db` container (DEPLOYMENT §5).
+- `pdf_worker` and `readonly_ops` are not created yet. The statements below apply when `PaperGeneration` exists (Phase 3).
+- Passwords are set at deploy time, not by the migration (DEPLOYMENT §2.6).
 
 ```sql
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM pdf_worker;

@@ -38,6 +38,8 @@ const code = async (p: Promise<unknown>) => {
   }
 };
 
+const BATCH = '0190a000-0000-7000-8000-00000000000b';
+
 describe('readPackage (QUESTION_DATA_FORMAT §1)', () => {
   it('reads records, verifies every file against the manifest and stores them by hash', async () => {
     const s = store();
@@ -46,22 +48,22 @@ describe('readPackage (QUESTION_DATA_FORMAT §1)', () => {
       'manifest.json': manifest([entry('assets/original/d.png', PNG_1X1)]),
       'assets/original/d.png': PNG_1X1,
     });
-    const r = await readPackage(f, s);
+    const r = await readPackage(f, s, BATCH);
     expect(r.recordsJson.toString()).toBe('{"records":[]}');
     expect(r.assets).toEqual([
       expect.objectContaining({
         sha256: sha(PNG_1X1),
         path: 'assets/original/d.png',
         mimeType: 'image/png',
-        key: `import/${sha(PNG_1X1)}.png`,
+        key: `imports/${BATCH}/${sha(PNG_1X1)}.png`,
         widthPx: 1,
       }),
     ]);
-    expect(await s.has(`import/${sha(PNG_1X1)}.png`)).toBe(true);
+    expect(await s.has(`imports/${BATCH}/${sha(PNG_1X1)}.png`)).toBe(true);
   });
 
   it('accepts a package with no assets and no manifest', async () => {
-    const r = await readPackage(await pack({ 'records.json': '{}' }), store());
+    const r = await readPackage(await pack({ 'records.json': '{}' }), store(), BATCH);
     expect(r.assets).toEqual([]);
   });
 
@@ -73,7 +75,7 @@ describe('readPackage (QUESTION_DATA_FORMAT §1)', () => {
       ]),
       'assets/original/d.png': PNG_1X1,
     });
-    expect(await code(readPackage(f, store()))).toBe('ASSET_HASH_MISMATCH');
+    expect(await code(readPackage(f, store(), BATCH))).toBe('ASSET_HASH_MISMATCH');
   });
 
   it('ASSET_HASH_MISMATCH: a file the manifest does not list, and a listed file that is missing', async () => {
@@ -82,21 +84,24 @@ describe('readPackage (QUESTION_DATA_FORMAT §1)', () => {
       'manifest.json': manifest([]),
       'assets/original/d.png': PNG_1X1,
     });
-    expect(await code(readPackage(extra, store()))).toBe('ASSET_HASH_MISMATCH');
+    expect(await code(readPackage(extra, store(), BATCH))).toBe('ASSET_HASH_MISMATCH');
     const missing = await pack({
       'records.json': '{}',
       'manifest.json': manifest([entry('assets/original/d.png', PNG_1X1)]),
     });
-    expect(await code(readPackage(missing, store()))).toBe('ASSET_HASH_MISMATCH');
+    expect(await code(readPackage(missing, store(), BATCH))).toBe('ASSET_HASH_MISMATCH');
   });
 
   it('refuses a missing records.json, a missing manifest, an oversize image and unsafe names', async () => {
-    expect(await code(readPackage(await pack({ 'a.txt': 'x' }), store()))).toBe('RECORDS_MISSING');
+    expect(await code(readPackage(await pack({ 'a.txt': 'x' }), store(), BATCH))).toBe(
+      'RECORDS_MISSING',
+    );
     expect(
       await code(
         readPackage(
           await pack({ 'records.json': '{}', 'assets/original/d.png': PNG_1X1 }),
           store(),
+          BATCH,
         ),
       ),
     ).toBe('MANIFEST_MISSING');
@@ -110,18 +115,21 @@ describe('readPackage (QUESTION_DATA_FORMAT §1)', () => {
             'assets/original/big.png': big,
           }),
           store(),
+          BATCH,
         ),
       ),
     ).toBe('ASSET_TOO_LARGE');
     expect(
-      await code(readPackage(await pack({ 'records.json': '{}', '../evil.txt': 'x' }), store())),
+      await code(
+        readPackage(await pack({ 'records.json': '{}', '../evil.txt': 'x' }), store(), BATCH),
+      ),
     ).toBe('PACKAGE_INVALID');
   });
 
   it('refuses something that is not a ZIP', async () => {
     const f = path.join(dir, 'junk.zip');
     await writeFile(f, 'this is not a zip');
-    expect(await code(readPackage(f, store()))).toBe('PACKAGE_INVALID');
+    expect(await code(readPackage(f, store(), BATCH))).toBe('PACKAGE_INVALID');
   });
 });
 

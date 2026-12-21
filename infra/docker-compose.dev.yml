@@ -33,5 +33,16 @@ services:
       timeout: 3s
       retries: 20
 
+  # S3 API for the R2 adapter's integration tests. MinIO no longer publishes its own images.
+  minio-test:
+    image: cgr.dev/chainguard/minio@sha256:c20251e189233dc49ed79646784d8ffa01ce5571f9a77754d2a53af0447ab904
+    profiles: ['test']
+    command: ['server', '/data']
+    environment:
+      MINIO_ROOT_USER: hsc_test
+      MINIO_ROOT_PASSWORD: hsc_test_password
+    ports: ['127.0.0.1:9100:9000']
+    tmpfs: [/data]
+
 volumes:
   dev-pgdata: {}

@@ -21,17 +21,21 @@ import {
   STALE_MINUTES_AT_START,
   STALE_MINUTES_PERIODIC,
 } from './imports/processor';
+import { getAssetStore } from '@/lib/imports/asset-store';
+import { cleanupAssets } from '@/lib/imports/cleanup';
 
 const env = parseEnv(workerEnvSchema, process.env);
 const log = createLogger({ service: 'worker', level: env.LOG_LEVEL });
 
 // Pool max 5 (PRD M.6: worker 5 connections). pg-boss keeps its own small pool.
 const prisma = createPrismaClient(env.DATABASE_URL, 5);
-const boss = new PgBoss({ connectionString: env.DATABASE_URL, max: 3 });
+// The roles migration creates the pgboss schema (owned by app_worker), which has no CREATE on the database.
+const boss = new PgBoss({ connectionString: env.DATABASE_URL, max: 3, createSchema: false });
 boss.on('error', (err) => log.error('pg-boss error', errorFields(err)));
 
 let timer: NodeJS.Timeout | undefined;
 let reconcileTimer: NodeJS.Timeout | undefined;
+let cleanupTimer: NodeJS.Timeout | undefined;
 let stopping = false;
 
 async function beat(): Promise<void> {
@@ -48,6 +52,7 @@ async function shutdown(signal: string): Promise<void> {
   log.info('shutting down', { signal });
   if (timer) clearInterval(timer);
   if (reconcileTimer) clearInterval(reconcileTimer);
+  if (cleanupTimer) clearInterval(cleanupTimer);
   try {
     await boss.stop({ graceful: true, timeout: 25_000 });
     await prisma.$disconnect();
@@ -102,6 +107,12 @@ async function main(): Promise<void> {
   await reconcile(STALE_MINUTES_AT_START);
   reconcileTimer = setInterval(() => void reconcile(STALE_MINUTES_PERIODIC), 5 * 60_000);
   log.info('import queues ready');
+  const cleanup = () =>
+    cleanupAssets(prisma, getAssetStore())
+      .then((r) => log.info('asset clean-up finished', r))
+      .catch((err) => log.error('asset clean-up failed', errorFields(err)));
+  void cleanup();
+  cleanupTimer = setInterval(() => void cleanup(), 6 * 60 * 60_000);
   // The heartbeat starts only now, so a healthy worker means the pgboss schema and queues exist
   // (web's depends_on: worker healthy relies on this).
   await beat();
