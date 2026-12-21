@@ -5,7 +5,16 @@ const FLOWS = 3101;
 const DB =
   process.env.E2E_DATABASE_URL ?? 'postgresql://hsc_owner:hsc_test_password@localhost:5433/hsc_e2e';
 
+/** The flows run the app as the real database roles (global-setup.ts sets these passwords). */
+const asRole = (role: string) => {
+  const u = new URL(DB);
+  u.username = role;
+  u.password = 'hsc_test_password';
+  return u.toString();
+};
+
 export default defineConfig({
+  globalSetup: './e2e/global-setup.ts',
   testDir: './e2e',
   outputDir: './e2e/.results',
   reporter: [['list']],
@@ -42,7 +51,7 @@ export default defineConfig({
       url: `http://localhost:${FLOWS}/login`,
       env: {
         NEXT_DIST_DIR: '.next-flows',
-        DATABASE_URL: DB,
+        DATABASE_URL: asRole('app_web'),
         BETTER_AUTH_URL: `http://localhost:${FLOWS}`,
         BETTER_AUTH_TRUSTED_ORIGINS: `http://localhost:${FLOWS}`,
         BETTER_AUTH_SECRET: 'e2e-secret-e2e-secret-e2e-secret-0123456789',

@@ -13,6 +13,7 @@
     "@hsc/content-format": "workspace:*",
     "@hsc/db": "workspace:*",
     "@hsc/runtime": "workspace:*",
+    "aws4fetch": "1.0.20",
     "better-auth": "1.7.31",
     "katex": "0.19.1",
     "next": "16.5.3",

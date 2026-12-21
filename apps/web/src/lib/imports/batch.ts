@@ -11,7 +11,8 @@ import { authorize, type AuthUser } from '@/lib/auth/authorize';
 import { DomainError } from '@/lib/auth/errors';
 import { loadAuthUser } from '@/lib/auth/user-context';
 import type { ImportMode } from '@/dto/admin/imports';
-import type { StagedAsset } from './asset-store';
+import { getAssetStore, libraryKey, type AssetStore, type StagedAsset } from './asset-store';
+import { MEDIA_LIBRARY_LOCK } from './cleanup';
 import { executeRecord, RecordFailure } from './execute';
 import { buildAssetIndex, newPlanState, planRecord, RefCache, type PlanContext } from './plan';
 import { emptyCounts, hasError, type BatchCounts, type Decision, type RowAction } from './types';
@@ -58,6 +59,8 @@ export async function createBatch(
     /** sha256 of the uploaded file itself (a ZIP is hashed as a whole); defaults to the records bytes. */
     fileSha256?: string;
     assets?: readonly StagedAsset[];
+    /** Set by the upload route, which stages files under this id before the batch exists. */
+    batchId?: string;
   },
 ): Promise<IResult<{ batchId: string; alreadyImportedAt: Date | null }>> {
   assertRun(user);
@@ -70,7 +73,14 @@ export async function createBatch(
   }
   const header = (typeof doc === 'object' && doc !== null ? doc : {}) as Record<string, unknown>;
   const fileSha = input.fileSha256 ?? sha256(input.bytes);
-  const batchId = uuidv7();
+  // An original that the content itself shows is a media file, not only an archive copy.
+  const shown = new Set(
+    [...input.bytes.toString('utf8').matchAll(/asset:sha256:([0-9a-f]{64})/g)].map((m) => m[1]),
+  );
+  const assets = (input.assets ?? []).map((a) =>
+    shown.has(a.sha256) ? { ...a, original: false } : a,
+  );
+  const batchId = input.batchId ?? uuidv7();
   return prisma.$transaction(async (tx) => {
     // Admission control (PRD E.8, M.7): pg-boss only warns, so the app refuses. Serialized by an advisory lock.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('import-admission'))`;
@@ -99,7 +109,7 @@ export async function createBatch(
       data: {
         batchId,
         json: new Uint8Array(input.bytes),
-        assets: (input.assets ?? []) as unknown as Prisma.InputJsonValue,
+        assets: assets as unknown as Prisma.InputJsonValue,
       },
     });
     await writeAudit(tx, {
@@ -138,26 +148,45 @@ async function loadStaged(prisma: PrismaClient, batchId: string): Promise<Staged
   return (p?.assets ?? []) as unknown as StagedAsset[];
 }
 
-/** Commit time: the package files become media-library rows (idempotent: sha256 is unique). */
+/**
+ * Commit time: the package files become media-library rows, then each file is copied from staging to its
+ * permanent key. Rows come FIRST, under a lock shared with the orphan clean-up, so a file being committed is
+ * never deleted as an orphan. Idempotent (sha256 is unique). False when a file is no longer anywhere.
+ */
 async function ensureStagedAssets(
   prisma: PrismaClient,
+  store: AssetStore,
   createdById: string,
   staged: readonly StagedAsset[],
-): Promise<void> {
-  if (staged.length === 0) return;
-  await prisma.mediaAsset.createMany({
-    data: staged.map((s) => ({
-      id: uuidv7(),
-      r2Key: s.key,
-      sha256: s.sha256,
-      mimeType: s.mimeType,
-      widthPx: s.widthPx,
-      heightPx: s.heightPx,
-      bytes: s.bytes,
-      createdById,
-    })),
-    skipDuplicates: true,
-  });
+): Promise<boolean> {
+  if (staged.length === 0) return true;
+  const bySha = new Map(staged.map((s) => [s.sha256, s]));
+  const rows = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${MEDIA_LIBRARY_LOCK}))`;
+    await tx.mediaAsset.createMany({
+      data: [...bySha.values()].map((s) => ({
+        id: uuidv7(),
+        r2Key: libraryKey(s),
+        sha256: s.sha256,
+        mimeType: s.mimeType,
+        widthPx: s.widthPx,
+        heightPx: s.heightPx,
+        bytes: s.bytes,
+        createdById,
+      })),
+      skipDuplicates: true,
+    });
+    return tx.mediaAsset.findMany({
+      where: { sha256: { in: [...bySha.keys()] } },
+      select: { sha256: true, r2Key: true },
+    });
+  }, TX);
+  for (const row of rows) {
+    const source = bySha.get(row.sha256);
+    if (!source || (await store.has(row.r2Key))) continue;
+    if (!(await store.copy(source.key, row.r2Key))) return false;
+  }
+  return true;
 }
 
 async function validateWithAssets(
@@ -380,6 +409,7 @@ export async function runCommit(
   prisma: PrismaClient,
   batchId: string,
   onProgress?: (p: CommitProgress) => void,
+  store: AssetStore = getAssetStore(),
 ): Promise<void> {
   const run = await loadRunner(prisma, batchId);
   if (!run || run.batch.status !== 'COMMITTING') return;
@@ -422,7 +452,16 @@ export async function runCommit(
       },
     ]);
 
-  await ensureStagedAssets(prisma, batch.createdById, await loadStaged(prisma, batchId));
+  const staged = await loadStaged(prisma, batchId);
+  if (!(await ensureStagedAssets(prisma, store, batch.createdById, staged)))
+    return finish('FAILED', [
+      {
+        level: 'ERROR',
+        code: 'PAYLOAD_MISSING',
+        field: '',
+        text: 'an uploaded image is gone; upload the package again',
+      },
+    ]);
   const { assets, result } = await validateWithAssets(prisma, doc);
   const stimuli = new Map(result.stimuli.map((s) => [s.stimulusKey, s]));
   const refs = new RefCache(prisma);

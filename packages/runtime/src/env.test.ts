@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseEnvSchema, parseEnv, webEnvSchema, workerEnvSchema } from './env';
+import { baseEnvSchema, parseAssetStoreEnv, parseEnv, webEnvSchema, workerEnvSchema } from './env';
 
 describe('env validation', () => {
   it('accepts a valid env and applies defaults', () => {
@@ -65,5 +65,26 @@ describe('P1-S2 env schemas', () => {
     expect(() => parseEnv(webEnvSchema, { ...ok, BETTER_AUTH_SECRET: 'short' })).toThrow(
       /BETTER_AUTH_SECRET/,
     );
+  });
+});
+
+describe('image storage env', () => {
+  const r2 = {
+    R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+    R2_ACCESS_KEY_ID: 'id',
+    R2_SECRET_ACCESS_KEY: 'key',
+    R2_MEDIA_BUCKET: 'media',
+    R2_PRIVATE_BUCKET: 'private',
+  };
+
+  it('uses a directory in development, and needs all R2 settings or none', () => {
+    expect(parseAssetStoreEnv({})).toEqual({ r2: null, dir: undefined });
+    expect(() => parseAssetStoreEnv({ R2_ENDPOINT: r2.R2_ENDPOINT })).toThrow(/R2_MEDIA_BUCKET/);
+    expect(parseAssetStoreEnv(r2).r2?.region).toBe('auto');
+  });
+
+  it('production has no filesystem fallback', () => {
+    expect(() => parseAssetStoreEnv({ NODE_ENV: 'production' })).toThrow(/R2_ENDPOINT/);
+    expect(parseAssetStoreEnv({ NODE_ENV: 'production', ...r2 }).r2?.mediaBucket).toBe('media');
   });
 });

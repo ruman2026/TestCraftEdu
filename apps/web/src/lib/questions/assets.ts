@@ -1,9 +1,10 @@
 import type { AssetRef, QuestionContent } from '@hsc/content-format';
 import type { Tx } from '@/lib/academic/nodes';
+import { ORIGINALS_PREFIX } from '@/lib/imports/asset-store';
 
 /** Public URL of a stored media file. The R2 custom domain is configured at deploy time (PRD D.3.5). */
 export type AssetUrl = (r2Key: string) => string;
-export const defaultAssetUrl: AssetUrl = (r2Key) => `/media/${r2Key}`;
+export const defaultAssetUrl: AssetUrl = (r2Key) => `/${r2Key}`; // keys start with `media/`
 
 /** Every rich-text field of a version's content, as (path-free) strings. */
 export function richFieldsOf(c: QuestionContent): string[] {
@@ -45,7 +46,8 @@ export async function loadAssetResolver(
     ids.length === 0
       ? []
       : await tx.mediaAsset.findMany({
-          where: { id: { in: ids } },
+          // Archived source files are never served, so content cannot reference them.
+          where: { id: { in: ids }, NOT: { r2Key: { startsWith: ORIGINALS_PREFIX } } },
           select: {
             id: true,
             sha256: true,

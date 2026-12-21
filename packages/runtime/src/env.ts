@@ -10,8 +10,67 @@ export const baseEnvSchema = z.object({
   MIGRATIONS_DIR: z.string().min(1).default('packages/db/prisma/migrations'),
 });
 
+/** Image storage (PRD D.3.5): R2 in production, a local directory otherwise. */
+const assetStoreFields = {
+  ASSET_STORE_DIR: z.string().optional(),
+  R2_ENDPOINT: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_MEDIA_BUCKET: z.string().optional(),
+  R2_PRIVATE_BUCKET: z.string().optional(),
+  R2_REGION: z.string().optional(),
+};
+const R2_REQUIRED = [
+  'R2_ENDPOINT',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_MEDIA_BUCKET',
+  'R2_PRIVATE_BUCKET',
+] as const;
+
+/** All R2 settings or none; production has no filesystem fallback. */
+function checkAssetStore(
+  v: { NODE_ENV: string } & Partial<Record<keyof typeof assetStoreFields, string | undefined>>,
+  ctx: z.RefinementCtx,
+): void {
+  if (v.NODE_ENV !== 'production' && !R2_REQUIRED.some((k) => v[k])) return;
+  for (const k of R2_REQUIRED)
+    if (!v[k]) ctx.addIssue({ code: 'custom', path: [k], message: 'required for image storage' });
+}
+
+export interface R2Config {
+  endpoint: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  mediaBucket: string;
+  privateBucket: string;
+  region: string;
+}
+
+const assetStoreSchema = z
+  .object({ NODE_ENV: z.string().default('development'), ...assetStoreFields })
+  .superRefine(checkAssetStore)
+  .transform((v): { r2: R2Config | null; dir: string | undefined } => ({
+    r2: v.R2_ENDPOINT
+      ? {
+          endpoint: v.R2_ENDPOINT,
+          accessKeyId: v.R2_ACCESS_KEY_ID!,
+          secretAccessKey: v.R2_SECRET_ACCESS_KEY!,
+          mediaBucket: v.R2_MEDIA_BUCKET!,
+          privateBucket: v.R2_PRIVATE_BUCKET!,
+          region: v.R2_REGION || 'auto',
+        }
+      : null,
+    dir: v.ASSET_STORE_DIR || undefined,
+  }));
+
+export function parseAssetStoreEnv(source: NodeJS.ProcessEnv) {
+  return parseEnv(assetStoreSchema, source);
+}
+
 export const workerEnvSchema = baseEnvSchema
   .extend({
+    ...assetStoreFields,
     WORKER_HEARTBEAT_SECONDS: z.coerce.number().int().min(5).max(300).default(30),
     // Transactional email (DEPLOYMENT §2.3). `dev` logs metadata only and is refused in production.
     EMAIL_PROVIDER: z.enum(['dev', 'resend']).default('dev'),
@@ -30,6 +89,7 @@ export const workerEnvSchema = baseEnvSchema
         message: 'dev adapter not allowed',
       });
     }
+    checkAssetStore(v, ctx);
   });
 
 const csv = z
@@ -44,17 +104,20 @@ const csv = z
   .pipe(z.array(z.string().url()).min(1));
 
 /** Web env: base + Better Auth (DEPLOYMENT §2.2) + support contact + audit IP-hash secret. */
-export const webEnvSchema = baseEnvSchema.extend({
-  BETTER_AUTH_URL: z.string().url(),
-  BETTER_AUTH_SECRET: z.string().min(32),
-  BETTER_AUTH_TRUSTED_ORIGINS: csv,
-  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
-  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
-  /** HMAC key for AuditLog.ipHash (PRD D.9 "ip hash"); the raw IP is never stored. */
-  AUDIT_IP_HASH_SECRET: z.string().min(32),
-  /** Shown to suspended users (PRD C.1). */
-  SUPPORT_CONTACT: z.string().min(3),
-});
+export const webEnvSchema = baseEnvSchema
+  .extend({
+    ...assetStoreFields,
+    BETTER_AUTH_URL: z.string().url(),
+    BETTER_AUTH_SECRET: z.string().min(32),
+    BETTER_AUTH_TRUSTED_ORIGINS: csv,
+    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+    /** HMAC key for AuditLog.ipHash (PRD D.9 "ip hash"); the raw IP is never stored. */
+    AUDIT_IP_HASH_SECRET: z.string().min(32),
+    /** Shown to suspended users (PRD C.1). */
+    SUPPORT_CONTACT: z.string().min(3),
+  })
+  .superRefine(checkAssetStore);
 
 export type BaseEnv = z.infer<typeof baseEnvSchema>;
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;

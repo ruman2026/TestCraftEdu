@@ -92,6 +92,12 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @hsc/db generate
+      - name: Start MinIO (S3 API for the R2 adapter tests)
+        run: |
+          docker run -d --name minio -p 9100:9000 --tmpfs /data \
+            -e MINIO_ROOT_USER=hsc_test -e MINIO_ROOT_PASSWORD=hsc_test_password \
+            cgr.dev/chainguard/minio@sha256:c20251e189233dc49ed79646784d8ffa01ce5571f9a77754d2a53af0447ab904 server /data
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:9100/minio/health/ready && break; sleep 1; done
       - run: pnpm test:int
 
   build-image:
@@ -126,13 +132,18 @@ jobs:
           -e DATABASE_URL=postgresql://hsc_owner:hsc_smoke_password@127.0.0.1:5434/hsc
           hsc-app:ci node packages/db/node_modules/prisma/build/index.js
           migrate deploy --config packages/db/prisma.config.ts
+      - name: Give the app roles passwords (the deploy step of DEPLOYMENT §2.6)
+        run: >
+          docker run --rm --network host -e PGPASSWORD=hsc_smoke_password postgres:17
+          psql -h 127.0.0.1 -p 5434 -U hsc_owner -d hsc -v ON_ERROR_STOP=1
+          -c "ALTER ROLE app_web PASSWORD 'web_smoke'" -c "ALTER ROLE app_worker PASSWORD 'worker_smoke'"
       - name: Read-only web smoke test (health, ISR cache write)
         run: |
           docker run -d --name web --network host --read-only \
             --tmpfs /tmp:size=64m \
             --tmpfs /app/apps/web/.next/cache:size=128m,uid=1001,gid=1001 \
             --tmpfs /app/apps/web/.next/server/route-cache:size=32m,uid=1001,gid=1001 \
-            -e DATABASE_URL=postgresql://hsc_owner:hsc_smoke_password@127.0.0.1:5434/hsc \
+            -e DATABASE_URL=postgresql://app_web:web_smoke@127.0.0.1:5434/hsc \
             -e HOSTNAME=127.0.0.1 -e PORT=3000 hsc-app:ci
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/api/health/ready && break; sleep 1; done
           curl -sf http://127.0.0.1:3000/api/health
@@ -140,10 +151,14 @@ jobs:
           sleep 12; curl -sf -o /dev/null http://127.0.0.1:3000/; sleep 3
           docker exec web sh -c 'find /app/apps/web/.next/server/route-cache -type f | grep -q .'
           if docker logs web 2>&1 | grep -E 'EROFS|ENOENT|Failed to update'; then exit 1; fi
+      - name: Behind the reverse proxy (Google sign-in uses the public HTTPS origin, fix #16)
+        run: sh scripts/proxy-smoke.sh hsc-app:ci postgresql://app_web:web_smoke@host.docker.internal:5434/hsc
       - name: Worker heartbeat smoke test
         run: |
           docker run -d --name worker --network host --read-only --tmpfs /tmp:size=64m \
-            -e DATABASE_URL=postgresql://hsc_owner:hsc_smoke_password@127.0.0.1:5434/hsc \
+            -e DATABASE_URL=postgresql://app_worker:worker_smoke@127.0.0.1:5434/hsc \
+            -e R2_ENDPOINT=http://127.0.0.1:9 -e R2_ACCESS_KEY_ID=x -e R2_SECRET_ACCESS_KEY=x \
+            -e R2_MEDIA_BUCKET=x -e R2_PRIVATE_BUCKET=x \
             -e WORKER_HEARTBEAT_SECONDS=5 \
             -e EMAIL_PROVIDER=resend -e EMAIL_API_KEY=smoke-test-never-used \
             hsc-app:ci node apps/worker/dist/worker.js

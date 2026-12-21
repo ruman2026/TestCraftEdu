@@ -97,7 +97,7 @@ describe('export package + round trip through the real P1-S6 reader', () => {
     const zipPath = join(dir, 'ok1.zip');
     await writeFile(zipPath, r.zip);
     const store = createFsAssetStore(join(dir, 'store1'));
-    const pkg = await readPackage(zipPath, store); // verifies every file against manifest.json (sha256 + bytes)
+    const pkg = await readPackage(zipPath, store, '0190a000-0000-7000-8000-00000000000b'); // verifies every file against manifest.json (sha256 + bytes)
     const doc: any = JSON.parse(pkg.recordsJson.toString('utf8'));
 
     expect(JSON.stringify(doc)).not.toContain('_cli');
@@ -171,7 +171,11 @@ describe('export package + round trip through the real P1-S6 reader', () => {
     expect(a.zip.equals(c.zip)).toBe(true);
     const zipPath = join(dir, 'ok2.zip');
     await writeFile(zipPath, a.zip);
-    const pkg = await readPackage(zipPath, createFsAssetStore(join(dir, 'store2')));
+    const pkg = await readPackage(
+      zipPath,
+      createFsAssetStore(join(dir, 'store2')),
+      '0190a000-0000-7000-8000-00000000000b',
+    );
     expect(pkg.assets).toEqual([]);
     expect(JSON.parse(pkg.recordsJson.toString('utf8')).records).toHaveLength(2);
   });
@@ -202,7 +206,11 @@ describe('export package + round trip through the real P1-S6 reader', () => {
       zipPath,
       writeZip([{ name: 'records.json', data: Buffer.from('{"records":[]}') }]),
     );
-    const pkg = await readPackage(zipPath, createFsAssetStore(join(dir, 'store3')));
+    const pkg = await readPackage(
+      zipPath,
+      createFsAssetStore(join(dir, 'store3')),
+      '0190a000-0000-7000-8000-00000000000b',
+    );
     expect(pkg.recordsJson.toString()).toBe('{"records":[]}');
   });
 });

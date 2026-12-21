@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { uuidv7 } from '@hsc/db';
-import { createFsAssetStore } from '@/lib/imports/asset-store';
+import { getAssetStore } from '@/lib/imports/asset-store';
 import { createBatch, runValidation } from '@/lib/imports/batch';
 import { readPackage, rewriteFileRefs } from '@/lib/imports/package';
 import { admin, prisma } from '@/lib/imports/test-support';
@@ -106,12 +106,14 @@ export async function uploadGolden(
   const zip = path.join(dir, `${Math.random().toString(36).slice(2)}-${name}`);
   const bytes = goldenZip(set, doc);
   await writeFile(zip, bytes);
-  const pkg = await readPackage(zip, createFsAssetStore(path.join(dir, 'store')));
+  const batchId = uuidv7();
+  const pkg = await readPackage(zip, getAssetStore(), batchId); // the store the commit reads
   const parsed = rewriteFileRefs(JSON.parse(pkg.recordsJson.toString('utf8')), pkg.assets);
   const r = await createBatch(prisma, admin, {
     fileName: name,
     bytes: Buffer.from(JSON.stringify(parsed)),
     assets: pkg.assets,
+    batchId,
     fileSha256: createHash('sha256').update(bytes).digest('hex'),
   });
   if (!r.ok) throw new Error(`upload failed: ${r.error}`);

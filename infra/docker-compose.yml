@@ -47,6 +47,10 @@ services:
       NODE_OPTIONS: --max-old-space-size=512
       PORT: '3000'
       HOSTNAME: 0.0.0.0
+      # Uploads are staged on the data volume, not in the 64 MB tmpfs (DEPLOYMENT §2.5).
+      IMPORT_TMP_DIR: /srv/hsc/staging/imports
+    volumes:
+      - /srv/hsc/staging/imports:/srv/hsc/staging/imports
     ports:
       - '127.0.0.1:3100:3000' # host proxy (Option A) connects here
     tmpfs:

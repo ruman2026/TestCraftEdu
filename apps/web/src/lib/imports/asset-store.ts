@@ -1,21 +1,31 @@
-import { mkdir, readFile, stat, writeFile, rename } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile, rename } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { parseAssetStoreEnv } from '@hsc/runtime';
+import { createR2AssetStore } from './r2-store';
 
 /**
- * Where the files of an import package live between upload and commit (and after, as the media library's
- * originals). Content-addressed: the key is derived from the sha256, so putting the same file twice is a no-op
- * and two batches can share a file.
- *
- * Only the filesystem implementation exists. The production adapter for R2 is a later change: it needs the S3
- * client dependency and bucket credentials, which are the founder's call (CLAUDE.md "no new dependencies" /
- * "large files go to R2"). Web and worker must share the directory (a volume), or the R2 adapter replaces it.
+ * Where image files live (PRD D.3.5). Three key spaces, content-addressed by sha256:
+ *   imports/<batchId>/<sha>.<ext>   staging between upload and commit (private)
+ *   media/<2 hex>/<sha>.<ext>       the media library; its URL `/media/…` is written into version HTML (public later)
+ *   originals/<2 hex>/<sha>.<ext>   the unchanged source files from `assets/original/` (private, never served)
+ * Production uses R2 (r2-store.ts); the filesystem store is for development and tests.
  */
+export interface StoredObject {
+  key: string;
+  modifiedAt: Date;
+}
+
 export interface AssetStore {
   put(key: string, bytes: Uint8Array): Promise<void>;
   has(key: string): Promise<boolean>;
   /** The stored bytes, or null when the key is unknown. */
   get(key: string): Promise<Uint8Array | null>;
+  /** False when the source does not exist. */
+  copy(from: string, to: string): Promise<boolean>;
+  delete(key: string): Promise<void>;
+  /** Every object under a key space, in pages of at most 1,000. `prefix` ends with `/`. */
+  list(prefix: string): AsyncIterable<StoredObject[]>;
 }
 
 export interface StagedAsset {
@@ -24,35 +34,47 @@ export interface StagedAsset {
   bytes: number;
   mimeType: string;
   ext: string;
+  /** Staging key (`imports/<batchId>/…`). */
   key: string;
   widthPx: number | null;
   heightPx: number | null;
+  /** True when every file in the package with these bytes is under `assets/original/`. */
+  original?: boolean;
 }
 
-export const assetKey = (sha256: string, ext: string): string => `import/${sha256}.${ext}`;
+export const ORIGINALS_PREFIX = 'originals/';
+export const stagingPrefix = (batchId: string): string => `imports/${batchId}/`;
+export const stagingKey = (batchId: string, sha256: string, ext: string): string =>
+  `${stagingPrefix(batchId)}${sha256}.${ext}`;
+/** The permanent key of a file. It is stored in `MediaAsset.r2Key` and never changes. */
+export const libraryKey = (a: { sha256: string; ext: string; original?: boolean }): string =>
+  `${a.original ? ORIGINALS_PREFIX : 'media/'}${a.sha256.slice(0, 2)}/${a.sha256}.${a.ext}`;
 
 export function createFsAssetStore(dir: string): AssetStore {
+  const root = path.resolve(dir);
   const resolve = (key: string) => {
-    const full = path.resolve(dir, key);
+    const full = path.resolve(root, key);
     // Keys are generated from hex digests; this is belt and braces against traversal.
-    if (!full.startsWith(path.resolve(dir) + path.sep)) throw new Error('bad asset key');
+    if (!full.startsWith(root + path.sep)) throw new Error('bad asset key');
     return full;
   };
+  async function write(key: string, fill: (tmp: string) => Promise<void>) {
+    const full = resolve(key);
+    await mkdir(path.dirname(full), { recursive: true });
+    const tmp = `${full}.${process.pid}.tmp`;
+    await fill(tmp);
+    await rename(tmp, full);
+  }
+  const has = async (key: string) => {
+    try {
+      return (await stat(resolve(key))).isFile();
+    } catch {
+      return false;
+    }
+  };
   return {
-    async put(key, bytes) {
-      const full = resolve(key);
-      await mkdir(path.dirname(full), { recursive: true });
-      const tmp = `${full}.${process.pid}.tmp`;
-      await writeFile(tmp, bytes);
-      await rename(tmp, full);
-    },
-    async has(key) {
-      try {
-        return (await stat(resolve(key))).isFile();
-      } catch {
-        return false;
-      }
-    },
+    put: (key, bytes) => write(key, (tmp) => writeFile(tmp, bytes)),
+    has,
     async get(key) {
       try {
         return await readFile(resolve(key));
@@ -60,13 +82,43 @@ export function createFsAssetStore(dir: string): AssetStore {
         return null;
       }
     },
+    async copy(from, to) {
+      if (!(await has(from))) return false;
+      await write(to, (tmp) => copyFile(resolve(from), tmp));
+      return true;
+    },
+    async delete(key) {
+      await rm(resolve(key), { force: true });
+    },
+    async *list(prefix) {
+      const base = resolve(prefix);
+      let names: string[];
+      try {
+        names = await readdir(base, { recursive: true });
+      } catch {
+        return;
+      }
+      let page: StoredObject[] = [];
+      for (const name of names) {
+        const info = await stat(path.join(base, name)).catch(() => null);
+        if (!info?.isFile()) continue;
+        page.push({ key: prefix + name.split(path.sep).join('/'), modifiedAt: info.mtime });
+        if (page.length === 1000) {
+          yield page;
+          page = [];
+        }
+      }
+      if (page.length) yield page;
+    },
   };
 }
 
 let shared: AssetStore | undefined;
 export function getAssetStore(): AssetStore {
-  shared ??= createFsAssetStore(
-    process.env['ASSET_STORE_DIR'] ?? path.join(os.tmpdir(), 'hsc-assets'),
-  );
+  if (shared) return shared;
+  const env = parseAssetStoreEnv(process.env);
+  shared = env.r2
+    ? createR2AssetStore(env.r2)
+    : createFsAssetStore(env.dir ?? path.join(os.tmpdir(), 'hsc-assets'));
   return shared;
 }

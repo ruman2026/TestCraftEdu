@@ -290,7 +290,7 @@ describe('createQuestion', () => {
       where: { id: withImage.versionId },
       select: { stemHtml: true, versionHash: true },
     });
-    expect(v.stemHtml).toContain(`<img src="/media/media/dd/${sha}.webp" alt="চিত্র"`);
+    expect(v.stemHtml).toContain(`<img src="/media/dd/${sha}.webp" alt="চিত্র"`);
     const missing = await createQuestion(prisma, admin, {
       content: mcq({ stem: `x ![চিত্র](asset:${uuidv7()})` }),
     });
