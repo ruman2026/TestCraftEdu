@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  renderImportRecord,
   validateImportDocument,
   type ImportDocumentResult,
   type ImportMessage,
@@ -191,11 +192,10 @@ async function validateWithAssets(
   staged: readonly StagedAsset[] = [],
 ) {
   const assets = await buildAssetIndex(prisma, JSON.stringify(doc), staged);
-  const result = validateImportDocument(doc, {
-    resolveAsset: assets.resolve,
-    rewriteText: assets.rewriteText,
-  });
-  return { assets, result };
+  const options = { resolveAsset: assets.resolve, rewriteText: assets.rewriteText };
+  // Without HTML: the whole file is held for the length of the run (PRD N.8).
+  const result = validateImportDocument(doc, { ...options, discardHtml: true });
+  return { assets, result, options };
 }
 
 async function countRows(db: Tx, batchId: string): Promise<BatchCountsWithMessages> {
@@ -458,7 +458,7 @@ export async function runCommit(
         text: 'an uploaded image is gone; upload the package again',
       },
     ]);
-  const { assets, result } = await validateWithAssets(prisma, doc);
+  const { assets, result, options } = await validateWithAssets(prisma, doc);
   const stimuli = new Map(result.stimuli.map((s) => [s.stimulusKey, s]));
   const refs = new RefCache(prisma);
   const state = newPlanState();
@@ -477,13 +477,15 @@ export async function runCommit(
       continue;
     }
     const decision = { decision: row.decision as Decision | null, reason: row.decisionReason };
+    // Rendered here, one record at a time; dropped with this iteration.
+    const full: typeof rv = { ...rv, prepared: renderImportRecord(rv, options) };
     try {
       await prisma.$transaction(async (tx) => {
         if (rv.importKey)
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'import-key:' + rv.importKey}))`;
         const plan = await planRecord(
           { db: tx, user, mode: batch.mode, refs, state },
-          rv,
+          full,
           decision,
         );
         const base = { messages: asJson(plan.messages), committedAt: new Date() };
@@ -503,7 +505,7 @@ export async function runCommit(
           });
           return;
         }
-        const r = await executeRecord(tx, { user, batchId, assets, stimuli }, rv, plan);
+        const r = await executeRecord(tx, { user, batchId, assets, stimuli }, full, plan);
         await tx.importRow.update({
           where: { id: row.id },
           data: {
@@ -556,8 +558,53 @@ export async function runCommit(
   const ok = total - (counts.byAction.ERROR ?? 0) - counts.heldUndecided;
   const status =
     counts.errors === 0 && counts.heldUndecided === 0 ? 'COMMITTED' : ok > 0 ? 'PARTIAL' : 'FAILED';
-  await keepOnlyFailedRows(prisma, batchId, doc, result);
+  await keepOnlyFailedRows(prisma, batchId, doc);
   await finish(status);
+}
+
+/**
+ * Ends a batch whose job keeps killing the worker (the worker's reconcile calls this). It never parses
+ * or renders the records, which may be what ran out of memory. In a commit, rows not yet saved become
+ * errors, so the report and the failed-rows file list exactly what is missing.
+ */
+export async function abandonBatch(prisma: PrismaClient, batchId: string): Promise<void> {
+  const batch = await prisma.importBatch.findUniqueOrThrow({
+    where: { id: batchId },
+    select: { status: true, counts: true },
+  });
+  if (batch.status !== 'VALIDATING' && batch.status !== 'COMMITTING') return;
+  const message: ImportMessage = {
+    level: 'ERROR',
+    code: 'COMMIT_FAILED',
+    field: '',
+    text: 'the server could not process this file; split it into smaller files',
+  };
+  const kept = (batch.counts as unknown as BatchCountsWithMessages).fileMessages ?? [];
+  if (batch.status === 'VALIDATING') {
+    const counts: BatchCountsWithMessages = { ...emptyCounts(), fileMessages: [message] };
+    await prisma.importBatch.update({
+      where: { id: batchId },
+      data: { status: 'FAILED', counts: asJson(counts) },
+    });
+    return;
+  }
+  await prisma.importRow.updateMany({
+    where: { batchId, committedAt: null },
+    data: { action: 'ERROR', messages: asJson([message]), committedAt: new Date() },
+  });
+  const doc = await loadDocument(prisma, batchId);
+  if (doc !== null) await keepOnlyFailedRows(prisma, batchId, doc);
+  const counts = await countRows(prisma, batchId);
+  counts.fileMessages = [...kept, message];
+  const saved = counts.total - counts.errors - counts.heldUndecided;
+  await prisma.importBatch.update({
+    where: { id: batchId },
+    data: {
+      status: saved > 0 ? 'PARTIAL' : 'FAILED',
+      counts: asJson(counts),
+      committedAt: new Date(),
+    },
+  });
 }
 
 /**
@@ -569,7 +616,6 @@ async function keepOnlyFailedRows(
   prisma: PrismaClient,
   batchId: string,
   doc: unknown,
-  result: ImportDocumentResult,
 ): Promise<void> {
   const bad = await prisma.importRow.findMany({
     where: { batchId, OR: [{ action: 'ERROR' }, { action: 'HELD_DUPLICATE', decision: null }] },
@@ -585,15 +631,10 @@ async function keepOnlyFailedRows(
     mode: string;
     batchLabel?: string;
     stimuli?: Array<{ stimulusKey: string }>;
-    records: unknown[];
+    records: Array<{ stimulus?: { stimulusKey?: string } } | null>;
   };
   const records = bad.map((b) => d.records[b.rowIndex]);
-  const keys = new Set(
-    bad.flatMap((b) => {
-      const k = result.records[b.rowIndex]?.stimulusKey;
-      return k ? [k] : [];
-    }),
-  );
+  const keys = new Set(records.map((r) => r?.stimulus?.stimulusKey));
   const failed = {
     schemaVersion: d.schemaVersion,
     mode: d.mode,

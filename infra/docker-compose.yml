@@ -1,5 +1,6 @@
 # Production Compose (PRD M.2, M.4; docs/DEPLOYMENT.md §2). Images are built in CI and pulled here.
-# Variables: GHCR_OWNER (GitHub user or org, lowercase; default ruman2026), IMAGE_TAG. Env files live under /srv/hsc/env.
+# Variables: GHCR_OWNER (GitHub user or org, lowercase; default ruman2026), IMAGE_TAG, DB_TAG, BACKUP_TAG (git SHAs,
+# kept in /opt/hsc/.env). Env files live under /srv/hsc/env.
 name: hsc
 
 x-defaults: &defaults
@@ -14,8 +15,9 @@ x-defaults: &defaults
 services:
   db:
     <<: *defaults
-    # P1-S9 replaces this with the hsc-db image that adds the wal-g binary (DEPLOYMENT §2.1).
-    image: postgres:17
+    # postgres:17 plus wal-g (infra/postgres/Dockerfile). DB_TAG is separate from IMAGE_TAG on purpose:
+    # a new tag restarts the database, so it changes only when the image needs to.
+    image: ghcr.io/${GHCR_OWNER:-ruman2026}/hsc-db:${DB_TAG:?set DB_TAG}
     command: ['postgres', '-c', 'config_file=/etc/postgresql/postgresql.conf']
     environment:
       POSTGRES_DB: hsc
@@ -24,6 +26,7 @@ services:
     volumes:
       - /srv/hsc/pgdata:/var/lib/postgresql/data
       - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    env_file: /srv/hsc/env/walg.env # WAL-G settings so archive_command can push (PRD M.9)
     secrets: [pg_owner_password]
     shm_size: 256m
     mem_limit: 1280m
@@ -123,6 +126,26 @@ services:
     depends_on: { db: { condition: service_healthy } }
     networks: [internal]
 
+  # One-off: nightly encrypted dump (infra/host/backup-dump.sh). Base backups run inside `db`.
+  backup:
+    <<: *defaults
+    profiles: ['ops']
+    restart: 'no'
+    image: ghcr.io/${GHCR_OWNER:-ruman2026}/hsc-backup:${BACKUP_TAG:?set BACKUP_TAG}
+    command: ['/scripts/dump.sh']
+    user: postgres
+    env_file:
+      - /srv/hsc/env/walg.env # bucket and credentials, not written twice
+      - /srv/hsc/env/backup.env # AGE_PUBLIC_KEY and PGPASSWORD of the backup role
+    volumes:
+      - /srv/hsc/staging/backup:/staging
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    depends_on: { db: { condition: service_healthy } }
+    networks: [internal]
+
   nginx:
     <<: *defaults
     profiles: ['ownproxy'] # Option B only
@@ -136,7 +159,7 @@ services:
     cpus: 0.25
     networks: [internal]
 
-# `backup` (P1-S9) and `pdf-worker` (Phase 3, profile `pdf`) are added by their slices.
+# `pdf-worker` (Phase 3, profile `pdf`) is added by its slice.
 
 networks:
   internal: {}

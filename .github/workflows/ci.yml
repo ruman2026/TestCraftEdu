@@ -166,6 +166,7 @@ jobs:
             -e R2_MEDIA_BUCKET=x -e R2_PRIVATE_BUCKET=x \
             -e WORKER_HEARTBEAT_SECONDS=5 \
             -e EMAIL_PROVIDER=resend -e EMAIL_API_KEY=smoke-test-never-used \
+            -e TELEGRAM_API_BASE=http://127.0.0.1:9 -e TELEGRAM_BOT_TOKEN=x -e TELEGRAM_CHAT_ID=x \
             hsc-app:ci node apps/worker/dist/worker.js
           sleep 10
           # Production refuses the dev email adapter, so the smoke test names resend (no job is sent).
@@ -177,3 +178,31 @@ jobs:
           OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           docker tag hsc-app:ci ghcr.io/$OWNER/hsc-app:${{ github.sha }}
           docker push ghcr.io/$OWNER/hsc-app:${{ github.sha }}
+
+  backups:
+    name: Backup, restore, PITR and WAL alert (MinIO)
+    needs: [checks]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hsc/db generate
+      - run: pnpm --filter @hsc/worker build
+      - name: Build the database and backup images
+        run: |
+          docker build -t hsc-db:ci infra/postgres
+          docker build -t hsc-backup:ci -f infra/backup/Dockerfile .
+      - run: bash scripts/backup-smoke.sh hsc-db:ci hsc-backup:ci
+      - name: Push images (main only)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          for name in hsc-db hsc-backup; do
+            docker tag $name:ci ghcr.io/$OWNER/$name:${{ github.sha }}
+            docker push ghcr.io/$OWNER/$name:${{ github.sha }}
+          done

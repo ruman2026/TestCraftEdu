@@ -1,0 +1,10 @@
+[Unit]
+Description=HSC weekly base backup (timer)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00 Asia/Dhaka
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

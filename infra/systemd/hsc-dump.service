@@ -1,0 +1,10 @@
+[Unit]
+Description=HSC nightly encrypted dump
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Slice=hsc.slice
+ExecStart=/opt/hsc/host/backup-dump.sh
+TimeoutStartSec=2h

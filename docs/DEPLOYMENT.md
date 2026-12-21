@@ -74,7 +74,7 @@ x-defaults: &defaults
 services:
   db:
     <<: *defaults
-    image: postgres:17
+    image: ghcr.io/OWNER/hsc-db:${DB_TAG}   # postgres:17 + wal-g (infra/postgres/Dockerfile)
     command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
     environment:
       POSTGRES_DB: hsc
@@ -187,11 +187,12 @@ services:
     profiles: ["ops"]
     restart: "no"
     image: ghcr.io/OWNER/hsc-backup:${BACKUP_TAG}
+    user: postgres
     env_file:
       - /srv/hsc/env/walg.env         # same WAL-G settings as db; not duplicated
-      - /srv/hsc/env/backup.env       # age public key, rclone R2 settings, backup role password
+      - /srv/hsc/env/backup.env       # AGE_PUBLIC_KEY and PGPASSWORD of the backup role
     volumes:
-      - /srv/hsc/staging:/staging
+      - /srv/hsc/staging/backup:/staging
     mem_limit: 256m
     memswap_limit: 256m
     cpus: 0.5
@@ -222,11 +223,12 @@ secrets:
 ### 2.1 Compose notes
 - **Verified in P1-S1 (PRD R.4):** with `read_only: true`, ISR regeneration needs two writable paths in the standalone image: `/app/apps/web/.next/cache` and `/app/apps/web/.next/server/route-cache`. The Dockerfile creates both as uid 1001 mount points. With only the first mounted, regeneration logs `ENOENT … route-cache` and never persists.
 - The `migrate` service runs the pinned Prisma CLI shipped in the app image: `node packages/db/node_modules/prisma/build/index.js migrate deploy --config packages/db/prisma.config.ts`.
-- `db` runs `archive_mode = off` until P1-S9 adds the `wal-g` image; `backup` and `pdf-worker` services are added by P1-S9 and Phase 3.
+- `db` archives WAL (`archive_mode = on`), so it needs `walg.env` from its first start; without a reachable bucket WAL piles up locally and the worker alerts. `pdf-worker` is added by Phase 3.
+- **Tags.** `/opt/hsc/.env` holds `IMAGE_TAG`, `DB_TAG` and `BACKUP_TAG` (git SHAs): Compose reads it, so timers work without exported variables. `DB_TAG` changes only when the database image must change, because a new tag restarts PostgreSQL.
 - The PostgreSQL port is not published to the host. Admin access goes through `docker compose exec db psql` or an SSH tunnel.
 - `web` and `worker` share one image (different entrypoints) to save disk.
 - WAL archiving runs inside the `db` container (`archive_command` calls `wal-g wal-push`); the `db` image is `postgres:17` extended with the `wal-g` binary (`infra/postgres/Dockerfile`), built in CI. In the final file the `db` service's `image:` points at that built image (e.g. `ghcr.io/OWNER/hsc-db:${DB_TAG}`) instead of plain `postgres:17`.
-- `walg.env` holds only WAL-G settings: `WALG_S3_PREFIX=s3://hsc-backups/wal`, `AWS_ENDPOINT=https://<account>.r2.cloudflarestorage.com`, `AWS_REGION=auto`, `AWS_S3_FORCE_PATH_STYLE=true`, `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` (backup-bucket-only R2 token), `WALG_LIBSODIUM_KEY`, `WALG_COMPRESSION_METHOD=brotli`. Owner root, `chmod 600`. Values are checked with `wal-g st ls` during the P1-S9 deploy check.
+- `walg.env` holds only WAL-G settings: `WALG_S3_PREFIX=s3://hsc-backups/wal`, `AWS_ENDPOINT=https://<account>.r2.cloudflarestorage.com`, `AWS_REGION=auto`, `AWS_S3_FORCE_PATH_STYLE=true`, `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` (backup-bucket-only R2 token), `WALG_LIBSODIUM_KEY`, `WALG_COMPRESSION_METHOD=brotli`, `WALG_UPLOAD_CONCURRENCY=2`, `WALG_UPLOAD_DISK_CONCURRENCY=1` (the base backup runs inside `db`'s memory limit; not yet measured with a large database). Owner root, `chmod 600`. Values are checked with `wal-g st ls` during the P1-S9 deploy check.
 - The `web` root filesystem is read-only; the Next.js cache is the only writable app path (a 128 MB tmpfs counted inside the 768 MB limit). It empties on restart, which is acceptable: ISR pages regenerate on first request and Cloudflare keeps serving cached copies meanwhile.
 
 ### 2.2 Reverse proxy headers and Better Auth (PRD L.5)
@@ -294,6 +296,8 @@ DNS checklist (Cloudflare DNS), done before the first real email:
 - **One set of buckets per environment.** Staging runs locally with Docker Compose (PRD M.14), not on the VPS, and uses its own two buckets and token. Never point it at the production buckets.
 - **Queues** (created by the worker, §2.4): `import-validate` (standard; retry 1, expire 30 min, retention 1 h, delete after 24 h, warning at 10) and `import-write` (`singleton` policy; expire 1 h, retention 1 h, delete after 24 h, warning at 5). In pg-boss 12, `singleton` means one active job with any number queued: it never rejects. The limits PRD E.8 states (at most 3 waiting validations, one commit at a time) are therefore enforced in the database: the admission count in `createBatch` and the partial unique index `import_batch_one_committing`.
 - **Worker bundle.** The worker imports the web import code through `tsconfig` paths (`@/*` → `../web/src/*`) and esbuild aliases, so it carries `@hsc/content-format`, `ajv`, `katex`, `markdown-it` and `sanitize-html`. One record is processed at a time and the payload is read once per job (≤ 20 MB), inside the worker's 384 MB budget.
+- **Memory (found by the P1-S9 memory test).** Validation keeps no rendered HTML; commit renders one record at a time. Before this, a 5,000-record file ran the 384 MB worker out of memory, and the re-queue at start restarted it for ever. A batch that is re-queued three times without saving another row is now ended (`FAILED`, or `PARTIAL` if rows were saved) with `COMMIT_FAILED`.
+- **Memory test:** `scripts/memory-test.sh <app> <db> <backup> [records]` runs the production Compose file and fails above 4 GB in total, above 90% in any container, or on any OOM kill or restart. It is run by hand before a release that touches import; it is not part of CI.
 - **Retention.** `ImportPayload` (the uploaded file) is deleted when a batch is discarded, rolled back, or committed with no failed rows. When rows failed, it is replaced by the small "failed rows" file behind the download button and stays until the batch is rolled back.
 
 ### 2.6 Database role passwords (P1-S9)
@@ -358,11 +362,26 @@ Schedule (host systemd timers or cron; times Asia/Dhaka):
 | Job | When | Command |
 | --- | --- | --- |
 | WAL push | continuous | `archive_command` in PostgreSQL |
-| Base backup | Sun 03:30 | `docker compose exec -T db wal-g backup-push /var/lib/postgresql/data` (see departure 2) |
-| Logical dump | daily 03:45 | `docker compose --profile ops run --rm backup /scripts/dump.sh` |
+| Base backup | Sun 03:30 | `infra/host/backup-base.sh` (`hsc-base-backup.timer`): `wal-g backup-push` inside `db` (departure 2) |
+| Logical dump | daily 03:45 | `infra/host/backup-dump.sh` (`hsc-dump.timer`): the one-off `backup` service |
+| Resource sample | every minute | `infra/host/sample.sh` (`hsc-sample.timer`), §7 |
 | Retention | by R2 | lifecycle rules only (departure 1) |
-| Health record | after each job | script writes `SystemHealth` row via the app's internal endpoint |
-| WAL archiver check | every minute | worker job reads `pg_stat_archiver`; any increase in `failed_count` alerts immediately; `pg_wal` > 1.5 GB alerts (see §7) |
+| Health record | after each job | the script pipes `BACKUP <kind> ok` into the worker, which stores it in `SystemHealth` (departure 3) |
+| Alert checks | every minute | the worker (§7) |
+| Restore test | monthly | GitHub Actions `restore-test.yml`, off the VPS |
+
+**Install** (once, as root): copy `infra/` to `/opt/hsc` so the scripts are in `/opt/hsc/host/`, then
+
+```bash
+mkdir -p /srv/hsc/staging/backup && chown 999:999 /srv/hsc/staging/backup   # the postgres user in the backup image
+cp /opt/hsc/systemd/hsc-*.{service,timer} /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now hsc-sample.timer hsc-base-backup.timer hsc-dump.timer
+/opt/hsc/host/backup-base.sh && /opt/hsc/host/backup-dump.sh   # first backups, so there is something to restore
+```
+
+**Bucket and keys** (founder). One private bucket (`hsc-backups`) with a token scoped to it: object read and write, no delete. Lifecycle rules: `wal/` ≥ 21 days, `dumps/daily/` 7 days, `dumps/weekly/` 28 days, `dumps/monthly/` 180 days. Generate the `age` key pair with `age-keygen` 1.3 or newer (`-pq=false` gives the short classic key, easier to print); the public key goes to `backup.env`, the private key never to the VPS. `WALG_LIBSODIUM_KEY` is `openssl rand -base64 32` with `WALG_LIBSODIUM_KEY_TRANSFORM=base64`; **losing it makes every WAL segment and base backup unreadable.**
+
+**GitHub secrets for the restore test:** `BACKUP_BUCKET`, `BACKUP_R2_ENDPOINT`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` (preferably a second, read-only token), `BACKUP_AGE_IDENTITY` (the whole key file), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. The logical-dump test does not need the WAL-G key.
 
 **Approved departures (P1-S9; scripts arrive in PR B):**
 
@@ -370,22 +389,9 @@ Schedule (host systemd timers or cron; times Asia/Dhaka):
 2. **Base backup runs inside `db`** (`docker compose exec -T db wal-g backup-push …`), which already has `wal-g`, `walg.env` and `PGDATA`. `pgdata` is not mounted into `backup`, and the `backup` role needs no replication.
 3. **Resource samples are piped into the worker container** by the host cron, instead of the internal web endpoint of §7, so nothing new is exposed.
 
-`dump.sh` (outline):
+**What `dump.sh` uploads** (`infra/backup/scripts/`): `dumps/daily/hsc-<UTC time>.dump.age`, a `.manifest.age` (row count and content checksum of every `public` table, read in the same snapshot as the dump) and a `.sha256` of both, verified after upload. On Sundays (Asia/Dhaka) a copy goes to `dumps/weekly/`, on the 1st to `dumps/monthly/`.
 
-```bash
-set -euo pipefail
-TS=$(date -u +%Y%m%dT%H%M%SZ)
-F=/staging/hsc-$TS.dump.age
-pg_dump -Fc -h db -U backup hsc | age -r "$AGE_PUBLIC_KEY" > "$F"
-sha256sum "$F" | awk '{print $1}' > "$F.sha256"
-rclone copyto "$F" "r2:hsc-backups/dumps/daily/$(basename "$F")"
-rclone copyto "$F.sha256" "r2:hsc-backups/dumps/daily/$(basename "$F").sha256"
-REMOTE=$(rclone cat "r2:hsc-backups/dumps/daily/$(basename "$F").sha256")
-[ "$REMOTE" = "$(cat "$F.sha256")" ] && rclone size --json "r2:hsc-backups/dumps/daily/$(basename "$F")" >/dev/null
-rm -f "$F" "$F.sha256"
-```
-
-Weekly and monthly copies: on Sundays copy to `dumps/weekly/`, on the 1st to `dumps/monthly/`; R2 lifecycle deletes `daily/` after 7 days, `weekly/` after 28 days, `monthly/` after 180 days.
+**What a restore test proves** (`scripts/restore-test.sh`): checksums of the downloaded files, a restore into an empty database, every table equal to the manifest, `scripts/verify-restore.sql`, and `versionHash` recomputed from the restored rows for 100 random versions. CI runs the same script against MinIO on every pull request (`scripts/backup-smoke.sh`), together with a point-in-time restore and a forced archive failure. **None of this proves anything about R2**: B.1 criterion 10 and fix #17 stay open until they pass against the real bucket.
 
 **Keys:** the `age` private key and WAL-G encryption key are held offline by the founder (password manager + printed copy) and as GitHub Actions secrets for the restore test. They are never on the VPS except the public `age` key and the WAL-G key needed to push (WAL-G libsodium uses one key for both; store it in `walg.env` with `chmod 600`, which both `db` and `backup` read).
 
@@ -397,8 +403,11 @@ Weekly and monthly copies: on Sundays copy to `dumps/weekly/`, on the 1st to `du
 
 ## 7. Monitoring
 
-- **Resource sampler:** host cron every minute: `docker stats --no-stream --format '{{json .}}' $(docker ps -q --filter label=org.hsc.project=true)` | `docker compose exec -T worker node <sample script>`, which stores `ResourceSample` rows and raises alerts (departure 3, §5). Charts on Admin → System are Phase 2 (P2-S9).
-- **OOM and restarts:** `docker events --filter event=oom --filter event=die` watched by a small systemd service that posts alerts.
+- **Host sampler** (`infra/host/sample.sh`, every minute): `docker stats` of this Compose project only, `df` of `/srv/hsc`, and OOM events since the last run (`docker events`; no long-running watcher). The lines are piped into `node apps/worker/dist/scripts/ingest.js` inside the worker container (departure 3, §5), a small process capped at a 32 MB heap. Restarts are not alerted by themselves. Charts on Admin → System are Phase 2 (P2-S9).
+- **Retention:** 1-minute `resource_sample` rows for 7 days, 15-minute rollups (peak memory, average CPU) up to 30 days.
+- **Alerts** (worker, every minute, Telegram): WAL archiving failing, `pg_wal` > 1.5 GB, no WAL archived for 30 minutes, no dump for 26 hours, no base backup for 8 days, no host sample for 5 minutes, a container over 90% of its limit for 5 minutes, an OOM kill, disk 70% and 85%. A condition is sent when it starts, again hourly while it lasts, and once when it clears; a failed send is retried the next minute. A new installation gets 26 hours and 8 days before "never backed up" counts.
+- **Not yet alerted:** transactional email failures, search reconciliation, 5xx rate, failed staff logins (they arrive with the features).
+- **The worker sends the alerts, so it cannot report its own death.** When a host script cannot reach it, the script sends one message an hour itself if `/srv/hsc/env/alert.env` (`TELEGRAM_BOT_TOKEN=…`, `TELEGRAM_CHAT_ID=…`, `chmod 600`) exists. If the whole VPS is down, only the external check below notices.
 - **External uptime check** on `https://<domain>/api/health` every minute.
 - **WAL archiving:** the worker runs every minute
 
@@ -408,14 +417,13 @@ Weekly and monthly copies: on Sundays copy to `dumps/weekly/`, on the 1st to `du
   ```
 
   and stores the previous `failed_count`. Any increase raises an **immediate** alert (archiving failures make PostgreSQL keep WAL locally and can fill the 60 GB volume); a second alert fires when `pg_wal` exceeds 1.5 GB. Deploy check (P1-S9): point `walg.env` at a wrong bucket on staging, force `SELECT pg_switch_wal();`, and confirm the alert within 2 minutes.
-- **Search reconciliation:** alert when the nightly `reconcile-question-search` job corrects rows two nights in a row.
-- **Email:** alert when transactional email failures exceed 5% in an hour.
-- **Alert channel:** a Telegram bot (founder decision, P1-S9); token and chat id from env.
+- **Alert channel:** a Telegram bot (founder decision, P1-S9): `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `worker.env`, required in production.
 
 ## 8. Deploy and rollback
 
 ```bash
-# on the VPS, in /opt/hsc
+# on the VPS, in /opt/hsc. First time: .env needs all three tags, and `db` is pulled and started too.
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<git-sha>/' .env
 export IMAGE_TAG=<git-sha>
 docker compose pull web worker
 docker compose --profile deploy run --rm migrate
@@ -437,8 +445,31 @@ Migrations are expand/contract only, so rollback never needs a down-migration.
 
 1. Provision Docker on the target host; create the slice and `/srv/hsc` volume (sections 1.1–1.2).
 2. Copy `infra/` and the env files from the founder's secure storage.
-3. Start `db` with an empty data directory and `restore_command = 'wal-g wal-fetch %f %p'`; run `wal-g backup-fetch /var/lib/postgresql/data LATEST`; create `recovery.signal`; set `recovery_target_time` if a point in time is needed; start PostgreSQL and wait for recovery to finish.
-4. If WAL-G restore fails: create an empty database and `pg_restore` the latest decrypted dump.
+3. **Point in time (preferred).** With `db` stopped and `/srv/hsc/pgdata` empty:
+
+   ```bash
+   docker compose run --rm --no-deps --entrypoint bash db -c '
+     chown postgres:postgres /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data
+     gosu postgres wal-g backup-fetch /var/lib/postgresql/data LATEST
+     echo "restore_command = '\''wal-g wal-fetch %f %p'\''" >> /var/lib/postgresql/data/postgresql.auto.conf
+     # for a point in time: echo "recovery_target_time = '\''2026-01-31 10:00:00+06'\''" >> same file
+     gosu postgres touch /var/lib/postgresql/data/recovery.signal'
+   docker compose up -d db      # wait until: SELECT pg_is_in_recovery() returns f
+   ```
+
+   With a target time, set `recovery_target_action = 'promote'` too, and take a new base backup once the result is checked.
+4. **If WAL-G restore fails: the latest dump.** Start `db` on an empty directory, create the roles **before** restoring (a dump holds grants and ownership but not roles), then restore, set the passwords (§2.6):
+
+   ```bash
+   docker compose --profile ops run --rm -v /root/age-identity:/identity:ro backup bash -c '
+     cd /scripts && . ./common.sh
+     name=$(rclone lsf r2:$BUCKET/dumps/daily --include "hsc-*.dump.age" | sort | tail -n 1)
+     export PGHOST=db PGUSER=hsc_owner PGDATABASE=hsc PGPASSWORD=<owner password>
+     psql -v ON_ERROR_STOP=1 -f restore-roles.sql
+     rclone cat r2:$BUCKET/dumps/daily/$name | age -d -i /identity | pg_restore -d hsc --exit-on-error'
+   ```
+
+   `/root/age-identity` is the private key brought from the founder's storage for this recovery: readable by uid 999, deleted afterwards.
 5. Run integrity queries (`scripts/verify-restore.sql`).
 6. Start `web` and `worker`; switch Cloudflare DNS if the host changed.
 7. Record the incident and timings.

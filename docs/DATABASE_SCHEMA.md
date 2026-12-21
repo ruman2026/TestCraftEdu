@@ -87,6 +87,10 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 | `duplicateHash` (PRD E.7) | stem + sorted options / CQ prompts | a passage MCQ also hashes its stimulus `contentHash` under a `stimulus` key, added only when present, so non-passage hashes and the golden values are unchanged. Reason: generic stems under different passages are not the same question. Founder-approved deviation |
 | Payload lifecycle | cleared after commit/discard | `ImportPayload` is deleted on discard, on rollback, and on a commit with no failed rows. After a commit that left error or undecided rows it is **replaced by a small failed-rows file** (only those rows) for the report's download; it is read only by the row drawer, that download, and the jobs (guarded by `payload-guard.test.ts`). `ImportPayload.assets` lists the files of a ZIP upload (sha256, path, size, AssetStore key); the commit job creates one `MediaAsset` per file (`r2Key = import/<sha256>.<ext>`, `createMany ... skipDuplicates` on the unique sha256). No schema change in the wiring step. **P1-S9 key layout:** staging `imports/<batchId>/<sha>.<ext>`; `r2Key = media/<2 hex>/<sha>.<ext>`, or `originals/<2 hex>/<sha>.<ext>` for an `assets/original/` file that nothing in the package shows (never served, never resolvable from content). `ImportPayload.assets[].key` is the staging key | |
 
+### 0.4 As built (P1-S9): operations
+
+`0008_monitoring` adds `resource_sample` (`sampledAt`, Compose `service`, `intervalSeconds` 60 or 900, `cpuPercent`, `memBytes`, `memLimitBytes`); ids come from application code. `system_health` also holds the operational keys `host.sample`, `host.disk`, `host.oom`, `backup.dump`, `backup.base` and `monitor.state` (alert state and the last `pg_stat_archiver.failed_count`).
+
 ## 1. Prisma schema (draft)
 
 ```prisma

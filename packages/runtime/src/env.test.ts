@@ -88,3 +88,19 @@ describe('image storage env', () => {
     expect(parseAssetStoreEnv({ NODE_ENV: 'production', ...r2 }).r2?.mediaBucket).toBe('media');
   });
 });
+
+describe('alert env', () => {
+  const base = { DATABASE_URL: 'postgresql://u:p@h:5432/d' };
+  const bot = { TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '1' };
+
+  it('takes both Telegram settings or neither, and production needs both', () => {
+    expect(parseEnv(workerEnvSchema, base).TELEGRAM_API_BASE).toBe('https://api.telegram.org');
+    expect(parseEnv(workerEnvSchema, { ...base, ...bot }).TELEGRAM_CHAT_ID).toBe('1');
+    expect(() => parseEnv(workerEnvSchema, { ...base, TELEGRAM_BOT_TOKEN: 't' })).toThrow(
+      /TELEGRAM_CHAT_ID/,
+    );
+    expect(() => parseEnv(workerEnvSchema, { ...base, NODE_ENV: 'production' })).toThrow(
+      /TELEGRAM_BOT_TOKEN/,
+    );
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateImportDocument, type ImportMessage } from './import-file';
+import { renderImportRecord, validateImportDocument, type ImportMessage } from './import-file';
 
 // Import file validation: PRD E.8 step 2, E.11, B.1 criterion 6, N.4.1 fixes #4, #5, #8.
 const mcq = (over: Record<string, unknown> = {}) => ({
@@ -327,5 +327,33 @@ describe('passage (stimulus) blocks (fix #4, PRD D.3.8)', () => {
     );
     expect(codes(r.records[0]!.messages)).toContain('ERROR:STIMULUS_INVALID');
     expect(r.records[0]?.prepared).toBeNull();
+  });
+});
+
+describe('discardHtml', () => {
+  const doc = {
+    schemaVersion: '1.0',
+    mode: 'CREATE_ONLY',
+    records: [
+      {
+        importKey: 'discard-html-mcq-01',
+        type: 'MCQ',
+        language: 'BN',
+        stem: 'গতিশক্তি $E = \\frac{1}{2}mv^2$ কত?',
+        options: [{ text: '$1\\,\\text{J}$' }, { text: '$2\\,\\text{J}$' }],
+        answer: { correctOption: 2, keySource: 'BOOK_KEY' },
+        explanation: { tier: 1, concept: '$\\ce{H2O}$', origin: 'HUMAN' },
+      },
+    ],
+  };
+
+  it('keeps sources and hashes but no HTML, and renders back to the identical version', () => {
+    const full = validateImportDocument(doc).records[0]!;
+    const lean = validateImportDocument(doc, { discardHtml: true }).records[0]!;
+    expect(lean.prepared?.stem.html).toBe('');
+    expect(lean.prepared?.options.map((o) => o.html)).toEqual(['', '']);
+    expect(lean.prepared?.versionHash).toBe(full.prepared?.versionHash);
+    expect(JSON.stringify(lean.prepared)).not.toContain('katex');
+    expect(renderImportRecord(lean)).toEqual(full.prepared);
   });
 });

@@ -17,6 +17,8 @@ export function getBoss(): Promise<PgBoss> {
       supervise: false,
       schedule: false,
       migrate: false,
+      // pg-boss's instance registry upserts its own row; app_web holds no UPDATE on pgboss (0007_roles).
+      registerInstance: false,
     });
     b.on('error', (err) => getLogger().error('pg-boss (web) error', errorFields(err)));
     await b.start();
