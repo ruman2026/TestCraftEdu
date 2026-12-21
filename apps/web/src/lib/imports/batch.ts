@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  renderImportRecord,
   validateImportDocument,
   type ImportDocumentResult,
   type ImportMessage,
@@ -191,11 +192,10 @@ async function validateWithAssets(
   staged: readonly StagedAsset[] = [],
 ) {
   const assets = await buildAssetIndex(prisma, JSON.stringify(doc), staged);
-  const result = validateImportDocument(doc, {
-    resolveAsset: assets.resolve,
-    rewriteText: assets.rewriteText,
-  });
-  return { assets, result };
+  const options = { resolveAsset: assets.resolve, rewriteText: assets.rewriteText };
+  // Without HTML: the whole file is held for the length of the run (PRD N.8).
+  const result = validateImportDocument(doc, { ...options, discardHtml: true });
+  return { assets, result, options };
 }
 
 async function countRows(db: Tx, batchId: string): Promise<BatchCountsWithMessages> {
@@ -458,7 +458,7 @@ export async function runCommit(
         text: 'an uploaded image is gone; upload the package again',
       },
     ]);
-  const { assets, result } = await validateWithAssets(prisma, doc);
+  const { assets, result, options } = await validateWithAssets(prisma, doc);
   const stimuli = new Map(result.stimuli.map((s) => [s.stimulusKey, s]));
   const refs = new RefCache(prisma);
   const state = newPlanState();
@@ -477,13 +477,15 @@ export async function runCommit(
       continue;
     }
     const decision = { decision: row.decision as Decision | null, reason: row.decisionReason };
+    // Rendered here, one record at a time; dropped with this iteration.
+    const full: typeof rv = { ...rv, prepared: renderImportRecord(rv, options) };
     try {
       await prisma.$transaction(async (tx) => {
         if (rv.importKey)
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'import-key:' + rv.importKey}))`;
         const plan = await planRecord(
           { db: tx, user, mode: batch.mode, refs, state },
-          rv,
+          full,
           decision,
         );
         const base = { messages: asJson(plan.messages), committedAt: new Date() };
@@ -503,7 +505,7 @@ export async function runCommit(
           });
           return;
         }
-        const r = await executeRecord(tx, { user, batchId, assets, stimuli }, rv, plan);
+        const r = await executeRecord(tx, { user, batchId, assets, stimuli }, full, plan);
         await tx.importRow.update({
           where: { id: row.id },
           data: {

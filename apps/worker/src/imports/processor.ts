@@ -64,6 +64,58 @@ export function createImportWriteProcessor(cfg: { prisma: PrismaClient; log: Log
 export const STALE_MINUTES_AT_START = 2;
 export const STALE_MINUTES_PERIODIC = 10;
 
+/** Re-queues without progress before a batch is abandoned. */
+export const MAX_REQUEUES = 3;
+
+/**
+ * A job that kills the worker (out of memory) is re-queued at every restart, which would restart the
+ * worker for ever and stop email and alerts with it. Counts re-queues that made no progress (in
+ * SystemHealth, which survives the crash) and ends the batch once there are too many.
+ */
+async function giveUp(
+  prisma: PrismaClient,
+  batchId: string,
+  committing: boolean,
+): Promise<boolean> {
+  const key = `import.requeue.${batchId}`;
+  const done = await prisma.importRow.count({ where: { batchId, committedAt: { not: null } } });
+  const row = await prisma.systemHealth.findUnique({ where: { key }, select: { detail: true } });
+  const last = row?.detail as { requeues: number; done: number } | null | undefined;
+  const requeues = last && last.done === done ? last.requeues + 1 : 1;
+  const detail = { requeues, done };
+  await prisma.systemHealth.upsert({
+    where: { key },
+    create: { key, lastSeenAt: new Date(), detail },
+    update: { lastSeenAt: new Date(), detail },
+  });
+  if (requeues <= MAX_REQUEUES) return false;
+
+  const batch = await prisma.importBatch.findUniqueOrThrow({
+    where: { id: batchId },
+    select: { counts: true },
+  });
+  await prisma.importBatch.update({
+    where: { id: batchId },
+    data: {
+      // Rows already saved stay saved; PARTIAL keeps them visible and open to rollback.
+      status: committing && done > 0 ? 'PARTIAL' : 'FAILED',
+      ...(committing && done > 0 ? { committedAt: new Date() } : {}),
+      counts: {
+        ...(batch.counts as Record<string, number>),
+        fileMessages: [
+          {
+            level: 'ERROR',
+            code: 'COMMIT_FAILED',
+            field: '',
+            text: 'the server could not process this file; split it into smaller files',
+          },
+        ],
+      },
+    },
+  });
+  return true;
+}
+
 /**
  * Crash recovery: a worker that died mid-job leaves a batch in VALIDATING or COMMITTING with no live job.
  * Re-queueing is safe: validation is re-runnable and a commit skips rows that already have `committedAt`.
@@ -83,6 +135,10 @@ export async function reconcileImports(cfg: {
     take: 10,
   });
   for (const b of stale) {
+    if (await giveUp(cfg.prisma, b.id, b.status === 'COMMITTING')) {
+      cfg.log.error('import abandoned after repeated crashes', { batchId: b.id, status: b.status });
+      continue;
+    }
     cfg.log.warn('re-queueing stale import', { batchId: b.id, status: b.status });
     if (b.status === 'VALIDATING') await cfg.sendValidate(b.id);
     else await cfg.sendCommit(b.id, b.createdById);

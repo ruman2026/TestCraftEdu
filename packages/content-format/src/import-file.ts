@@ -173,6 +173,51 @@ export interface ImportValidateOptions {
   resolveAsset?: PrepareContext['resolveAsset'];
   /** Applied to every rich string before it is prepared (the server rewrites asset refs to media ids). */
   rewriteText?: (text: string) => string;
+  /**
+   * Keep every record's prepared version without its rendered HTML (all `html` fields are empty).
+   * Rendered KaTeX for a 5,000-record file does not fit the worker's memory (PRD M.4, N.8). Whoever
+   * saves a record must render it again first with `renderImportRecord`.
+   */
+  discardHtml?: boolean;
+}
+
+function withoutHtml(v: PreparedVersion): PreparedVersion {
+  const bare = <T extends { html: string }>(r: T): T => ({ ...r, html: '' });
+  const optional = <T extends { html: string }>(r: T | null) => (r ? bare(r) : null);
+  const e = v.explanation;
+  return {
+    ...v,
+    stem: bare(v.stem),
+    options: v.options.map(bare),
+    explanation: e
+      ? {
+          ...e,
+          concept: optional(e.concept),
+          reasoning: optional(e.reasoning),
+          misconception: optional(e.misconception),
+        }
+      : null,
+    optionNotes: v.optionNotes.map((n) => ({ ...n, note: bare(n.note) })),
+    subQuestions: v.subQuestions.map((s) => ({
+      ...s,
+      prompt: bare(s.prompt),
+      answer: s.answer ? { ...s.answer, answer: bare(s.answer.answer) } : null,
+    })),
+  };
+}
+
+/** The full prepared version of one record that passed validation, rendered again from its source. */
+export function renderImportRecord(
+  rv: ImportRecordResult,
+  opts: ImportValidateOptions = {},
+): PreparedVersion | null {
+  if (!rv.record || !rv.prepared) return null;
+  const rewrite = opts.rewriteText ?? ((s: string) => s);
+  const content = toContent(rewriteRecord(rv.record, rewrite), rv.prepared.stimulusContentHash);
+  return prepareQuestionVersion(
+    content,
+    opts.resolveAsset ? { resolveAsset: opts.resolveAsset } : {},
+  ).version;
 }
 
 // ───────── JSON Schema (compiled once) ─────────
@@ -690,7 +735,7 @@ export function validateImportDocument(
     const prep = prepareQuestionVersion(toContent(rewriteRecord(rec, rewrite), stimulusHash), ctx);
     for (const i of prep.issues) result.messages.push(issueToMessage(i));
     if (prep.version && !result.messages.some((x) => x.level === 'ERROR'))
-      result.prepared = prep.version;
+      result.prepared = opts.discardHtml ? withoutHtml(prep.version) : prep.version;
   });
 
   // ── passage cross-checks ──

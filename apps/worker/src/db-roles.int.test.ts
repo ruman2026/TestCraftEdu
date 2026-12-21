@@ -51,11 +51,17 @@ async function webSend(): Promise<string | null> {
     supervise: false,
     schedule: false,
     migrate: false,
+    registerInstance: false, // as apps/web/src/lib/queue.ts
   });
-  web.on('error', () => undefined);
+  // Any background permission error is a failure: pg-boss reports it only through this event.
+  const errors: string[] = [];
+  web.on('error', (e) => errors.push(e.message));
   await web.start();
   try {
-    return await web.send(QUEUE, { n: 1 });
+    const id = await web.send(QUEUE, { n: 1 });
+    await new Promise((r) => setTimeout(r, 500));
+    expect(errors).toEqual([]);
+    return id;
   } finally {
     await web.stop({ graceful: false });
   }
@@ -175,6 +181,17 @@ describe('application tables', () => {
       ),
     ).resolves.toBeDefined();
     await expect(sql('app_web', 'SELECT sum(size) FROM pg_ls_waldir()')).rejects.toThrow(DENIED);
+  });
+
+  it('the worker writes monitoring rows and the backup role can read them', async () => {
+    await expect(
+      sql(
+        'app_worker',
+        `INSERT INTO resource_sample VALUES (gen_random_uuid(), now(), 'web', 60, 1, 1, 2);
+         DELETE FROM resource_sample`,
+      ),
+    ).resolves.toBeDefined();
+    await expect(sql('backup', 'SELECT 1 FROM resource_sample')).resolves.toBeDefined();
   });
 
   it('sets the statement timeouts', async () => {
