@@ -1,0 +1,71 @@
+# Monthly restore test, off the VPS (PRD M.11): newest R2 dump into a throwaway PostgreSQL. The dump
+# and the decrypted data stay in this runner; nothing is uploaded as an artifact and no rows are logged.
+name: Restore test
+
+on:
+  schedule: [{ cron: '30 4 2 * *' }] # 2nd of each month, after the monthly dump
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PNPM_VERSION: 12.17.0
+
+jobs:
+  restore:
+    name: Restore the newest dump
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: restore_scratch
+          POSTGRES_USER: hsc_owner
+          POSTGRES_PASSWORD: scratch_only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U hsc_owner -d restore_scratch"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hsc/db generate
+      - run: docker build -t hsc-backup:restore -f infra/backup/Dockerfile .
+      - name: Restore and verify
+        env:
+          WALG_S3_PREFIX: s3://${{ secrets.BACKUP_BUCKET }}/wal
+          AWS_ENDPOINT: ${{ secrets.BACKUP_R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+          PGHOST: localhost
+          PGPORT: '5432'
+          PGUSER: hsc_owner
+          PGPASSWORD: scratch_only
+          PGDATABASE: restore_scratch
+          DATABASE_URL: postgresql://hsc_owner:scratch_only@localhost:5432/restore_scratch
+        run: |
+          umask 077
+          printf '%s\n' "$AGE_IDENTITY" > "$RUNNER_TEMP/identity"
+          unset AGE_IDENTITY
+          chmod 644 "$RUNNER_TEMP/identity"
+          AGE_IDENTITY_FILE="$RUNNER_TEMP/identity" bash scripts/restore-test.sh hsc-backup:restore host
+      - name: Remove the private key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/identity"
+      - name: Report to the founder
+        if: always()
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RESULT: ${{ job.status }}
+        run: |
+          [ -n "$TOKEN" ] || { echo 'No Telegram secrets: not reported.'; exit 0; }
+          curl -fsS -o /dev/null "https://api.telegram.org/bot$TOKEN/sendMessage" \
+            --data-urlencode "chat_id=$CHAT" \
+            --data-urlencode "text=[TestCraftEdu] Monthly restore test: $RESULT"

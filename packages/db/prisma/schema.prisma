@@ -21,6 +21,21 @@ model SystemHealth {
   @@map("system_health")
 }
 
+/// Per-container memory and CPU (PRD M.12): 1-minute rows for 7 days, 15-minute rollups up to 30 days.
+model ResourceSample {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  sampledAt       DateTime @db.Timestamptz(3)
+  service         String
+  intervalSeconds Int
+  cpuPercent      Float
+  memBytes        BigInt
+  memLimitBytes   BigInt
+
+  @@index([sampledAt])
+  @@index([service, sampledAt])
+  @@map("resource_sample")
+}
+
 // ───────── P1-S2: users, roles, audit (PRD D.5, D.9) ─────────
 enum UserStatus {
   ACTIVE

@@ -1,0 +1,10 @@
+[Unit]
+Description=HSC weekly base backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Slice=hsc.slice
+ExecStart=/opt/hsc/host/backup-base.sh
+TimeoutStartSec=2h

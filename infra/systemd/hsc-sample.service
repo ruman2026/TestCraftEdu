@@ -1,0 +1,10 @@
+[Unit]
+Description=HSC resource sample
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Slice=hsc.slice
+ExecStart=/opt/hsc/host/sample.sh
+TimeoutStartSec=50

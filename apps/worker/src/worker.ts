@@ -21,6 +21,9 @@ import {
   STALE_MINUTES_AT_START,
   STALE_MINUTES_PERIODIC,
 } from './imports/processor';
+import { runMonitor } from './monitoring/monitor';
+import { rollUpSamples } from './monitoring/rollup';
+import { createTelegramNotify, type Notify } from './monitoring/telegram';
 import { getAssetStore } from '@/lib/imports/asset-store';
 import { cleanupAssets } from '@/lib/imports/cleanup';
 
@@ -36,6 +39,8 @@ boss.on('error', (err) => log.error('pg-boss error', errorFields(err)));
 let timer: NodeJS.Timeout | undefined;
 let reconcileTimer: NodeJS.Timeout | undefined;
 let cleanupTimer: NodeJS.Timeout | undefined;
+let monitorTimer: NodeJS.Timeout | undefined;
+let rollupTimer: NodeJS.Timeout | undefined;
 let stopping = false;
 
 async function beat(): Promise<void> {
@@ -53,6 +58,8 @@ async function shutdown(signal: string): Promise<void> {
   if (timer) clearInterval(timer);
   if (reconcileTimer) clearInterval(reconcileTimer);
   if (cleanupTimer) clearInterval(cleanupTimer);
+  if (monitorTimer) clearInterval(monitorTimer);
+  if (rollupTimer) clearInterval(rollupTimer);
   try {
     await boss.stop({ graceful: true, timeout: 25_000 });
     await prisma.$disconnect();
@@ -60,6 +67,41 @@ async function shutdown(signal: string): Promise<void> {
     log.error('shutdown error', errorFields(err));
   }
   process.exit(0);
+}
+
+/** Alerts every minute and hourly sample retention (PRD M.10, M.12). No alerts without a bot. */
+function startMonitoring(): void {
+  const notify: Notify =
+    env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID
+      ? createTelegramNotify({
+          apiBase: env.TELEGRAM_API_BASE,
+          token: env.TELEGRAM_BOT_TOKEN,
+          chatId: env.TELEGRAM_CHAT_ID,
+          onFailure: (reason) => log.error('alert not sent', { reason }),
+        })
+      : // Development only (production requires the bot): log the alert and count it as delivered.
+        (text) => {
+          log.warn('alert', { text });
+          return Promise.resolve(true);
+        };
+  let running = false;
+  const check = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await runMonitor({ prisma, notify });
+    } catch (err) {
+      log.error('monitor check failed', errorFields(err));
+    } finally {
+      running = false;
+    }
+  };
+  const rollUp = () =>
+    rollUpSamples(prisma).catch((err) => log.error('sample roll-up failed', errorFields(err)));
+  void check();
+  void rollUp();
+  monitorTimer = setInterval(() => void check(), 60_000);
+  rollupTimer = setInterval(() => void rollUp(), 60 * 60_000);
 }
 
 async function main(): Promise<void> {
@@ -113,6 +155,7 @@ async function main(): Promise<void> {
       .catch((err) => log.error('asset clean-up failed', errorFields(err)));
   void cleanup();
   cleanupTimer = setInterval(() => void cleanup(), 6 * 60 * 60_000);
+  startMonitoring();
   // The heartbeat starts only now, so a healthy worker means the pgboss schema and queues exist
   // (web's depends_on: worker healthy relies on this).
   await beat();

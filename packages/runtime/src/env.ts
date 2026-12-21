@@ -77,6 +77,11 @@ export const workerEnvSchema = baseEnvSchema
     EMAIL_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).default('TestCraftEdu <no-reply@localhost>'),
     EMAIL_REPLY_TO: z.string().min(3).optional(),
+    // Operations alerts (PRD M.12; founder decision P1-S9: a Telegram bot). Required in production.
+    TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
+    TELEGRAM_CHAT_ID: z.string().min(1).optional(),
+    /** Tests point this at a local stub. */
+    TELEGRAM_API_BASE: z.string().url().default('https://api.telegram.org'),
   })
   .superRefine((v, ctx) => {
     if (v.EMAIL_PROVIDER === 'resend' && !v.EMAIL_API_KEY) {
@@ -88,6 +93,12 @@ export const workerEnvSchema = baseEnvSchema
         path: ['EMAIL_PROVIDER'],
         message: 'dev adapter not allowed',
       });
+    }
+    for (const k of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'] as const) {
+      const other = k === 'TELEGRAM_BOT_TOKEN' ? v.TELEGRAM_CHAT_ID : v.TELEGRAM_BOT_TOKEN;
+      if (!v[k] && (v.NODE_ENV === 'production' || other)) {
+        ctx.addIssue({ code: 'custom', path: [k], message: 'required for alerts' });
+      }
     }
     checkAssetStore(v, ctx);
   });
