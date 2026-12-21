@@ -1,8 +1,15 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { Pool } from 'pg';
 import { bn } from '../src/i18n/bn';
+import { academicNeeds } from '../src/lib/golden/academic-needs';
+import type { GoldenDoc } from '../src/lib/golden/load';
+import { makeZip } from '../src/lib/imports/zip-test-support';
 
 // HTTP-level flows (P1-S2 acceptance, PRD B.1 #9 / L.5 / L.10). Real app, real PostgreSQL, real Better Auth.
 const BASE = 'http://localhost:3101';
@@ -185,7 +192,7 @@ test.describe('sign-in', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(bn.admin.welcome);
     await expect(page.getByText(bn.admin.roles.CONTENT_EDITOR).first()).toBeVisible();
     // Unbuilt screens are not offered, and a missing route is the staff 404 (link back to the admin home).
-    const res = await page.goto('/admin/questions');
+    const res = await page.goto('/admin/users');
     expect(res?.status()).toBe(404);
     await expect(page.getByRole('link', { name: bn.common.adminHome })).toBeVisible();
   });
@@ -788,5 +795,509 @@ test.describe('imports (P1-S6): the full flow with the worker', () => {
     await dialog.getByRole('button', { name: bn.imports.rollbackDialog.close }).click();
     await expect(page.getByText(bn.imports.status.ROLLED_BACK).first()).toBeVisible();
     expect(await q('SELECT 1 FROM "Question" WHERE "importKey" = $1', [key(1)])).toHaveLength(0);
+  });
+});
+
+// ───────── P1-S8: Golden Dataset through the real wizard, then ADM-07 / ADM-08 in a real browser at 360 px ─────────
+function uuidv7(): string {
+  const b = randomBytes(16);
+  const ts = BigInt(Date.now());
+  for (let i = 0; i < 6; i++) b[i] = Number((ts >> BigInt(8 * (5 - i))) & 0xffn);
+  b[6] = ((b[6] ?? 0) & 0x0f) | 0x70;
+  b[8] = ((b[8] ?? 0) & 0x3f) | 0x80;
+  const h = b.toString('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/** Real set when fixtures/golden/real exists, else the committed sample (same layout, see fixtures/golden/README.md). */
+function goldenZip(): {
+  zip: Buffer;
+  keys: string[];
+  shas: string[];
+  sample: boolean;
+  doc: GoldenDoc;
+} {
+  const root = path.resolve(__dirname, '../../../fixtures/golden');
+  const real = (() => {
+    try {
+      return statSync(path.join(root, 'real', 'dataset.json')).isFile();
+    } catch {
+      return false;
+    }
+  })();
+  const dir = path.join(root, real && !process.env.GOLDEN_USE_SAMPLE ? 'real' : 'sample');
+  const walk = (d: string): string[] =>
+    readdirSync(d).flatMap((n) =>
+      statSync(path.join(d, n)).isDirectory()
+        ? walk(path.join(d, n))
+        : [path.relative(dir, path.join(d, n)).replaceAll('\\', '/')],
+    );
+  const files: Record<string, Buffer> = {
+    'records.json': readFileSync(path.join(dir, 'records.json')),
+    'manifest.json': readFileSync(path.join(dir, 'manifest.json')),
+  };
+  if (statSync(path.join(dir, 'assets'), { throwIfNoEntry: false })?.isDirectory())
+    for (const f of walk(path.join(dir, 'assets'))) files[f] = readFileSync(path.join(dir, f));
+  const doc = JSON.parse(files['records.json']!.toString('utf8')) as GoldenDoc;
+  return {
+    zip: makeZip(files),
+    doc,
+    keys: doc.records.map((r) => r.importKey),
+    shas: (
+      JSON.parse(files['manifest.json']!.toString('utf8')) as { files: Array<{ sha256: string }> }
+    ).files.map((f) => f.sha256),
+    sample: !(real && !process.env.GOLDEN_USE_SAMPLE),
+  };
+}
+
+/**
+ * Removes what the Golden Dataset suite imported and created, scoped by its own import keys, file names and
+ * level codes (never a blanket wipe). Version rows are immutable, so the trigger bypass is the one the
+ * repo's own test wipe uses (packages/db question-testing.ts), set for this transaction only.
+ */
+async function cleanupGolden(keys: string[], shas: string[]): Promise<void> {
+  const c = await pool.connect();
+  const run = (sql: string, params: unknown[] = []) => c.query(sql, params);
+  try {
+    await run('BEGIN');
+    await run("SELECT set_config('app.allow_version_delete', 'on', true)");
+    const Q = '(SELECT id FROM "Question" WHERE "importKey" = ANY($1::text[]))';
+    const V = `(SELECT id FROM "QuestionVersion" WHERE "questionId" IN ${Q})`;
+    const B = '(SELECT id FROM "ImportBatch" WHERE "fileName" LIKE \'golden-%.zip\')';
+    const L = '(SELECT id FROM "Level" WHERE code LIKE \'GLD%\')';
+    const CV = `(SELECT id FROM "CurriculumVersion" WHERE "levelId" IN ${L})`;
+    const SUB = `(SELECT id FROM "Subject" WHERE "curriculumVersionId" IN ${CV})`;
+    const steps: Array<[string, unknown[]]> = [
+      [`DELETE FROM "QuestionSearch" WHERE "questionId" IN ${Q}`, [keys]],
+      [`DELETE FROM "QuestionAppearance" WHERE "questionId" IN ${Q}`, [keys]],
+      [
+        `UPDATE "QuestionFamily" SET "representativeQuestionId" = NULL WHERE "representativeQuestionId" IN ${Q}`,
+        [keys],
+      ],
+      [`DELETE FROM "FamilyMember" WHERE "questionId" IN ${Q}`, [keys]],
+      [
+        'DELETE FROM "QuestionFamily" f WHERE NOT EXISTS (SELECT 1 FROM "FamilyMember" m WHERE m."familyId" = f.id)',
+        [],
+      ],
+      [`DELETE FROM "QuestionAcademicMapping" WHERE "questionId" IN ${Q}`, [keys]],
+      [
+        `UPDATE "Question" SET "currentVersionId" = NULL, status = 'DRAFT' WHERE id IN ${Q}`,
+        [keys],
+      ],
+      [`DELETE FROM "McqAnswerKey" WHERE "questionVersionId" IN ${V}`, [keys]],
+      [`DELETE FROM "OptionExplanation" WHERE "questionVersionId" IN ${V}`, [keys]],
+      [`DELETE FROM "McqOption" WHERE "questionVersionId" IN ${V}`, [keys]],
+      [`DELETE FROM "QuestionExplanation" WHERE "questionVersionId" IN ${V}`, [keys]],
+      [
+        `DELETE FROM "CqSubQuestionAnswer" WHERE "subQuestionId" IN (SELECT id FROM "CqSubQuestion" WHERE "questionVersionId" IN ${V})`,
+        [keys],
+      ],
+      [`DELETE FROM "CqSubQuestion" WHERE "questionVersionId" IN ${V}`, [keys]],
+      [`DELETE FROM "QuestionVersionAsset" WHERE "questionVersionId" IN ${V}`, [keys]],
+      [`DELETE FROM "QuestionVersion" WHERE "questionId" IN ${Q}`, [keys]],
+      [`DELETE FROM "Question" WHERE id IN ${Q}`, [keys]],
+      [`DELETE FROM "StimulusGroup" WHERE "importBatchId" IN ${B}`, []],
+      [`DELETE FROM "ImportRow" WHERE "batchId" IN ${B}`, []],
+      [`DELETE FROM "ImportPayload" WHERE "batchId" IN ${B}`, []],
+      [`DELETE FROM "ImportBatch" WHERE id IN ${B}`, []],
+      [
+        'DELETE FROM "MediaAsset" m WHERE m.sha256 = ANY($1::text[]) AND NOT EXISTS (SELECT 1 FROM "QuestionVersionAsset" a WHERE a."assetId" = m.id)',
+        [shas],
+      ],
+      [`DELETE FROM "ExamSource" WHERE "subjectId" IN ${SUB}`, []],
+      [
+        `DELETE FROM "SyllabusVariantItem" WHERE "variantId" IN (SELECT id FROM "SyllabusVariant" WHERE "curriculumVersionId" IN ${CV})`,
+        [],
+      ],
+      [`DELETE FROM "SyllabusVariant" WHERE "curriculumVersionId" IN ${CV}`, []],
+      [
+        `DELETE FROM "Topic" WHERE "chapterId" IN (SELECT id FROM "Chapter" WHERE "paperId" IN (SELECT id FROM "Paper" WHERE "subjectId" IN ${SUB}))`,
+        [],
+      ],
+      [
+        `DELETE FROM "Chapter" WHERE "paperId" IN (SELECT id FROM "Paper" WHERE "subjectId" IN ${SUB})`,
+        [],
+      ],
+      [`DELETE FROM "Paper" WHERE "subjectId" IN ${SUB}`, []],
+      [`DELETE FROM "Subject" WHERE id IN ${SUB}`, []],
+      [`DELETE FROM "CurriculumVersion" WHERE id IN ${CV}`, []],
+      ['DELETE FROM "Level" WHERE code LIKE \'GLD%\'', []],
+    ];
+    for (const [sql, params] of steps) await run(sql, params);
+    await run('COMMIT');
+  } catch (e) {
+    await run('ROLLBACK').catch(() => undefined);
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
+  const golden = goldenZip();
+  const LVL = `GLD${RUN.toUpperCase()}`;
+  const fileName = `golden-${RUN}.zip`;
+  let worker: ChildProcess | undefined;
+  let admin = '';
+  let codes: Record<string, string> = {};
+  const exec = (sql: string, params: unknown[] = []) => q(sql, params);
+
+  async function buildTree() {
+    const id = () => uuidv7();
+    const level = id();
+    const cv = id();
+    await exec('INSERT INTO "Level" (id, code, slug, "nameBn", "nameEn") VALUES ($1,$2,$3,$4,$4)', [
+      level,
+      LVL,
+      LVL.toLowerCase(),
+      `গোল্ডেন ${RUN}`,
+    ]);
+    await exec(
+      'INSERT INTO "CurriculumVersion" (id, "levelId", code, "nameBn", "nameEn", "effectiveFromYear") VALUES ($1,$2,$3,$4,$4,2013)',
+      [cv, level, 'NCTB_2013', 'পাঠ্যক্রম'],
+    );
+    const needs = academicNeeds(golden.doc);
+    let firstChapter: string | undefined;
+    for (const subj of needs.subjects) {
+      const sid = id();
+      await exec(
+        'INSERT INTO "Subject" (id, "curriculumVersionId", code, slug, "nameBn", "nameEn") VALUES ($1,$2,$3,$4,$5,$5)',
+        [sid, cv, subj.code, `${subj.code.toLowerCase()}-${RUN}`, `${subj.code} বিষয়`],
+      );
+      for (const p of subj.papers) {
+        const pid = id();
+        await exec(
+          'INSERT INTO "Paper" (id, "subjectId", "paperNo", slug, "nameBn", "nameEn") VALUES ($1,$2,$3,$4,$5,$5)',
+          [pid, sid, p.paperNo, `p${p.paperNo}`, `পত্র ${p.paperNo}`],
+        );
+        for (const ch of p.chapters) {
+          const cid = id();
+          firstChapter ??= cid;
+          await exec(
+            'INSERT INTO "Chapter" (id, "paperId", "chapterNo", slug, "nameBn", "nameEn") VALUES ($1,$2,$3,$4,$5,$5)',
+            [cid, pid, ch.chapterNo, `c${ch.chapterNo}`, `অধ্যায় ${ch.chapterNo}`],
+          );
+          for (const slug of ch.topics)
+            await exec(
+              'INSERT INTO "Topic" (id, "chapterId", slug, "nameBn", "nameEn") VALUES ($1,$2,$3,$4,$4)',
+              [id(), cid, slug, slug],
+            );
+        }
+      }
+    }
+    for (const code of needs.bodies)
+      await exec(
+        `INSERT INTO "ExamBody" (id, type, code, slug, "nameBn", "nameEn")
+         SELECT $1, 'EDUCATION_BOARD', $2, $3, $4, $4
+         WHERE NOT EXISTS (SELECT 1 FROM "ExamBody" WHERE type = 'EDUCATION_BOARD' AND code = $2)`,
+        [
+          id(),
+          code,
+          `${code.toLowerCase().replaceAll('_', '-')}-${RUN}`,
+          code === 'ALL_BOARDS' ? 'সকল বোর্ড' : code,
+        ],
+      );
+    for (const v of needs.variants) {
+      const variant = id();
+      await exec(
+        `INSERT INTO "SyllabusVariant" (id, "curriculumVersionId", code, "nameBn", "nameEn", "appliesToExamYears")
+         VALUES ($1,$2,$3,'সংক্ষিপ্ত সিলেবাস',$3,$4::int[])`,
+        [variant, cv, v.code, v.years],
+      );
+      if (firstChapter)
+        await exec(
+          'INSERT INTO "SyllabusVariantItem" (id, "variantId", "chapterId") VALUES ($1,$2,$3)',
+          [id(), variant, firstChapter],
+        );
+    }
+  }
+
+  test.beforeAll(async () => {
+    await cleanupGolden(golden.keys, golden.shas); // leftovers of an earlier failed run
+    await buildTree();
+    worker = spawn(process.execPath, [path.resolve(__dirname, '../../worker/dist/worker.js')], {
+      cwd: path.resolve(__dirname, '../../..'),
+      env: { ...process.env, DATABASE_URL: DB, NODE_ENV: 'development', LOG_LEVEL: 'info' },
+      stdio: ['ignore', 'ignore', 'ignore'],
+    });
+    for (let i = 0; i < 60; i++) {
+      const r = await q<{ n: string }>(
+        "SELECT count(*)::text AS n FROM pgboss.queue WHERE name IN ('import-validate', 'import-write')",
+      ).catch(() => [{ n: '0' }]);
+      if (r[0]?.n === '2') return;
+      await new Promise((r2) => setTimeout(r2, 1000));
+    }
+    throw new Error('worker did not create the import queues');
+  });
+  test.afterAll(async () => {
+    worker?.kill();
+    await cleanupGolden(golden.keys, golden.shas); // no-op after the rollback test
+  });
+
+  test('imports the Golden Dataset ZIP through the wizard (criterion 1: no error row)', async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    admin = await createAccount('gold-admin', ['CONTENT_ADMIN']);
+    const page = await freshPage(browser);
+    await signedIn(page, admin);
+    await page.goto('/admin/imports/new');
+    await page.locator('input[type=file]').setInputFiles({
+      name: fileName,
+      mimeType: 'application/zip',
+      buffer: golden.zip,
+    });
+    await page.getByRole('button', { name: bn.imports.upload.validate }).click();
+    await expect(page.getByText(bn.imports.review.title)).toBeVisible({ timeout: 120_000 });
+    await page.getByRole('button', { name: bn.imports.review.commit }).click();
+    await expect(page.getByText(bn.imports.committed.title)).toBeVisible({ timeout: 120_000 });
+
+    const rows = await q<{ n: string }>(
+      'SELECT count(*)::text AS n FROM "Question" WHERE "importKey" = ANY($1::text[])',
+      [golden.keys],
+    );
+    expect(Number(rows[0]?.n)).toBe(golden.keys.length);
+    const found = await q<{ importKey: string; publicCode: string }>(
+      'SELECT "importKey", "publicCode" FROM "Question" WHERE "importKey" = ANY($1::text[])',
+      [golden.keys],
+    );
+    codes = Object.fromEntries(found.map((r) => [r.importKey, r.publicCode]));
+  });
+
+  test('ADM-07 at 360 px: Needs chapter lists only unmapped questions; a row opens ADM-08', async ({
+    browser,
+  }) => {
+    const page = await freshPage(browser);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signedIn(page, await createAccount('gold-editor', ['CONTENT_EDITOR']));
+    await page.goto('/admin/questions');
+    await expect(
+      page.getByRole('heading', { level: 1, name: bn.questions.listTitle }),
+    ).toBeVisible();
+    await expect(page.getByTestId('question-cards').locator('li')).toHaveCount(
+      Math.min(50, golden.keys.length),
+    );
+    await page.getByLabel(bn.questions.needsChapter).check();
+    await page.getByRole('button', { name: bn.questions.filters.apply }).click();
+    await expect(page).toHaveURL(/needs=1/);
+    const cards = page.getByTestId('question-cards').locator('li');
+    expect(await cards.count()).toBeGreaterThan(0);
+    for (const t of await cards.allInnerTexts()) expect(t).toContain(bn.questions.needsChapter);
+    const noOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(noOverflow).toBeLessThanOrEqual(0);
+    await cards.first().getByRole('link').click();
+    await expect(page.getByTestId('question-view')).toBeVisible();
+  });
+
+  test('ADM-08 renders every golden question at 360 px: formulas, images, fonts, no overflow (criterion 6)', async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const page = await freshPage(browser);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signedIn(page, await createAccount('gold-editor2', ['CONTENT_ADMIN']));
+    const problems: string[] = [];
+    for (const key of golden.keys) {
+      await page.goto(`/admin/questions/${codes[key]}`);
+      await expect(page.getByTestId('question-view')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const r = await page.evaluate(async () => {
+        const imgs = Array.from(
+          document.querySelectorAll<HTMLImageElement>(
+            '[data-testid=question-view] img, [data-testid=preview-frame] img',
+          ),
+        );
+        await Promise.all(
+          imgs.map((i) => (i.complete ? null : new Promise((res) => (i.onload = i.onerror = res)))),
+        );
+        return {
+          katexErrors: document.querySelectorAll('.katex-error').length,
+          brokenImages: imgs.filter((i) => i.naturalWidth === 0).length,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          banner: document.body.innerText.includes('সূত্র দেখানো যায়নি'),
+        };
+      });
+      if (r.katexErrors || r.brokenImages || r.overflow > 0 || r.banner)
+        problems.push(`${key}: ${JSON.stringify(r)}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test('ADM-08 CQ: four sub-questions, mhchem, transparent diagram, Bengali font, axe, width toggle', async ({
+    browser,
+  }) => {
+    const page = await freshPage(browser);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signedIn(page, await createAccount('gold-editor3', ['CONTENT_ADMIN']));
+    const cqRecords = golden.doc.records.filter((r) => r.type === 'CQ');
+    const cqKey = (cqRecords.find((r) => r.subQuestions?.length === 4) ?? cqRecords[0])?.importKey;
+    await page.goto(`/admin/questions/${codes[cqKey as string]}`);
+    const view = page.getByTestId('question-view');
+    await expect(view).toBeVisible();
+    for (const l of ['KA', 'KHA', 'GA', 'GHA'])
+      await expect(page.getByTestId(`cq-${l}`)).toBeVisible();
+    expect(await view.locator('.katex').count()).toBeGreaterThan(0);
+    // the figure is served through /media and keeps its alpha channel (WebP with an alpha flag)
+    const src = await view.locator('img').first().getAttribute('src');
+    const res = await page.request.get(src as string);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toMatch(/^image\//);
+    expect(res.headers()['x-content-type-options']).toBe('nosniff');
+
+    // Bengali text is drawn with the loaded Bengali face, not a fallback (N.4 rendering suite)
+    const fonts = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return Array.from(document.fonts)
+        .filter((f) => f.status === 'loaded')
+        .map((f) => f.family);
+    });
+    expect(fonts.join(' ')).toMatch(/hind/i);
+
+    const axe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+      .analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
+    await page.getByRole('radio', { name: bn.questions.preview.width390 }).click();
+    await expect(page.getByTestId('preview-frame')).toHaveAttribute('data-width', '390');
+  });
+
+  test('ADM-08 MCQ shows the key; "view as printed" is absent until the wording changes (PRD C.3)', async ({
+    browser,
+  }) => {
+    const page = await freshPage(browser);
+    await signedIn(page, await createAccount('gold-editor4', ['CONTENT_ADMIN']));
+    const key = golden.doc.records.find((r) => r.type === 'MCQ' && !r.stimulus)
+      ?.importKey as string;
+    await page.goto(`/admin/questions/${codes[key]}`);
+    await expect(page.getByTestId('options').locator('[data-correct=true]')).toHaveCount(1);
+    await expect(page.getByTestId('explanation')).toBeVisible();
+    await expect(page.getByTestId('printed-toggle')).toHaveCount(0);
+
+    // `?v=` reaches the loader: the stored version renders, one that does not exist is the staff 404.
+    expect((await page.goto(`/admin/questions/${codes[key]}?v=1`))?.status()).toBe(200);
+    await expect(page.getByTestId('question-view')).toBeVisible();
+    expect((await page.goto(`/admin/questions/${codes[key]}?v=99`))?.status()).toBe(404);
+  });
+
+  test('authorization (B.1 #9): guest → sign-in, student 403 on pages and media, editor allowed, "new" is a 404', async ({
+    browser,
+    request,
+  }) => {
+    const some = codes[golden.keys[0] as string];
+    for (const p of ['/admin/questions', `/admin/questions/${some}`]) {
+      const g = await request.get(p, { maxRedirects: 0 });
+      expect(g.status(), `guest ${p}`).toBe(307);
+      expect(g.headers()['location']).toContain('/login');
+    }
+    const media = await request.get('/media/import/' + 'a'.repeat(64) + '.png', {
+      maxRedirects: 0,
+    });
+    expect(media.status()).toBe(401);
+
+    const student = await freshPage(browser);
+    await signedIn(student, await createAccount('gold-student', ['STUDENT']));
+    for (const p of ['/admin/questions', `/admin/questions/${some}`]) {
+      const r = await student.goto(p);
+      expect(r?.status(), `student ${p}`).toBe(403);
+      expect(await student.content()).not.toContain('question-view');
+    }
+    const sm = await student.request.get('/media/import/' + 'a'.repeat(64) + '.png');
+    expect(sm.status()).toBe(403);
+
+    const editor = await freshPage(browser);
+    await signedIn(editor, await createAccount('gold-editor5', ['CONTENT_EDITOR']));
+    expect((await editor.goto('/admin/questions'))?.status()).toBe(200);
+    expect((await editor.goto(`/admin/questions/${some}`))?.status()).toBe(200);
+    expect((await editor.goto('/admin/questions/new'))?.status()).toBe(404);
+    expect((await editor.goto('/admin/questions/QZZZZZZ'))?.status()).toBe(404);
+    expect((await editor.goto('/admin/imports'))?.status()).toBe(403); // editors still cannot open import
+  });
+
+  test('KaTeX cost (DESIGN_SYSTEM §2.5.1): files a math-heavy page fetches, sized from the package', async ({
+    browser,
+  }, info) => {
+    const page = await freshPage(browser);
+    await signedIn(page, await createAccount('gold-editor6', ['CONTENT_ADMIN']));
+    test.setTimeout(180_000);
+    // Sizes come from the shipped files (woff2 is already compressed; the stylesheet is measured gzipped),
+    // not from the dev server, which serves everything uncompressed.
+    const dist = path.resolve(__dirname, '../node_modules/katex/dist');
+    const cssGz = gzipSync(readFileSync(path.join(dist, 'katex-swap.min.css')), {
+      level: 9,
+    }).length;
+    // Every record is opened and the heaviest page reported, so the figure does not depend on a lucky pick.
+    let report = {
+      key: '',
+      cssGzipBytes: cssGz,
+      fonts: [] as Array<{ file: string; bytes: number }>,
+      katexKiB: 0,
+      appFontFilesLoaded: 0,
+    };
+    let katexBytes = 0;
+    for (const key of golden.keys) {
+      await page.goto(`/admin/questions/${codes[key]}`);
+      await page.evaluate(() => document.fonts.ready);
+      const used = await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .map((e) => e.name)
+          .filter((n) => /\.(woff2?|css)(\?|$)/.test(n)),
+      );
+      const fonts = used
+        .map((u) => /(KaTeX_[A-Za-z0-9]+-[A-Za-z]+)\.[^/]*\.woff2/.exec(u)?.[1])
+        .filter((f): f is string => !!f)
+        .map((f) => ({
+          file: `${f}.woff2`,
+          bytes: statSync(path.join(dist, 'fonts', `${f}.woff2`)).size,
+        }));
+      const total = cssGz + fonts.reduce((sum, f) => sum + f.bytes, 0);
+      if (fonts.length && total > katexBytes) {
+        katexBytes = total;
+        report = {
+          key,
+          cssGzipBytes: cssGz,
+          fonts,
+          katexKiB: +(total / 1024).toFixed(1),
+          appFontFilesLoaded: used.filter((u) => /HindSiliguri|Inter_var/.test(u)).length,
+        };
+      }
+    }
+    await info.attach('katex-budget.json', {
+      body: JSON.stringify(report, null, 2),
+      contentType: 'application/json',
+    });
+    console.log('KATEX_BUDGET ' + JSON.stringify(report));
+    expect(report.fonts.length).toBeGreaterThan(0); // math glyphs really were drawn from KaTeX fonts
+    expect(katexBytes).toBeLessThan(120 * 1024); // sanity only: a runaway font set would show here
+  });
+
+  // Last: removes everything the suite imported, through the real rollback (versions are immutable, so no raw DELETE).
+  test('rollback removes the golden set, so the shared database is clean for the other flows', async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const page = await freshPage(browser);
+    await signedIn(page, admin);
+    await page.goto('/admin/imports');
+    await page
+      .getByRole('link', { name: new RegExp(fileName) })
+      .first()
+      .click();
+    await expect(page.getByText(fileName).first()).toBeVisible();
+    await page.getByRole('button', { name: bn.imports.report.rollback, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox').fill(fileName);
+    await dialog.getByRole('button', { name: bn.imports.rollbackDialog.confirm }).click();
+    await expect(dialog.getByText(bn.imports.rollbackDialog.done, { exact: true })).toBeVisible({
+      timeout: 120_000,
+    });
+    const left = await q<{ n: string }>(
+      'SELECT count(*)::text AS n FROM "Question" WHERE "importKey" = ANY($1::text[])',
+      [golden.keys],
+    );
+    expect(Number(left[0]?.n)).toBe(0);
   });
 });

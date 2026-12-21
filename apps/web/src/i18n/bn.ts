@@ -405,6 +405,7 @@ export const bn = {
       messages: 'কী সমস্যা',
       question: 'ফাইলের প্রশ্ন',
       existing: 'আগে থেকে থাকা প্রশ্ন',
+      openQuestion: '{code} প্রশ্নটি দেখো', // draft
       compare: 'এটা আগের একটা প্রশ্নের সাথে মিলে যাচ্ছে। কী করবে?',
       reasonLabel: 'কেন আলাদা?',
       reasonHelp: 'এক-দুই লাইনে লেখো। পরে দেখলে বোঝা যাবে।',
@@ -433,6 +434,112 @@ export const bn = {
       done: 'ফেরত নেওয়া হয়েছে',
       doneBody: 'ইমপোর্টের অবস্থা এখন “ফেরত নেওয়া হয়েছে”।',
       close: 'ঠিক আছে',
+    },
+  },
+  // ADM-07 / ADM-08 (P1-S8): strings without a DOC mark are drafts awaiting founder review.
+  questions: {
+    listTitle: 'প্রশ্ন', // DOC (nav)
+    empty: 'এই ফিল্টারে কোনো প্রশ্ন নেই', // DOC (ADM-07)
+    emptyAll: 'এখনো কোনো প্রশ্ন ইমপোর্ট হয়নি।',
+    goImport: 'ইমপোর্টে যাও',
+    needsChapter: 'অধ্যায় নেই', // DOC (B.1 criterion 3)
+    more: 'আরও দেখাও', // DOC (L.3 cursor button)
+    filters: {
+      title: 'ফিল্টার',
+      subject: 'বিষয়',
+      paper: 'পত্র',
+      chapter: 'অধ্যায়',
+      triage: 'ট্রায়াজ',
+      type: 'ধরন',
+      all: 'সব',
+      apply: 'ফিল্টার করো',
+      clear: 'ফিল্টার মুছে দাও',
+    },
+    type: { MCQ: 'বহুনির্বাচনি', CQ: 'সৃজনশীল' },
+    status: {
+      DRAFT: 'খসড়া',
+      PUBLISHED: 'প্রকাশিত', // DOC (ADM-07 mock)
+      HIDDEN_PENDING_REVIEW: 'পর্যালোচনার অপেক্ষায়',
+      ARCHIVED: 'আর্কাইভ',
+    },
+    triage: { GREEN: 'GREEN', YELLOW: 'YELLOW', RED: 'RED', NOT_RUN: 'চালানো হয়নি' },
+    columns: {
+      code: 'কোড',
+      stem: 'প্রশ্ন',
+      type: 'ধরন',
+      chapter: 'অধ্যায়',
+      status: 'অবস্থা',
+      triage: 'ট্রায়াজ',
+    },
+    badges: {
+      sample: 'নমুনা',
+      examOnly: 'শুধু পরীক্ষার জন্য',
+      allBoards: 'সকল বোর্ড', // DOC (§4.3)
+      shortSyllabus: 'সংক্ষিপ্ত সিলেবাস', // DOC (§4.3)
+    },
+    preview: {
+      title: 'প্রশ্নের প্রিভিউ',
+      back: 'প্রশ্নের তালিকায় ফিরে যাও',
+      version: 'সংস্করণ {n}',
+      widthLabel: 'প্রিভিউর প্রস্থ',
+      width360: '৩৬০',
+      width390: '৩৯০',
+      widthFull: 'পুরো প্রস্থ',
+      editedAfterExam: 'পরীক্ষার পরে সংশোধিত', // DOC (§4.3)
+      viewPrinted: 'ছাপা অবস্থায় দেখো', // DOC (§4.3)
+      backToCurrent: 'বর্তমান সংস্করণে ফেরো',
+      viewingPrinted: 'ছাপা সংস্করণ {n} দেখছ।',
+      viewingOld: 'পুরনো সংস্করণ {n} দেখছ।',
+      sampleBanner: 'এটা নমুনা প্রশ্ন। উত্তর ও ব্যাখ্যা যাচাই করা হয়নি।',
+      unverifiedBanner: 'এই প্রশ্ন এখনো যাচাই করা হয়নি।',
+      renderIssue: 'এই অংশে সূত্র দেখানো যায়নি',
+      renderIssueField: 'অংশ',
+      renderIssueSource: 'সূত্র',
+      correct: 'সঠিক উত্তর', // DOC (§4.4.1)
+      explanation: 'ব্যাখ্যা',
+      concept: 'ধারণা',
+      reasoning: 'যুক্তি',
+      misconception: 'ভুল ধারণা',
+      whyWrong: 'অন্যগুলো কেন ভুল', // DOC (§4.4.1)
+      noExplanation: 'এই প্রশ্নে ব্যাখ্যা নেই।',
+      stimulus: 'উদ্দীপক',
+      stimulusLead: 'উদ্দীপকটি পড়ে প্রশ্নগুলোর উত্তর দাও (প্রশ্ন {from}–{to})', // DOC (§4.4.2)
+      answer: 'উত্তর',
+      marks: '{n} নম্বর',
+      level: {
+        KNOWLEDGE: 'জ্ঞান',
+        COMPREHENSION: 'অনুধাবন',
+        APPLICATION: 'প্রয়োগ',
+        HIGHER_ABILITY: 'উচ্চতর দক্ষতা',
+      },
+      cq: { KA: 'ক', KHA: 'খ', GA: 'গ', GHA: 'ঘ' },
+      scrollMath: 'গণিতের সূত্র, পাশে স্ক্রল করো', // DOC (§2.6)
+      scrollTable: 'সারণি, পাশে স্ক্রল করো',
+      meta: {
+        title: 'তথ্য',
+        versions: 'সংস্করণ',
+        current: 'বর্তমান',
+        view: 'দেখো',
+        mappings: 'অধ্যায়',
+        appearances: 'কোথায় এসেছে', // DOC (§4.4.1)
+        family: 'ভ্যারিয়েশন',
+        familyThis: 'এই প্রশ্ন',
+        rights: 'অধিকার ও সূত্র',
+        triage: 'ট্রায়াজ',
+        verification: 'যাচাই',
+        none: 'নেই',
+        noMapping: 'এই প্রশ্ন কোনো অধ্যায়ে নেই',
+        primary: 'মূল',
+        printedVersion: 'ছাপা সংস্করণ {n}',
+        questionNo: 'প্রশ্ন {n}',
+      },
+      verifications: {
+        UNVERIFIED: 'যাচাই হয়নি',
+        AI_TRIAGED: 'এআই দেখেছে',
+        HUMAN_CHECKED: 'মানুষ দেখেছে',
+        VERIFIED: 'যাচাই করা',
+      },
+      loadingLabel: 'প্রিভিউ আসছে…',
     },
   },
   system: {

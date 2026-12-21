@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "CREATE_ONLY",
+  "batchLabel": "golden-sample negative: Bijoy",
+  "records": [
+    {
+      "importKey": "golden-sample-neg-bijoy",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "Avgvi evsjv‡`‡ki Ges wkÿv e¨e¯’v Kxfv‡e Mo‡Z nq?",
+      "options": [
+        {
+          "text": "GKwU"
+        },
+        {
+          "text": "`yBwU"
+        },
+        {
+          "text": "wZbwU"
+        },
+        {
+          "text": "PviwU"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      }
+    }
+  ]
+}

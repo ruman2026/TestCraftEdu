@@ -1,0 +1,1702 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "UPSERT",
+  "batchLabel": "golden-sample (structural fixture, not verified)",
+  "stimuli": [
+    {
+      "stimulusKey": "golden-sample-stim-01",
+      "titleBn": "[নমুনা] উদ্দীপক",
+      "body": "[নমুনা] উদ্দীপক অনুচ্ছেদ: $\\frac{a}{b}$ এবং $\\ce{H2O}$।\n\n![উদ্দীপকের চিত্র (নমুনা)](asset:file:assets/web/stim-figure.webp)",
+      "assets": [
+        {
+          "ref": "file:assets/web/stim-figure.webp",
+          "altBn": "উদ্দীপকের চিত্র (নমুনা)"
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "importKey": "golden-sample-01-conjuncts-zwj-zwnj",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ১] শব্দগুলো লক্ষ করো: ক্ষ, জ্ঞ, স্ক্র, ন্দ্র, ত্ত্ব, র‍্য, ক্‌ষ। কোনটি যুক্তবর্ণ?",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "1",
+          "sortKey": 1,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-02-yrh-composed-decomposed",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২] সংযুক্ত রূপ: য় ড় ঢ়; ভাঙা রূপ: য় ড় ঢ়। দুটো কি একই দেখায়?",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ২",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "2",
+          "sortKey": 2,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-03-digits-bn-en",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ৩] সংখ্যা: ১২৩৪৫ এবং 12345; ১২.৫ m/s এবং 12.5 m/s। কোনটি বড়?",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ৩",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "3",
+          "sortKey": 3,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-04-katex-inline",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ৪] সূত্র $\\frac{a}{b}$, $\\vec{F} = m\\vec{a}$ এবং $x^{2} + y_{1}$ ইনলাইন দেখাও।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ৪",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "4",
+          "sortKey": 4,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-05-katex-display",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ৫] নিচের সমীকরণ দুটি দেখো:\n\n$$\\int_{0}^{1} x^{2}\\,dx = \\frac{1}{3}$$\n\n$$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ৫",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "5",
+          "sortKey": 5,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-06-mhchem",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ৬] $\\ce{N2 + 3H2 <=> 2NH3}$, $\\ce{Na+ + Cl- -> NaCl(s)}$, $\\ce{CaCO3(s) ->[\\Delta] CaO(s) + CO2(g)}$, $\\ce{SO4^2-}$",
+      "options": [
+        {
+          "text": "$\\ce{H2O(l)}$"
+        },
+        {
+          "text": "$\\ce{CO2(g)}$"
+        },
+        {
+          "text": "$\\ce{NaCl(aq)}$"
+        },
+        {
+          "text": "$\\ce{Fe^3+}$"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ৬",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "6",
+          "sortKey": 6,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-07-diagram-raster-alpha",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ৭] চিত্রটি দেখো (স্বচ্ছ পটভূমি): ![স্বচ্ছ ডায়াগ্রাম (নমুনা)](asset:file:assets/web/diagram-alpha.webp)",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ৭",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "7",
+          "sortKey": 7,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "assets": [
+        {
+          "ref": "file:assets/web/diagram-alpha.webp",
+          "altBn": "স্বচ্ছ ডায়াগ্রাম (নমুনা)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-08-diagram-svg",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ৮] চিত্রটি দেখো (SVG): ![এসভিজি ডায়াগ্রাম (নমুনা)](asset:file:assets/web/diagram-vector.svg)",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ৮",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "8",
+          "sortKey": 8,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "assets": [
+        {
+          "ref": "file:assets/web/diagram-vector.svg",
+          "altBn": "এসভিজি ডায়াগ্রাম (নমুনা)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-09-table",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ৯] সারণিটি দেখো:\n\n| ক্রম | মান | একক |\n| --- | --- | --- |\n| ১ | ১০ | m |\n| ২ | ২০ | m |",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ৯",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "9",
+          "sortKey": 9,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-10-six-options",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ১০] ছয়টি বিকল্পের প্রশ্ন।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        },
+        {
+          "text": "[নমুনা] পঞ্চম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] ষষ্ঠ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 6,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১০",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "10",
+          "sortKey": 10,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-11-formula-only-options",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ১১] সঠিক রাশিটি বেছে নাও।",
+      "options": [
+        {
+          "text": "$\\frac{1}{2}$"
+        },
+        {
+          "text": "$\\sqrt{2}$"
+        },
+        {
+          "text": "$\\frac{a^{2}}{b}$"
+        },
+        {
+          "text": "$\\vec{v}$"
+        }
+      ],
+      "answer": {
+        "correctOption": 3,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১১",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "11",
+          "sortKey": 11,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-12-multiple-completion-a",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "stem": "[নমুনা ১২] নিচের তথ্যগুলো লক্ষ করো—\ni. প্রথম নমুনা বিবৃতি\nii. দ্বিতীয় নমুনা বিবৃতি\niii. তৃতীয় নমুনা বিবৃতি\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i ও ii"
+        },
+        {
+          "text": "i ও iii"
+        },
+        {
+          "text": "ii ও iii"
+        },
+        {
+          "text": "i, ii ও iii"
+        }
+      ],
+      "answer": {
+        "correctOption": 4,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১২",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "12",
+          "sortKey": 12,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-13-multiple-completion-b",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "stem": "[নমুনা ১৩] রাশিগুলো লক্ষ করো—\ni. $\\vec{F} = m\\vec{a}$\nii. $E = \\frac{1}{2}mv^{2}$\niii. নমুনা বিবৃতি\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i ও ii"
+        },
+        {
+          "text": "i ও iii"
+        },
+        {
+          "text": "ii ও iii"
+        },
+        {
+          "text": "i, ii ও iii"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১৩",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "13",
+          "sortKey": 13,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-14-passage-member-1",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stimulus": {
+        "stimulusKey": "golden-sample-stim-01",
+        "order": 1
+      },
+      "stem": "[নমুনা ১৪] উদ্দীপক অনুযায়ী নমুনা প্রশ্ন (১)।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১৪",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "14",
+          "sortKey": 14,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-15-passage-member-2",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stimulus": {
+        "stimulusKey": "golden-sample-stim-01",
+        "order": 2
+      },
+      "stem": "[নমুনা ১৫] উদ্দীপক অনুযায়ী নমুনা প্রশ্ন (২)।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 2,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১৫",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "15",
+          "sortKey": 15,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-16-passage-member-3",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stimulus": {
+        "stimulusKey": "golden-sample-stim-01",
+        "order": 3
+      },
+      "stem": "[নমুনা ১৬] উদ্দীপক অনুযায়ী নমুনা প্রশ্ন (৩)।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 3,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১৬",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "16",
+          "sortKey": 16,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-17-exam-only",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "examOnly": true,
+      "stem": "[নমুনা ১৭] শুধু মডেল টেস্টের নমুনা প্রশ্ন।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১৭",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-18-english-language",
+      "type": "MCQ",
+      "language": "EN",
+      "isSample": true,
+      "stem": "[Sample ১৮] Which option is the placeholder answer?",
+      "options": [
+        {
+          "text": "[Sample] First option"
+        },
+        {
+          "text": "[Sample] Second option"
+        },
+        {
+          "text": "[Sample] Third option"
+        },
+        {
+          "text": "[Sample] Fourth option"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[Sample, unverified] concept",
+        "reasoning": "[Sample, unverified] reasoning",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "18",
+          "sortKey": 18,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-19-family-a",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ১৯] পরিবারের প্রথম সদস্য।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ১৯",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "19",
+          "sortKey": 19,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "family": {
+        "familyKey": "golden-sample-family-01",
+        "variantType": "REWORDED"
+      },
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-20-family-b",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২০] পরিবারের দ্বিতীয় সদস্য (ভিন্ন সঠিক উত্তর)।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 3,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ২০",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "20",
+          "sortKey": 20,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "family": {
+        "familyKey": "golden-sample-family-01",
+        "variantType": "REWORDED"
+      },
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-21-three-appearances",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২১] তিনবার এসেছে (দুই বোর্ড, দুই বছর)।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ২১",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "21",
+          "sortKey": 21,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        },
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "21",
+          "sortKey": 21,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (RAJ 2025)"
+        },
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "21",
+          "sortKey": 21,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2023)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-22-unmapped-board-question",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২২] কোনো অধ্যায়ে ম্যাপ করা নেই।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ২২",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "22",
+          "sortKey": 22,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-23-two-mappings",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২৩] দুটি অধ্যায়ে ম্যাপ করা।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ২৩",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        },
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 2
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "23",
+          "sortKey": 23,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-24-all-boards-paper",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২৪] সব বোর্ডের সমন্বিত প্রশ্নপত্রে এসেছে।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ২৪",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "ALL_BOARDS",
+          "examKind": "HSC_BOARD",
+          "year": 2024,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "COMBINED",
+          "set": null,
+          "questionNumber": "24",
+          "sortKey": 24,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (ALL_BOARDS 2024)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-25-short-syllabus-paper",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২৫] সংক্ষিপ্ত সিলেবাসের প্রশ্নপত্রে এসেছে।",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "[নমুনা — যাচাই করা হয়নি] ধারণা ২৫",
+        "reasoning": "[নমুনা — যাচাই করা হয়নি] যুক্তি",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "kinetic-energy",
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2022,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "25",
+          "sortKey": 25,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2022)",
+          "syllabusVariant": "SHORT_2022"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-26-cq-four-sub-figure",
+      "type": "CQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২৬] উদ্দীপক: $\\ce{N2 + 3H2 <=> 2NH3}$\n\n![স্বচ্ছ ডায়াগ্রাম (নমুনা)](asset:file:assets/web/diagram-alpha.webp)",
+      "subQuestions": [
+        {
+          "label": "KA",
+          "prompt": "[নমুনা] উপপ্রশ্ন (1 নম্বর)",
+          "marks": 1,
+          "cognitiveLevel": "KNOWLEDGE",
+          "answer": {
+            "text": "[নমুনা — যাচাই করা হয়নি] উত্তর (KA)",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "KHA",
+          "prompt": "[নমুনা] উপপ্রশ্ন (2 নম্বর)",
+          "marks": 2,
+          "cognitiveLevel": "COMPREHENSION",
+          "answer": {
+            "text": "[নমুনা — যাচাই করা হয়নি] উত্তর (KHA)",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GA",
+          "prompt": "[নমুনা] উপপ্রশ্ন (3 নম্বর)",
+          "marks": 3,
+          "cognitiveLevel": "APPLICATION",
+          "answer": {
+            "text": "[নমুনা — যাচাই করা হয়নি] উত্তর (GA)",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GHA",
+          "prompt": "[নমুনা] উপপ্রশ্ন (4 নম্বর)",
+          "marks": 4,
+          "cognitiveLevel": "HIGHER_ABILITY",
+          "answer": {
+            "text": "[নমুনা — যাচাই করা হয়নি] উত্তর (GHA)",
+            "origin": "HUMAN"
+          }
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "CQ",
+          "set": null,
+          "questionNumber": "26",
+          "sortKey": 26,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "assets": [
+        {
+          "ref": "file:assets/web/diagram-alpha.webp",
+          "altBn": "স্বচ্ছ ডায়াগ্রাম (নমুনা)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    },
+    {
+      "importKey": "golden-sample-27-cq-nonstandard-marks",
+      "type": "CQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা ২৭] উদ্দীপক: $v = u + at$",
+      "subQuestions": [
+        {
+          "label": "KA",
+          "prompt": "[নমুনা] উপপ্রশ্ন (1 নম্বর)",
+          "marks": 1,
+          "cognitiveLevel": "KNOWLEDGE",
+          "answer": {
+            "text": "[নমুনা — যাচাই করা হয়নি] উত্তর (KA)",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "KHA",
+          "prompt": "[নমুনা] উপপ্রশ্ন (2 নম্বর)",
+          "marks": 2,
+          "cognitiveLevel": "COMPREHENSION",
+          "answer": {
+            "text": "[নমুনা — যাচাই করা হয়নি] উত্তর (KHA)",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GA",
+          "prompt": "[নমুনা] উপপ্রশ্ন (2 নম্বর)",
+          "marks": 2,
+          "cognitiveLevel": "APPLICATION",
+          "answer": {
+            "text": "[নমুনা — যাচাই করা হয়নি] উত্তর (GA)",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GHA",
+          "prompt": "[নমুনা] উপপ্রশ্ন (3 নম্বর)",
+          "marks": 3,
+          "cognitiveLevel": "HIGHER_ABILITY",
+          "answer": {
+            "text": "[নমুনা — যাচাই করা হয়নি] উত্তর (GHA)",
+            "origin": "HUMAN"
+          }
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2025,
+          "subject": "PHY",
+          "paper": 1,
+          "section": "CQ",
+          "set": null,
+          "questionNumber": "27",
+          "sortKey": 27,
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2025)"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden structural fixture: placeholder text, arbitrary key, not verified"
+      }
+    }
+  ]
+}

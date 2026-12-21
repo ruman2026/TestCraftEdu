@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "CREATE_ONLY",
+  "batchLabel": "golden-sample negative: broken formula",
+  "records": [
+    {
+      "importKey": "golden-sample-neg-formula",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": true,
+      "stem": "[নমুনা] ভাঙা সূত্র: $\\frac{1$",
+      "options": [
+        {
+          "text": "[নমুনা] প্রথম বিকল্প"
+        },
+        {
+          "text": "[নমুনা] দ্বিতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] তৃতীয় বিকল্প"
+        },
+        {
+          "text": "[নমুনা] চতুর্থ বিকল্প"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      }
+    }
+  ]
+}

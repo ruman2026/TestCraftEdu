@@ -1,4 +1,4 @@
-import { mkdir, stat, writeFile, rename } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile, rename } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -14,6 +14,8 @@ import path from 'node:path';
 export interface AssetStore {
   put(key: string, bytes: Uint8Array): Promise<void>;
   has(key: string): Promise<boolean>;
+  /** The stored bytes, or null when the key is unknown. */
+  get(key: string): Promise<Uint8Array | null>;
 }
 
 export interface StagedAsset {
@@ -49,6 +51,13 @@ export function createFsAssetStore(dir: string): AssetStore {
         return (await stat(resolve(key))).isFile();
       } catch {
         return false;
+      }
+    },
+    async get(key) {
+      try {
+        return await readFile(resolve(key));
+      } catch {
+        return null;
       }
     },
   };

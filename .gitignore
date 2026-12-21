@@ -14,3 +14,6 @@ apps/web/e2e/.results/
 apps/web/.next-gallery/
 apps/web/.next-flows/
 apps/web/AGENTS.md
+
+# Real hand-checked Golden Dataset (PRD N.3): kept out of git, loaded by tests when present
+fixtures/golden/real/

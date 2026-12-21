@@ -33,7 +33,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
     key: 'questions',
     href: '/admin/questions',
     action: 'question.edit',
-    built: false,
+    built: true,
     slice: 'P1-S8',
   },
 ];

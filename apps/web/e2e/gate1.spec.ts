@@ -46,6 +46,26 @@ const SCREENS: Shot[] = [
   },
   { entry: 'adm-03', states: ['success', 'loading', 'error', 'offline', 'forbidden'] },
   {
+    entry: 'adm-07',
+    states: ['success', 'needs-chapter', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+  },
+  {
+    entry: 'adm-08',
+    states: [
+      'cq',
+      'mcq',
+      'multiple-completion',
+      'passage',
+      'table-svg',
+      'printed',
+      'width-390',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+  },
+  {
     entry: 'ov-01',
     states: [
       'create-subject',

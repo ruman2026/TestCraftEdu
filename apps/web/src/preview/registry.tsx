@@ -29,7 +29,16 @@ import {
   type ReportPreview,
 } from '@/components/admin/imports/import-report-view';
 import { formatWhen } from '@/components/admin/imports/chips';
+import {
+  QuestionListView,
+  type QuestionListStatus,
+} from '@/components/admin/questions/question-list-view';
+import {
+  QuestionPreviewView,
+  type QuestionPreviewStatus,
+} from '@/components/admin/questions/question-preview-view';
 import * as im from './import-mocks';
+import * as qm from './question-mocks';
 import {
   ErrorView,
   ForbiddenView,
@@ -174,6 +183,69 @@ function historyPage({ state, role, lang }: PreviewCtx) {
       nav={visibleNav(user, { includeUnbuilt: true })}
       status={status}
       batches={status === 'empty' ? [] : im.HISTORY_BATCHES}
+      referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** ADM-07. 'needs-chapter' shows the filtered list (B.1 criterion 3). */
+function questionListPage({ state, role, lang }: PreviewCtx) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  if (state === 'forbidden' || !can(user, 'question.edit')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('question.edit') as NeededRole} />;
+  }
+  const needs = state === 'needs-chapter';
+  const status: QuestionListStatus =
+    state === 'loading' || state === 'empty' || state === 'error' || state === 'offline'
+      ? state
+      : 'success';
+  return (
+    <QuestionListView
+      t={t}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      status={status}
+      items={
+        status === 'empty'
+          ? []
+          : needs
+            ? qm.MOCK_LIST.filter((q) => q.mappingCount === 0)
+            : qm.MOCK_LIST
+      }
+      filters={needs ? { needsChapter: true } : status === 'empty' ? { type: 'CQ' } : {}}
+      options={qm.MOCK_FILTER_OPTIONS}
+      moreHref={
+        status === 'success' && !needs
+          ? '/admin/questions?cursor=0190a000-0000-7000-8000-0000000000ff'
+          : null
+      }
+      referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** ADM-08: states are the question shapes of the Golden Dataset plus the page states. */
+function questionPreviewPage({ state, role, lang }: PreviewCtx) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  if (state === 'forbidden' || !can(user, 'question.edit')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('question.edit') as NeededRole} />;
+  }
+  const status: QuestionPreviewStatus =
+    state === 'loading' || state === 'error' || state === 'offline' ? state : 'success';
+  const key = state === 'width-390' ? 'cq' : state;
+  const question =
+    status === 'loading' || status === 'error' ? null : (qm.MOCK_PREVIEWS[key] ?? qm.MOCK_CQ);
+  return (
+    <QuestionPreviewView
+      t={t}
+      lang={lang}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      status={status}
+      question={question}
+      initialWidth={state === 'width-390' ? '390' : state === 'cq' ? '360' : 'full'}
       referenceId={REFERENCE_ID}
     />
   );
@@ -437,6 +509,34 @@ export const ENTRIES: readonly Entry[] = [
       'forbidden',
     ],
     render: (c) => reportPage(c),
+  },
+  {
+    id: 'adm-07',
+    title: 'ADM-07 Question list',
+    route: '/admin/questions',
+    usesRole: true,
+    states: ['success', 'needs-chapter', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => questionListPage(c),
+  },
+  {
+    id: 'adm-08',
+    title: 'ADM-08 Question preview',
+    route: '/admin/questions/[publicCode]',
+    usesRole: true,
+    states: [
+      'cq',
+      'mcq',
+      'multiple-completion',
+      'passage',
+      'table-svg',
+      'printed',
+      'width-390',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+    render: (c) => questionPreviewPage(c),
   },
   {
     id: 'ov-01',
