@@ -58,7 +58,7 @@ describe('asset clean-up (PRD M.7)', () => {
     const unknown = stagingKey(uuidv7(), sha(2), 'png');
     await store.put(unknown, bytes);
 
-    expect((await cleanupAssets(prisma, store, now)).staging).toBe(4);
+    expect((await cleanupAssets(prisma, store, now)).stagingDeleted).toBe(4);
     for (const k of [discarded, failed, rolledBack, old]) expect(await store.has(k)).toBe(false);
     for (const k of [waiting, fresh, unknown]) expect(await store.has(k)).toBe(true);
 
@@ -67,7 +67,7 @@ describe('asset clean-up (PRD M.7)', () => {
     expect(await store.has(waiting)).toBe(true);
   });
 
-  it('removes library files without a row once they are a day old, and never one with a row', async () => {
+  it('reports day-old library files without a row and deletes none of them', async () => {
     const used = libraryKey({ sha256: sha(3), ext: 'png' });
     const orphan = libraryKey({ sha256: sha(4), ext: 'png' });
     const archived = libraryKey({ sha256: sha(5), ext: 'png', original: true });
@@ -83,11 +83,9 @@ describe('asset clean-up (PRD M.7)', () => {
       },
     });
 
-    expect((await cleanupAssets(prisma, store, now)).orphans).toBe(0); // too young
-    expect((await cleanupAssets(prisma, store, later(2 * DAY))).orphans).toBe(2);
-    expect(await store.has(used)).toBe(true);
-    expect(await store.has(orphan)).toBe(false);
-    expect(await store.has(archived)).toBe(false);
+    expect((await cleanupAssets(prisma, store, now)).orphansFound).toBe(0); // too young
+    expect((await cleanupAssets(prisma, store, later(2 * DAY))).orphansFound).toBe(2);
+    for (const k of [used, orphan, archived]) expect(await store.has(k)).toBe(true);
   });
 
   it('sweeps old upload temp directories and nothing else', async () => {

@@ -12,7 +12,6 @@ import { DomainError } from '@/lib/auth/errors';
 import { loadAuthUser } from '@/lib/auth/user-context';
 import type { ImportMode } from '@/dto/admin/imports';
 import { getAssetStore, libraryKey, type AssetStore, type StagedAsset } from './asset-store';
-import { MEDIA_LIBRARY_LOCK } from './cleanup';
 import { executeRecord, RecordFailure } from './execute';
 import { buildAssetIndex, newPlanState, planRecord, RefCache, type PlanContext } from './plan';
 import { emptyCounts, hasError, type BatchCounts, type Decision, type RowAction } from './types';
@@ -150,8 +149,8 @@ async function loadStaged(prisma: PrismaClient, batchId: string): Promise<Staged
 
 /**
  * Commit time: the package files become media-library rows, then each file is copied from staging to its
- * permanent key. Rows come FIRST, under a lock shared with the orphan clean-up, so a file being committed is
- * never deleted as an orphan. Idempotent (sha256 is unique). False when a file is no longer anywhere.
+ * permanent key. Rows come FIRST, so the library never holds a file the database does not know. Idempotent
+ * (sha256 is unique; a retry copies whatever is still missing). False when a file is no longer anywhere.
  */
 async function ensureStagedAssets(
   prisma: PrismaClient,
@@ -161,26 +160,23 @@ async function ensureStagedAssets(
 ): Promise<boolean> {
   if (staged.length === 0) return true;
   const bySha = new Map(staged.map((s) => [s.sha256, s]));
-  const rows = await prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${MEDIA_LIBRARY_LOCK}))`;
-    await tx.mediaAsset.createMany({
-      data: [...bySha.values()].map((s) => ({
-        id: uuidv7(),
-        r2Key: libraryKey(s),
-        sha256: s.sha256,
-        mimeType: s.mimeType,
-        widthPx: s.widthPx,
-        heightPx: s.heightPx,
-        bytes: s.bytes,
-        createdById,
-      })),
-      skipDuplicates: true,
-    });
-    return tx.mediaAsset.findMany({
-      where: { sha256: { in: [...bySha.keys()] } },
-      select: { sha256: true, r2Key: true },
-    });
-  }, TX);
+  await prisma.mediaAsset.createMany({
+    data: [...bySha.values()].map((s) => ({
+      id: uuidv7(),
+      r2Key: libraryKey(s),
+      sha256: s.sha256,
+      mimeType: s.mimeType,
+      widthPx: s.widthPx,
+      heightPx: s.heightPx,
+      bytes: s.bytes,
+      createdById,
+    })),
+    skipDuplicates: true,
+  });
+  const rows = await prisma.mediaAsset.findMany({
+    where: { sha256: { in: [...bySha.keys()] } },
+    select: { sha256: true, r2Key: true },
+  });
   for (const row of rows) {
     const source = bySha.get(row.sha256);
     if (!source || (await store.has(row.r2Key))) continue;

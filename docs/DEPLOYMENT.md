@@ -106,6 +106,9 @@ services:
       NODE_ENV: production
       NODE_OPTIONS: --max-old-space-size=512
       PORT: "3000"
+      IMPORT_TMP_DIR: /srv/hsc/staging/imports # §2.5
+    volumes:
+      - /srv/hsc/staging/imports:/srv/hsc/staging/imports
     ports:
       - "127.0.0.1:3100:3000"     # host proxy (Option A) connects here
     tmpfs:
@@ -287,7 +290,8 @@ DNS checklist (Cloudflare DNS), done before the first real email:
 - **Temp space (intentional deviation from "temp files go to tmpfs").** The upload is streamed to a temp file under `IMPORT_TMP_DIR`, a directory on the 60 GB data volume, `/srv/hsc/staging/imports` (create it once, owner uid 1001; mounted into `web` only, see `infra/docker-compose.yml`). A 256 MB tmpfs would count against the 768 MB `web` limit, and the founder decided not to raise that limit. The route deletes each temp file in a `finally`; directories left by a crash are swept by the next upload once they are 6 hours old.
 - **Image storage (P1-S9).** R2 in production, a directory in development (`ASSET_STORE_DIR`). Staging `imports/<batchId>/…`; the commit inserts `MediaAsset` rows and copies to `media/<2 hex>/<sha>.<ext>`; unreferenced `assets/original/` files go to `originals/…`. **Two buckets:** `R2_MEDIA_BUCKET` (only `media/`; the only one that may ever get a public domain) and `R2_PRIVATE_BUCKET` (`imports/`, `originals/`). Both `web.env` and `worker.env` need `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_MEDIA_BUCKET`, `R2_PRIVATE_BUCKET` (`R2_REGION` defaults to `auto`). The token is scoped to these two buckets with object read, write **and delete**; it is not the backup token. Production refuses to use a directory.
 - **Public delivery** is not set up yet: `/media/…` is served by the app to staff only. Before Phase 2 makes it public, SVG responses need the same `Content-Security-Policy` the app route sends, because the server does not sanitize SVG (the content CLI does).
-- **Clean-up** (worker, at start and every 6 hours): staged files of discarded, failed and rolled-back batches, and of committed batches after 30 days; files with no batch or no `MediaAsset` row once 24 hours old.
+- **Clean-up** (worker, at start and every 6 hours): staged files of discarded, failed and rolled-back batches, and of committed batches after 30 days; staged files with no batch once 24 hours old. Library files with no `MediaAsset` row are only counted and logged, never deleted.
+- **One set of buckets per environment.** Staging runs locally with Docker Compose (PRD M.14), not on the VPS, and uses its own two buckets and token. Never point it at the production buckets.
 - **Queues** (created by the worker, §2.4): `import-validate` (standard; retry 1, expire 30 min, retention 1 h, delete after 24 h, warning at 10) and `import-write` (`singleton` policy; expire 1 h, retention 1 h, delete after 24 h, warning at 5). In pg-boss 12, `singleton` means one active job with any number queued: it never rejects. The limits PRD E.8 states (at most 3 waiting validations, one commit at a time) are therefore enforced in the database: the admission count in `createBatch` and the partial unique index `import_batch_one_committing`.
 - **Worker bundle.** The worker imports the web import code through `tsconfig` paths (`@/*` → `../web/src/*`) and esbuild aliases, so it carries `@hsc/content-format`, `ajv`, `katex`, `markdown-it` and `sanitize-html`. One record is processed at a time and the payload is read once per job (≤ 20 MB), inside the worker's 384 MB budget.
 - **Retention.** `ImportPayload` (the uploaded file) is deleted when a batch is discarded, rolled back, or committed with no failed rows. When rows failed, it is replaced by the small "failed rows" file behind the download button and stays until the batch is rolled back.

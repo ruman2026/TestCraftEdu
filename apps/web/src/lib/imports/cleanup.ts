@@ -6,11 +6,9 @@ import { ORIGINALS_PREFIX, type AssetStore, type StoredObject } from './asset-st
 // Disk and bucket hygiene for import files (PRD M.7). Runs in the worker; pages of 1,000 keys, nothing
 // held beyond the current page.
 
-/** Shared with the commit, which inserts MediaAsset rows under this lock before it copies the files. */
-export const MEDIA_LIBRARY_LOCK = 'media-library';
 /** Committed uploads keep their staged files this long (PRD M.7). */
 export const COMMITTED_KEEP_DAYS = 30;
-/** Files with no database row are left alone this long (an upload or commit may still be running). */
+/** Files with no database row are left alone, and not reported, for this long. */
 export const ORPHAN_MIN_AGE_MS = 24 * 60 * 60_000;
 const UPLOAD_TMP_MAX_AGE_MS = 6 * 60 * 60_000;
 
@@ -75,42 +73,39 @@ async function cleanStaging(prisma: PrismaClient, store: AssetStore, now: Date):
   return deleted;
 }
 
-async function cleanOrphans(
+/**
+ * Library files with no MediaAsset row are COUNTED, never deleted. This app cannot create one (the row is
+ * written before the file and rows are never removed), so such a file belongs to something else sharing the
+ * store: another database, a restore to an earlier point. Deleting it could break image URLs that are
+ * already written into immutable version HTML.
+ */
+async function countOrphans(
   prisma: PrismaClient,
   store: AssetStore,
   prefix: string,
   now: Date,
 ): Promise<number> {
-  let deleted = 0;
+  let found = 0;
   for await (const page of store.list(prefix)) {
     const old = page.filter((o) => now.getTime() - o.modifiedAt.getTime() >= ORPHAN_MIN_AGE_MS);
     if (old.length === 0) continue;
-    deleted += await prisma.$transaction(
-      async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${MEDIA_LIBRARY_LOCK}))`;
-        const rows = await tx.mediaAsset.findMany({
-          where: { r2Key: { in: old.map((o) => o.key) } },
-          select: { r2Key: true },
-        });
-        const used = new Set(rows.map((r) => r.r2Key));
-        const orphans = old.filter((o) => !used.has(o.key));
-        for (const o of orphans) await store.delete(o.key);
-        return orphans.length;
-      },
-      { timeout: 10 * 60_000, maxWait: 10_000 },
-    );
+    const rows = await prisma.mediaAsset.findMany({
+      where: { r2Key: { in: old.map((o) => o.key) } },
+      select: { r2Key: true },
+    });
+    found += old.length - rows.length;
   }
-  return deleted;
+  return found;
 }
 
 export async function cleanupAssets(
   prisma: PrismaClient,
   store: AssetStore,
   now = new Date(),
-): Promise<{ staging: number; orphans: number }> {
-  const staging = await cleanStaging(prisma, store, now);
-  let orphans = 0;
+): Promise<{ stagingDeleted: number; orphansFound: number }> {
+  const stagingDeleted = await cleanStaging(prisma, store, now);
+  let orphansFound = 0;
   for (const prefix of ['media/', ORIGINALS_PREFIX])
-    orphans += await cleanOrphans(prisma, store, prefix, now);
-  return { staging, orphans };
+    orphansFound += await countOrphans(prisma, store, prefix, now);
+  return { stagingDeleted, orphansFound };
 }

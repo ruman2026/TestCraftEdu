@@ -113,12 +113,16 @@ export function createFsAssetStore(dir: string): AssetStore {
   };
 }
 
+/** One directory per database, so dev, tests and E2E never see (or clean up) each other's files. */
+function defaultDir(): string {
+  const db = /\/([A-Za-z0-9_-]+)(\?|$)/.exec(process.env['DATABASE_URL'] ?? '')?.[1];
+  return path.join(os.tmpdir(), 'hsc-assets', db ?? 'default');
+}
+
 let shared: AssetStore | undefined;
 export function getAssetStore(): AssetStore {
   if (shared) return shared;
   const env = parseAssetStoreEnv(process.env);
-  shared = env.r2
-    ? createR2AssetStore(env.r2)
-    : createFsAssetStore(env.dir ?? path.join(os.tmpdir(), 'hsc-assets'));
+  shared = env.r2 ? createR2AssetStore(env.r2) : createFsAssetStore(env.dir ?? defaultDir());
   return shared;
 }

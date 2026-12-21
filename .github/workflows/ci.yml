@@ -62,6 +62,11 @@ jobs:
         run: pnpm --filter @hsc/db exec prisma migrate deploy
         env:
           DATABASE_URL: postgresql://hsc_owner:hsc_test_password@localhost:5433/hsc_e2e
+      - name: Give the app roles passwords (the deploy step of DEPLOYMENT §2.6)
+        run: >
+          psql postgresql://hsc_owner:hsc_test_password@localhost:5433/hsc_e2e -v ON_ERROR_STOP=1
+          -c "ALTER ROLE app_web PASSWORD 'hsc_test_password'"
+          -c "ALTER ROLE app_worker PASSWORD 'hsc_test_password'"
       - run: pnpm --filter @hsc/web exec playwright install --with-deps chromium
       - name: Build the worker (the import flow test starts it)
         run: pnpm --filter @hsc/worker build

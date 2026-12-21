@@ -88,7 +88,7 @@ Node 24 LTS (`.nvmrc`), pnpm 12. Run from the repo root.
 - `pnpm install` then `pnpm db:generate` (generates the Prisma client; it is git-ignored)
 - `pnpm dev` (web on :3000; needs `DATABASE_URL`, see `.env.example`)
 - `pnpm typecheck`, `pnpm lint` (ESLint + Prettier check), `pnpm format`
-- `pnpm test` (unit); `pnpm test:int` (real PostgreSQL: first run `docker compose -f infra/docker-compose.dev.yml --profile test up -d --wait db-test`)
+- `pnpm test` (unit); `pnpm test:int` (real PostgreSQL: first run `docker compose -f infra/docker-compose.dev.yml --profile test up -d --wait db-test minio-test`)
 - `pnpm db:migrate` (dev DB: `docker compose -f infra/docker-compose.dev.yml up -d --wait db`)
 - `pnpm check:prisma-pin`, `pnpm check:ai-guard` (also run in CI)
 - `pnpm e2e` runs Playwright: the Gate 1 UI gallery (axe, 360/1280 screenshots) and the real auth flows. The flows need a migrated `hsc_e2e` database in the test container: `docker exec hsc-dev-db-test-1 psql -U hsc_owner -d postgres -c "CREATE DATABASE hsc_e2e"` once, then `DATABASE_URL=postgresql://hsc_owner:hsc_test_password@localhost:5433/hsc_e2e pnpm --filter @hsc/db exec prisma migrate deploy` (kept apart from `hsc_test` so e2e emails never pollute integration tests)
