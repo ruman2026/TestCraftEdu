@@ -5,7 +5,7 @@ import {
   importWriteJobSchema,
   type Logger,
 } from '@hsc/runtime';
-import { runCommit, runValidation } from '@/lib/imports/batch';
+import { abandonBatch, runCommit, runValidation } from '@/lib/imports/batch';
 import { runRollback } from '@/lib/imports/rollback';
 
 export interface QueuedJob {
@@ -66,54 +66,31 @@ export const STALE_MINUTES_PERIODIC = 10;
 
 /** Re-queues without progress before a batch is abandoned. */
 export const MAX_REQUEUES = 3;
+export const REQUEUE_KEY = 'import.requeue.';
 
 /**
  * A job that kills the worker (out of memory) is re-queued at every restart, which would restart the
- * worker for ever and stop email and alerts with it. Counts re-queues that made no progress (in
- * SystemHealth, which survives the crash) and ends the batch once there are too many.
+ * worker for ever and stop email and alerts with it. Counts the re-queues of one phase that saved no
+ * further row (in SystemHealth, which survives the crash) and ends the batch after too many.
  */
-async function giveUp(
-  prisma: PrismaClient,
-  batchId: string,
-  committing: boolean,
-): Promise<boolean> {
-  const key = `import.requeue.${batchId}`;
+async function giveUp(prisma: PrismaClient, batchId: string, status: string): Promise<boolean> {
+  const key = `${REQUEUE_KEY}${batchId}.${status}`;
   const done = await prisma.importRow.count({ where: { batchId, committedAt: { not: null } } });
   const row = await prisma.systemHealth.findUnique({ where: { key }, select: { detail: true } });
   const last = row?.detail as { requeues: number; done: number } | null | undefined;
   const requeues = last && last.done === done ? last.requeues + 1 : 1;
+  if (requeues > MAX_REQUEUES) {
+    await abandonBatch(prisma, batchId);
+    await prisma.systemHealth.deleteMany({ where: { key } });
+    return true;
+  }
   const detail = { requeues, done };
   await prisma.systemHealth.upsert({
     where: { key },
     create: { key, lastSeenAt: new Date(), detail },
     update: { lastSeenAt: new Date(), detail },
   });
-  if (requeues <= MAX_REQUEUES) return false;
-
-  const batch = await prisma.importBatch.findUniqueOrThrow({
-    where: { id: batchId },
-    select: { counts: true },
-  });
-  await prisma.importBatch.update({
-    where: { id: batchId },
-    data: {
-      // Rows already saved stay saved; PARTIAL keeps them visible and open to rollback.
-      status: committing && done > 0 ? 'PARTIAL' : 'FAILED',
-      ...(committing && done > 0 ? { committedAt: new Date() } : {}),
-      counts: {
-        ...(batch.counts as Record<string, number>),
-        fileMessages: [
-          {
-            level: 'ERROR',
-            code: 'COMMIT_FAILED',
-            field: '',
-            text: 'the server could not process this file; split it into smaller files',
-          },
-        ],
-      },
-    },
-  });
-  return true;
+  return false;
 }
 
 /**
@@ -129,13 +106,20 @@ export async function reconcileImports(cfg: {
   sendCommit: (batchId: string, requestedById: string) => Promise<unknown>;
 }): Promise<void> {
   const cutoff = new Date(Date.now() - cfg.staleMinutes * 60_000);
+  // Counters of batches that went on to finish.
+  await cfg.prisma.systemHealth.deleteMany({
+    where: {
+      key: { startsWith: REQUEUE_KEY },
+      lastSeenAt: { lt: new Date(Date.now() - 7 * 24 * 60 * 60_000) },
+    },
+  });
   const stale = await cfg.prisma.importBatch.findMany({
     where: { status: { in: ['VALIDATING', 'COMMITTING'] }, updatedAt: { lt: cutoff } },
     select: { id: true, status: true, createdById: true },
     take: 10,
   });
   for (const b of stale) {
-    if (await giveUp(cfg.prisma, b.id, b.status === 'COMMITTING')) {
+    if (await giveUp(cfg.prisma, b.id, b.status)) {
       cfg.log.error('import abandoned after repeated crashes', { batchId: b.id, status: b.status });
       continue;
     }
