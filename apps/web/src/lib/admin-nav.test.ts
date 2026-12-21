@@ -30,10 +30,23 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
   it('Admin (payments role) sees only the home link among the Phase 1 screens', () => {
     expect(keys(['ADMIN'])).toEqual(['home']);
   });
-  it('production hides unbuilt screens: Home, the P1-S3 screens and the P1-S6 imports exist so far', () => {
-    expect(keys(['SUPER_ADMIN'], false)).toEqual(['home', 'academic', 'examBodies', 'imports']);
-    expect(keys(['CONTENT_ADMIN'], false)).toEqual(['home', 'academic', 'examBodies', 'imports']);
-    expect(keys(['CONTENT_EDITOR'], false)).toEqual(['home']);
+  it('production hides unbuilt screens: Home, P1-S3, P1-S6 imports and the P1-S8 question list exist so far', () => {
+    expect(keys(['SUPER_ADMIN'], false)).toEqual([
+      'home',
+      'academic',
+      'examBodies',
+      'imports',
+      'questions',
+    ]);
+    expect(keys(['CONTENT_ADMIN'], false)).toEqual([
+      'home',
+      'academic',
+      'examBodies',
+      'imports',
+      'questions',
+    ]);
+    // A Content Editor reads questions (question.edit) but cannot open import or academic screens (B.1 criterion 9).
+    expect(keys(['CONTENT_EDITOR'], false)).toEqual(['home', 'questions']);
     expect(canStartImport(u(['CONTENT_ADMIN']))).toBe(true);
     expect(canStartImport(u(['CONTENT_EDITOR']))).toBe(false);
     expect(canStartImport(u(['CONTENT_ADMIN']), { includeUnbuilt: true })).toBe(true);

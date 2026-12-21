@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { fmt, formatCount, type Dict, type Lang } from '@/i18n';
 import type { ImportDecision, ImportDecisionValues, ImportRowDetailDTO } from '@/dto/admin/imports';
@@ -114,6 +115,14 @@ export function RowDrawer({
         <div className="flex flex-wrap items-center gap-2">
           <ActionChip t={t} action={row.action} />
           <span className="num text-caption text-ink-subtle">{row.importKey}</span>
+          {row.questionCode && (
+            <Link
+              href={`/admin/questions/${row.questionCode}`}
+              className="inline-flex min-h-11 items-center text-ui text-brand underline"
+            >
+              {fmt(t.imports.drawer.openQuestion, { code: row.questionCode })}
+            </Link>
+          )}
         </div>
 
         {loading ? (

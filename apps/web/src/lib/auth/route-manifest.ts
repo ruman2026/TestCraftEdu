@@ -30,8 +30,9 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/admin/imports/[batchId]', kind: 'page', action: 'import.run' }, // ADM-06
   { path: '/api/admin/imports', kind: 'api', action: 'import.run' }, // upload (POST)
   { path: '/api/admin/imports/[batchId]/failed-rows', kind: 'api', action: 'import.run' },
-  // Planned: authorization is verified now, routes arrive later (B.1 criterion 9).
-  { path: '/admin/questions', kind: 'page', action: 'question.edit', planned: { slice: 'P1-S8' } },
+  { path: '/admin/questions', kind: 'page', action: 'question.edit' }, // ADM-07
+  { path: '/admin/questions/[publicCode]', kind: 'page', action: 'question.edit' }, // ADM-08
+  { path: '/media/[...key]', kind: 'api', action: 'question.edit' }, // question images (admin until R2)
 ];
 
 /** Public (guest-allowed) auth pages are not protected routes and are intentionally absent. */

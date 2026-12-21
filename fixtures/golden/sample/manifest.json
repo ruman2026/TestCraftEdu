@@ -1,0 +1,54 @@
+{
+  "cliVersion": "golden-sample",
+  "katexVersion": "n/a",
+  "files": [
+    {
+      "path": "assets/original/diagram-alpha.png",
+      "sha256": "2e818a30a5d4a9687b49d06fb0764da4931959e4e5f99a15e056bfd3f2c2bfc8",
+      "bytes": 9248,
+      "width": 640,
+      "height": 400,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/diagram-alpha.webp",
+      "sha256": "0becae9d1634cb461bf88499042ba9088a1b8e648af1f348c2bc696fc17f8f08",
+      "bytes": 8378,
+      "width": 640,
+      "height": 400,
+      "derivedFrom": "assets/original/diagram-alpha.png"
+    },
+    {
+      "path": "assets/original/stim-figure.png",
+      "sha256": "f15b4220b5d368b67bb9a8b9e51d6960143fcd4c65f36260e332d1cf27f183d8",
+      "bytes": 3927,
+      "width": 640,
+      "height": 360,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/stim-figure.webp",
+      "sha256": "bdb39a92b2d9afda70313be12bbff98b740dff254f93aa271e08c90c227aa978",
+      "bytes": 2782,
+      "width": 640,
+      "height": 360,
+      "derivedFrom": "assets/original/stim-figure.png"
+    },
+    {
+      "path": "assets/original/diagram-vector.svg",
+      "sha256": "8b7f215b1d65f0c11defd1ad2b21b5c0432011fbfaa9c7eadb477f6702de73f3",
+      "bytes": 324,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/diagram-vector.svg",
+      "sha256": "8b7f215b1d65f0c11defd1ad2b21b5c0432011fbfaa9c7eadb477f6702de73f3",
+      "bytes": 324,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/diagram-vector.svg"
+    }
+  ]
+}

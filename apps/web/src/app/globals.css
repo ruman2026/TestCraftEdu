@@ -145,3 +145,86 @@
 html:has(dialog[open]) {
   overflow: hidden;
 }
+
+/*
+ * Rich question content (DESIGN_SYSTEM §2.6, §4.4.3): pre-rendered HTML from content-format.
+ * Display math and wide tables scroll sideways inside their own region; diagrams sit in a white frame so a
+ * transparent image stays readable in any theme; multiple-completion statements hang their numerals.
+ */
+@layer components {
+  .rich {
+    overflow-wrap: normal;
+  }
+  .rich > :first-child {
+    margin-top: 0;
+  }
+  .rich > :last-child {
+    margin-bottom: 0;
+  }
+  .rich p {
+    margin: 0 0 0.5em;
+  }
+  .rich ul,
+  .rich ol {
+    margin: 0.5em 0;
+    padding-inline-start: 1.5rem;
+  }
+  .rich img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0.5rem 0;
+    padding: 8px;
+    border: 1px solid var(--color-border-hairline);
+    border-radius: 8px;
+    background: var(--color-diagram-frame);
+  }
+  /* Inline math never wraps mid-expression (KaTeX sets nowrap on .katex; kept explicit). */
+  .rich .katex {
+    white-space: nowrap;
+  }
+  /* Right fade only while there is more to scroll: the `local` cover (--rich-bg = the surface behind the text) hides the `scroll` shade at the end. */
+  .rich .katex-display,
+  .rich .table-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    max-width: 100%;
+    margin: 0.75em 0;
+    padding-inline-end: 16px;
+    background:
+      linear-gradient(to left, var(--rich-bg, var(--color-paper)) 50%, transparent) right center /
+        32px 100% no-repeat local,
+      linear-gradient(to left, rgb(28 27 34 / 0.14), transparent) right center / 16px 100% no-repeat
+        scroll;
+  }
+  .rich .katex-display > .katex {
+    white-space: nowrap;
+  }
+  .rich table {
+    border-collapse: collapse;
+    min-width: 100%;
+  }
+  .rich th,
+  .rich td {
+    border: 1px solid var(--color-border-hairline);
+    padding: 0.375rem 0.75rem;
+    text-align: start;
+    white-space: nowrap;
+  }
+  .rich th {
+    background: var(--color-tint);
+  }
+  /* §4.4.3: hanging Roman numerals i. ii. iii. in Inter, 24 px indent. */
+  .rich ol.stmts {
+    list-style: lower-roman;
+    padding-inline-start: 24px;
+    margin: 0.5em 0 0.75em;
+  }
+  .rich ol.stmts > li {
+    padding-inline-start: 0.25rem;
+  }
+  .rich ol.stmts > li::marker {
+    font-family: var(--font-latin);
+  }
+}
