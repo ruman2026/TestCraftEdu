@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to papers, with no chapters or topics, and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, with no topics, and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -35,7 +35,7 @@ describe('academic seed (P1-S3)', () => {
       subject: 5,
       subjectGroup: 5,
       paper: 9,
-      chapter: 0,
+      chapter: 81,
       topic: 0,
       body: 10,
     });
@@ -59,6 +59,28 @@ describe('academic seed (P1-S3)', () => {
     expect((await prisma.examBody.findUniqueOrThrow({ where: { slug: 'dhaka' } })).code).toBe(
       'DHA',
     );
+    const perPaper = await prisma.paper.findMany({
+      include: { subject: true, _count: { select: { chapters: true } } },
+    });
+    expect(
+      Object.fromEntries(
+        perPaper.map((p) => [`${p.subject.code}-${p.paperNo}`, p._count.chapters]),
+      ),
+    ).toEqual({
+      'PHY-1': 10,
+      'PHY-2': 11,
+      'CHEM-1': 5,
+      'CHEM-2': 5,
+      'HMATH-1': 10,
+      'HMATH-2': 10,
+      'BIO-1': 12,
+      'BIO-2': 12,
+      'ICT-0': 6,
+    });
+    const ch = await prisma.chapter.findFirstOrThrow({
+      where: { paper: { subject: { code: 'PHY' }, paperNo: 1 }, chapterNo: 1 },
+    });
+    expect(ch).toMatchObject({ slug: 'chapter-1', sortOrder: 1, status: 'ACTIVE' });
     expect(SUBJECTS).toHaveLength(5);
     expect(EXAM_BODIES).toHaveLength(10);
   });
@@ -87,8 +109,12 @@ describe('academic seed (P1-S3)', () => {
   it('only fills what is missing', async () => {
     await seedAcademic(prisma);
     await prisma.examBody.deleteMany({ where: { code: 'SYL' } });
+    await prisma.chapter.deleteMany({
+      where: { paper: { subject: { code: 'ICT' } }, chapterNo: 6 },
+    });
     const r = await seedAcademic(prisma);
-    expect(r.created).toBe(1);
+    expect(r.created).toBe(2);
+    expect(await prisma.chapter.count()).toBe(81);
     expect(await prisma.examBody.count()).toBe(10);
   });
 
