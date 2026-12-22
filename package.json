@@ -21,6 +21,7 @@
     "check:prisma-pin": "node scripts/check-prisma-pin.mjs",
     "check:no-preview": "node scripts/check-no-preview-in-build.mjs",
     "check:ai-guard": "node scripts/check-no-runtime-ai.mjs",
+    "cli": "pnpm --filter @hsc/content-cli exec tsx src/index.ts",
     "admin:grant-role": "pnpm --filter @hsc/worker exec tsx src/scripts/grant-role.ts",
     "db:seed-academic": "pnpm --filter @hsc/worker exec tsx src/scripts/seed-academic.ts"
   },
