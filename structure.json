@@ -514,23 +514,69 @@
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "angle-measurement-radian-degree",
+                "arc-length-sector-area",
+                "trigonometric-ratios-quadrants",
+                "trigonometric-identities-simplification",
+                "trigonometric-graphs-periodicity",
+                "trigonometric-domain-range"
+              ]
             },
             {
               "chapterNo": 7,
-              "topics": []
+              "topics": [
+                "associated-angles-quadrant-reduction",
+                "compound-angles-sum-difference",
+                "sum-to-product-transformation",
+                "multiple-angles-double-triple",
+                "submultiple-half-angles",
+                "conditional-triangle-identities",
+                "sine-cosine-projection-rules",
+                "triangle-area-half-angle-sides"
+              ]
             },
             {
               "chapterNo": 8,
-              "topics": []
+              "topics": [
+                "fundamentals-relations-functions",
+                "domain-codomain-range",
+                "types-of-functions",
+                "composite-functions",
+                "inverse-functions",
+                "special-functions-modulus-floor",
+                "graphs-transformations-symmetry"
+              ]
             },
             {
               "chapterNo": 9,
-              "topics": []
+              "topics": [
+                "limits-algebraic-infinity",
+                "limits-trigonometric-exponential",
+                "continuity-differentiability",
+                "basic-derivatives-product-quotient",
+                "chain-rule-inverse-trig-derivatives",
+                "implicit-logarithmic-differentiation",
+                "parametric-relative-differentiation",
+                "successive-higher-order-derivatives",
+                "tangent-normal-rate-of-change",
+                "increasing-decreasing-critical-points",
+                "maxima-minima-optimization"
+              ]
             },
             {
               "chapterNo": 10,
-              "topics": []
+              "topics": [
+                "fundamentals-standard-integrals",
+                "integration-by-substitution",
+                "trigonometric-integrals-identities",
+                "special-quadratic-standard-forms",
+                "integration-by-parts",
+                "partial-fractions-rational-integrals",
+                "definite-integrals-evaluation",
+                "definite-integral-properties",
+                "area-under-between-curves"
+              ]
             }
           ]
         },

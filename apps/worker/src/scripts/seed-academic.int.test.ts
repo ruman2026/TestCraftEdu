@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 296 topics (PHY, CHEM, HMATH paper 1 ch 1-5), and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 337 topics (PHY, CHEM, HMATH paper 1), and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 296,
+      topic: 337,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -231,15 +231,14 @@ describe('academic seed (P1-S3)', () => {
     ).toBe(86);
   });
 
-  it('seeds the approved HMATH paper 1 topics (chapters 1-5) per chapter, in order, ACTIVE and NFC', async () => {
+  it('seeds the approved HMATH paper 1 topics (chapters 1-10) per chapter, in order, ACTIVE and NFC', async () => {
     await seedAcademic(prisma);
     const chapters = await prisma.chapter.findMany({
       where: { paper: { subject: { code: 'HMATH' }, paperNo: 1 } },
       include: { topics: { orderBy: { sortOrder: 'asc' } } },
       orderBy: { chapterNo: 'asc' },
     });
-    expect(chapters.map((c) => c.topics.length).slice(0, 5)).toEqual([8, 7, 11, 9, 8]);
-    expect(chapters.slice(5).every((c) => c.topics.length === 0)).toBe(true);
+    expect(chapters.map((c) => c.topics.length)).toEqual([8, 7, 11, 9, 8, 6, 8, 7, 11, 9]);
     for (const c of chapters) {
       expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
       for (const t of c.topics) {
@@ -260,11 +259,20 @@ describe('academic seed (P1-S3)', () => {
       'determinant-equations-identities',
     ]);
     expect(chapters[4]?.topics[7]).toMatchObject({ slug: 'selection-arrangement-grouping' });
+    expect(chapters[5]?.topics.map((t) => t.slug)).toEqual([
+      'angle-measurement-radian-degree',
+      'arc-length-sector-area',
+      'trigonometric-ratios-quadrants',
+      'trigonometric-identities-simplification',
+      'trigonometric-graphs-periodicity',
+      'trigonometric-domain-range',
+    ]);
+    expect(chapters[9]?.topics[8]).toMatchObject({ slug: 'area-under-between-curves' });
     // the same slug may exist in different chapters (unique per chapter only)
     expect(chapters[1]?.topics[0]).toMatchObject({ slug: 'fundamentals-vector-types' });
     expect(
       await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'HMATH' } } } } }),
-    ).toBe(43);
+    ).toBe(84);
     // no topics outside PHY, CHEM and HMATH paper 1
     expect(
       await prisma.topic.count({
@@ -279,7 +287,7 @@ describe('academic seed (P1-S3)', () => {
         },
       }),
     ).toBe(0);
-    expect(await prisma.topic.count()).toBe(296);
+    expect(await prisma.topic.count()).toBe(337);
   });
 
   it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
@@ -320,7 +328,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(297);
+    expect(await prisma.topic.count()).toBe(338);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );
