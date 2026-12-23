@@ -28,164 +28,170 @@ export interface SeedResult {
 }
 
 export async function seedAcademic(prisma: PrismaClient): Promise<SeedResult> {
-  return prisma.$transaction(async (tx) => {
-    let created = 0;
-    let existing = 0;
-    let updated = 0;
-    /** Find by natural key; create only when missing. Never updates. */
-    const ensure = async <T>(find: () => Promise<T | null>, make: () => Promise<T>): Promise<T> => {
-      const hit = await find();
-      if (hit) {
-        existing++;
-        return hit;
-      }
-      created++;
-      return make();
-    };
+  return prisma.$transaction(
+    async (tx) => {
+      let created = 0;
+      let existing = 0;
+      let updated = 0;
+      /** Find by natural key; create only when missing. Never updates. */
+      const ensure = async <T>(
+        find: () => Promise<T | null>,
+        make: () => Promise<T>,
+      ): Promise<T> => {
+        const hit = await find();
+        if (hit) {
+          existing++;
+          return hit;
+        }
+        created++;
+        return make();
+      };
 
-    const level = await ensure(
-      () => tx.level.findUnique({ where: { code: LEVEL.code } }),
-      () => tx.level.create({ data: { id: uuidv7(), ...LEVEL, sortOrder: 1 } }),
-    );
-    const curriculum = await ensure(
-      () =>
-        tx.curriculumVersion.findUnique({
-          where: { levelId_code: { levelId: level.id, code: CURRICULUM.code } },
-        }),
-      () =>
-        tx.curriculumVersion.create({ data: { id: uuidv7(), levelId: level.id, ...CURRICULUM } }),
-    );
-    const group = await ensure(
-      () =>
-        tx.studyGroup.findUnique({
-          where: { levelId_code: { levelId: level.id, code: STUDY_GROUP.code } },
-        }),
-      () =>
-        tx.studyGroup.create({
-          data: { id: uuidv7(), levelId: level.id, ...STUDY_GROUP, sortOrder: 1 },
-        }),
-    );
-
-    for (const [i, s] of SUBJECTS.entries()) {
-      const subject = await ensure(
+      const level = await ensure(
+        () => tx.level.findUnique({ where: { code: LEVEL.code } }),
+        () => tx.level.create({ data: { id: uuidv7(), ...LEVEL, sortOrder: 1 } }),
+      );
+      const curriculum = await ensure(
         () =>
-          tx.subject.findUnique({
-            where: {
-              curriculumVersionId_code: { curriculumVersionId: curriculum.id, code: s.code },
-            },
+          tx.curriculumVersion.findUnique({
+            where: { levelId_code: { levelId: level.id, code: CURRICULUM.code } },
           }),
         () =>
-          tx.subject.create({
-            data: {
-              id: uuidv7(),
-              curriculumVersionId: curriculum.id,
-              code: s.code,
-              slug: s.slug,
-              nameBn: s.nameBn,
-              nameEn: s.nameEn,
-              sortOrder: i + 1,
-            },
+          tx.curriculumVersion.create({ data: { id: uuidv7(), levelId: level.id, ...CURRICULUM } }),
+      );
+      const group = await ensure(
+        () =>
+          tx.studyGroup.findUnique({
+            where: { levelId_code: { levelId: level.id, code: STUDY_GROUP.code } },
+          }),
+        () =>
+          tx.studyGroup.create({
+            data: { id: uuidv7(), levelId: level.id, ...STUDY_GROUP, sortOrder: 1 },
           }),
       );
-      await ensure(
-        () =>
-          tx.subjectGroup.findUnique({
-            where: { subjectId_groupId: { subjectId: subject.id, groupId: group.id } },
-          }),
-        () =>
-          tx.subjectGroup.create({
-            data: { subjectId: subject.id, groupId: group.id, isCompulsory: s.isCompulsory },
-          }),
-      );
-      for (const [j, p] of s.papers.entries()) {
-        const paper = await ensure(
+
+      for (const [i, s] of SUBJECTS.entries()) {
+        const subject = await ensure(
           () =>
-            tx.paper.findUnique({
-              where: { subjectId_paperNo: { subjectId: subject.id, paperNo: p.paperNo } },
+            tx.subject.findUnique({
+              where: {
+                curriculumVersionId_code: { curriculumVersionId: curriculum.id, code: s.code },
+              },
             }),
           () =>
-            tx.paper.create({
-              data: { id: uuidv7(), subjectId: subject.id, ...p, sortOrder: j + 1 },
+            tx.subject.create({
+              data: {
+                id: uuidv7(),
+                curriculumVersionId: curriculum.id,
+                code: s.code,
+                slug: s.slug,
+                nameBn: s.nameBn,
+                nameEn: s.nameEn,
+                sortOrder: i + 1,
+              },
             }),
         );
-        for (const c of CHAPTERS[s.code]?.[p.paperNo] ?? []) {
-          const chapter = await ensure(
+        await ensure(
+          () =>
+            tx.subjectGroup.findUnique({
+              where: { subjectId_groupId: { subjectId: subject.id, groupId: group.id } },
+            }),
+          () =>
+            tx.subjectGroup.create({
+              data: { subjectId: subject.id, groupId: group.id, isCompulsory: s.isCompulsory },
+            }),
+        );
+        for (const [j, p] of s.papers.entries()) {
+          const paper = await ensure(
             () =>
-              tx.chapter.findUnique({
-                where: { paperId_chapterNo: { paperId: paper.id, chapterNo: c.chapterNo } },
+              tx.paper.findUnique({
+                where: { subjectId_paperNo: { subjectId: subject.id, paperNo: p.paperNo } },
               }),
             () =>
-              tx.chapter.create({
-                data: {
-                  id: uuidv7(),
-                  paperId: paper.id,
-                  chapterNo: c.chapterNo,
-                  slug: `chapter-${c.chapterNo}`,
-                  nameBn: c.nameBn,
-                  nameEn: c.nameEn,
-                  sortOrder: c.chapterNo,
-                  status: 'ACTIVE',
-                },
+              tx.paper.create({
+                data: { id: uuidv7(), subjectId: subject.id, ...p, sortOrder: j + 1 },
               }),
           );
-          for (const t of TOPICS[s.code]?.[p.paperNo]?.[c.chapterNo] ?? []) {
-            const hit = await tx.topic.findUnique({
-              where: { chapterId_slug: { chapterId: chapter.id, slug: t.slug } },
-            });
-            if (!hit) {
-              await tx.topic.create({
-                data: {
-                  id: uuidv7(),
-                  chapterId: chapter.id,
-                  slug: t.slug,
-                  nameBn: t.nameBn,
-                  nameEn: t.nameEn,
-                  sortOrder: t.sortOrder,
-                  status: 'ACTIVE',
-                },
+          for (const c of CHAPTERS[s.code]?.[p.paperNo] ?? []) {
+            const chapter = await ensure(
+              () =>
+                tx.chapter.findUnique({
+                  where: { paperId_chapterNo: { paperId: paper.id, chapterNo: c.chapterNo } },
+                }),
+              () =>
+                tx.chapter.create({
+                  data: {
+                    id: uuidv7(),
+                    paperId: paper.id,
+                    chapterNo: c.chapterNo,
+                    slug: `chapter-${c.chapterNo}`,
+                    nameBn: c.nameBn,
+                    nameEn: c.nameEn,
+                    sortOrder: c.chapterNo,
+                    status: 'ACTIVE',
+                  },
+                }),
+            );
+            for (const t of TOPICS[s.code]?.[p.paperNo]?.[c.chapterNo] ?? []) {
+              const hit = await tx.topic.findUnique({
+                where: { chapterId_slug: { chapterId: chapter.id, slug: t.slug } },
               });
-              created++;
-            } else if (
-              hit.nameBn !== t.nameBn ||
-              hit.nameEn !== t.nameEn ||
-              hit.sortOrder !== t.sortOrder
-            ) {
-              await tx.topic.update({
-                where: { id: hit.id },
-                data: { nameBn: t.nameBn, nameEn: t.nameEn, sortOrder: t.sortOrder },
-              });
-              updated++;
-            } else existing++;
+              if (!hit) {
+                await tx.topic.create({
+                  data: {
+                    id: uuidv7(),
+                    chapterId: chapter.id,
+                    slug: t.slug,
+                    nameBn: t.nameBn,
+                    nameEn: t.nameEn,
+                    sortOrder: t.sortOrder,
+                    status: 'ACTIVE',
+                  },
+                });
+                created++;
+              } else if (
+                hit.nameBn !== t.nameBn ||
+                hit.nameEn !== t.nameEn ||
+                hit.sortOrder !== t.sortOrder
+              ) {
+                await tx.topic.update({
+                  where: { id: hit.id },
+                  data: { nameBn: t.nameBn, nameEn: t.nameEn, sortOrder: t.sortOrder },
+                });
+                updated++;
+              } else existing++;
+            }
           }
         }
       }
-    }
 
-    for (const [i, b] of EXAM_BODIES.entries()) {
-      await ensure(
-        () =>
-          tx.examBody.findUnique({
-            where: { type_code: { type: 'EDUCATION_BOARD', code: b.code } },
-          }),
-        () =>
-          tx.examBody.create({
-            data: { id: uuidv7(), type: 'EDUCATION_BOARD', ...b, sortOrder: i + 1 },
-          }),
-      );
-    }
+      for (const [i, b] of EXAM_BODIES.entries()) {
+        await ensure(
+          () =>
+            tx.examBody.findUnique({
+              where: { type_code: { type: 'EDUCATION_BOARD', code: b.code } },
+            }),
+          () =>
+            tx.examBody.create({
+              data: { id: uuidv7(), type: 'EDUCATION_BOARD', ...b, sortOrder: i + 1 },
+            }),
+        );
+      }
 
-    if (created > 0 || updated > 0) {
-      await writeAudit(tx, {
-        actorId: null, // ops script: no signed-in actor
-        actorRole: null,
-        action: 'academic.seed',
-        entityType: 'AcademicSeed',
-        entityId: 'hsc-science',
-        after: { created, existing, updated },
-      });
-    }
-    return { created, existing, updated };
-  });
+      if (created > 0 || updated > 0) {
+        await writeAudit(tx, {
+          actorId: null, // ops script: no signed-in actor
+          actorRole: null,
+          action: 'academic.seed',
+          entityType: 'AcademicSeed',
+          entityId: 'hsc-science',
+          after: { created, existing, updated },
+        });
+      }
+      return { created, existing, updated };
+    },
+    { timeout: 60_000 },
+  );
 }
 
 async function main(): Promise<void> {
