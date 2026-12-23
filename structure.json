@@ -367,23 +367,72 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-atmosphere-layers",
+                "boyle-charles-avogadro-laws",
+                "dalton-partial-pressure-graham",
+                "kinetic-theory-rms-velocity",
+                "real-gas-van-der-waals",
+                "acid-base-theories-conjugate",
+                "greenhouse-ozone-acid-rain",
+                "water-quality-do-bod-cod",
+                "heavy-metals-pollution-flue-gas"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-classification-iupac",
+                "isomerism-stereo-optical",
+                "aromaticity-huckel-benzene",
+                "reaction-mechanisms-sn-e",
+                "alkanes-alkenes-markovnikov",
+                "alkynes-haloalkanes-grignard",
+                "alcohols-phenols-ethers",
+                "aldehydes-ketones-tests",
+                "carboxylic-acids-derivatives",
+                "amines-diazonium-salts",
+                "polymers-plastics-drugs",
+                "biomolecules-carbs-proteins"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-mole-stoichiometry",
+                "solution-concentration-units",
+                "standard-solutions-dilution",
+                "acid-base-titration-neutralization",
+                "acid-base-indicators-curves",
+                "oxidation-number-redox-agents",
+                "redox-balancing-titration",
+                "beer-lambert-colorimetry-hplc"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-conductors-electrolytes",
+                "electrolysis-preferential-discharge",
+                "faraday-laws-calculations",
+                "electrochemical-series-spontaneity",
+                "galvanic-cell-emf-salt-bridge",
+                "reference-electrodes-she-calomel",
+                "nernst-equation-ph-cell",
+                "batteries-lead-lithium-fuel-cell"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-gas-coal-resources",
+                "urea-fertilizer-production",
+                "glass-ceramic-manufacturing",
+                "pulp-paper-manufacturing",
+                "cement-manufacturing-setting",
+                "leather-tanning-etp-pollution",
+                "recycling-nanotechnology-industry"
+              ]
             }
           ]
         }
