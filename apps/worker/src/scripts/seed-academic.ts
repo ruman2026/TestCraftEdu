@@ -7,25 +7,31 @@ import {
   LEVEL,
   STUDY_GROUP,
   SUBJECTS,
+  TOPICS,
 } from './academic-seed-data';
 
 /**
- * Ops script: `pnpm db:seed-academic` (docs/DEPLOYMENT.md). Seeds the HSC Science tree down to papers and chapters
- * (no topics), and the exam bodies (PRD D.2).
+ * Ops script: `pnpm db:seed-academic` (docs/DEPLOYMENT.md). Seeds the HSC Science tree down to papers, chapters
+ * and the founder-approved topics, and the exam bodies (PRD D.2).
  *
- * INSERT-ONLY by design: a row that already exists is left exactly as it is, so re-running the seed
- * never undoes an admin's rename, reorder or status change. Explicit UUIDv7 ids (the column has no
- * database default, PRD D.1). One transaction: all or nothing.
+ * INSERT-ONLY for everything except topics: a row that already exists is left exactly as it is, so re-running the
+ * seed never undoes an admin's rename, reorder or status change. TOPICS are the one exception (founder decision):
+ * they are upserted by (chapterId, slug), so a re-run refreshes nameBn, nameEn and sortOrder from the seed file.
+ * A topic's slug and status are never changed, and topics not in the seed are never touched. Explicit UUIDv7 ids
+ * (the column has no database default, PRD D.1). One transaction: all or nothing.
  */
 export interface SeedResult {
   created: number;
   existing: number;
+  /** Topics whose nameBn / nameEn / sortOrder were refreshed from the seed file. */
+  updated: number;
 }
 
 export async function seedAcademic(prisma: PrismaClient): Promise<SeedResult> {
   return prisma.$transaction(async (tx) => {
     let created = 0;
     let existing = 0;
+    let updated = 0;
     /** Find by natural key; create only when missing. Never updates. */
     const ensure = async <T>(find: () => Promise<T | null>, make: () => Promise<T>): Promise<T> => {
       const hit = await find();
@@ -103,7 +109,7 @@ export async function seedAcademic(prisma: PrismaClient): Promise<SeedResult> {
             }),
         );
         for (const c of CHAPTERS[s.code]?.[p.paperNo] ?? []) {
-          await ensure(
+          const chapter = await ensure(
             () =>
               tx.chapter.findUnique({
                 where: { paperId_chapterNo: { paperId: paper.id, chapterNo: c.chapterNo } },
@@ -122,6 +128,35 @@ export async function seedAcademic(prisma: PrismaClient): Promise<SeedResult> {
                 },
               }),
           );
+          for (const t of TOPICS[s.code]?.[p.paperNo]?.[c.chapterNo] ?? []) {
+            const hit = await tx.topic.findUnique({
+              where: { chapterId_slug: { chapterId: chapter.id, slug: t.slug } },
+            });
+            if (!hit) {
+              await tx.topic.create({
+                data: {
+                  id: uuidv7(),
+                  chapterId: chapter.id,
+                  slug: t.slug,
+                  nameBn: t.nameBn,
+                  nameEn: t.nameEn,
+                  sortOrder: t.sortOrder,
+                  status: 'ACTIVE',
+                },
+              });
+              created++;
+            } else if (
+              hit.nameBn !== t.nameBn ||
+              hit.nameEn !== t.nameEn ||
+              hit.sortOrder !== t.sortOrder
+            ) {
+              await tx.topic.update({
+                where: { id: hit.id },
+                data: { nameBn: t.nameBn, nameEn: t.nameEn, sortOrder: t.sortOrder },
+              });
+              updated++;
+            } else existing++;
+          }
         }
       }
     }
@@ -139,17 +174,17 @@ export async function seedAcademic(prisma: PrismaClient): Promise<SeedResult> {
       );
     }
 
-    if (created > 0) {
+    if (created > 0 || updated > 0) {
       await writeAudit(tx, {
         actorId: null, // ops script: no signed-in actor
         actorRole: null,
         action: 'academic.seed',
         entityType: 'AcademicSeed',
         entityId: 'hsc-science',
-        after: { created, existing },
+        after: { created, existing, updated },
       });
     }
-    return { created, existing };
+    return { created, existing, updated };
   });
 }
 
@@ -158,7 +193,9 @@ async function main(): Promise<void> {
   const prisma = createPrismaClient(env.DATABASE_URL, 2);
   try {
     const r = await seedAcademic(prisma);
-    console.log(`academic seed: ${r.created} created, ${r.existing} already present`);
+    console.log(
+      `academic seed: ${r.created} created, ${r.updated} updated, ${r.existing} already present`,
+    );
   } finally {
     await prisma.$disconnect();
   }

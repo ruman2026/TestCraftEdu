@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { createPrismaClient, wipeAcademicForTests } from '@hsc/db';
+import { createPrismaClient, uuidv7, wipeAcademicForTests } from '@hsc/db';
 import { seedAcademic } from './seed-academic';
 import { EXAM_BODIES, SUBJECTS } from './academic-seed-data';
 
@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, with no topics, and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 41 PHY paper 1 topics, and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 0,
+      topic: 41,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -116,6 +116,83 @@ describe('academic seed (P1-S3)', () => {
     expect(r.created).toBe(2);
     expect(await prisma.chapter.count()).toBe(81);
     expect(await prisma.examBody.count()).toBe(10);
+  });
+
+  it('seeds the approved PHY paper 1 topics per chapter, in order, ACTIVE and NFC', async () => {
+    await seedAcademic(prisma);
+    const chapters = await prisma.chapter.findMany({
+      where: { paper: { subject: { code: 'PHY' }, paperNo: 1 } },
+      include: { topics: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { chapterNo: 'asc' },
+    });
+    expect(chapters.map((c) => c.topics.length)).toEqual([6, 9, 8, 10, 8, 0, 0, 0, 0, 0]);
+    for (const c of chapters) {
+      expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
+      for (const t of c.topics) {
+        expect(t.status).toBe('ACTIVE');
+        expect(t.slug).toMatch(/^[a-z0-9-]{2,60}$/);
+        expect(t.nameBn).toBe(t.nameBn.normalize('NFC'));
+        expect(t.nameEn).toBe(t.nameEn.normalize('NFC'));
+      }
+    }
+    expect(chapters[0]?.topics[0]).toMatchObject({
+      slug: 'fundamentals-scientific-method',
+      nameEn: 'Fundamentals, Scientific Method & Scientists',
+    });
+    // no topics outside PHY paper 1
+    expect(
+      await prisma.topic.count({ where: { chapter: { paper: { paperNo: { not: 1 } } } } }),
+    ).toBe(0);
+  });
+
+  it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
+    await seedAcademic(prisma);
+    const ch1 = await prisma.chapter.findFirstOrThrow({
+      where: { paper: { subject: { code: 'PHY' }, paperNo: 1 }, chapterNo: 1 },
+    });
+    const ch2 = await prisma.chapter.findFirstOrThrow({
+      where: { paper: { subject: { code: 'PHY' }, paperNo: 1 }, chapterNo: 2 },
+    });
+    const target = await prisma.topic.findUniqueOrThrow({
+      where: { chapterId_slug: { chapterId: ch1.id, slug: 'units-dimensions-prefixes' } },
+    });
+    await prisma.topic.update({
+      where: { id: target.id },
+      data: { nameBn: 'ভুল', nameEn: 'Wrong', sortOrder: 40, status: 'HIDDEN' },
+    });
+    // an unrelated extra topic (not in the seed) and an untouched sibling
+    const extra = await prisma.topic.create({
+      data: {
+        id: uuidv7(),
+        chapterId: ch2.id,
+        slug: 'admin-added',
+        nameBn: 'যোগ',
+        nameEn: 'Added',
+        sortOrder: 99,
+      },
+    });
+    const sibling = await prisma.topic.findUniqueOrThrow({
+      where: { chapterId_slug: { chapterId: ch1.id, slug: 'measurement-errors-accuracy' } },
+    });
+    const r = await seedAcademic(prisma);
+    expect(r).toMatchObject({ created: 0, updated: 1 });
+    const fixed = await prisma.topic.findUniqueOrThrow({ where: { id: target.id } });
+    expect(fixed).toMatchObject({
+      nameBn: 'মৌলিক-লব্ধ একক, মাত্রা ও উপসর্গ',
+      nameEn: 'Units, Dimensions & Metric Prefixes',
+      sortOrder: 2,
+      status: 'HIDDEN', // status is an admin decision, never reset by the seed
+    });
+    expect(await prisma.topic.count()).toBe(42);
+    expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
+      'Added',
+    );
+    const sibling2 = await prisma.topic.findUniqueOrThrow({ where: { id: sibling.id } });
+    expect(sibling2.updatedAt).toEqual(sibling.updatedAt); // unchanged rows are not rewritten
+    // a deleted topic is recreated; a third run is a no-op
+    await prisma.topic.delete({ where: { id: sibling.id } });
+    expect(await seedAcademic(prisma)).toMatchObject({ created: 1, updated: 0 });
+    expect(await seedAcademic(prisma)).toMatchObject({ created: 0, updated: 0 });
   });
 
   it('ids are UUIDv7', async () => {

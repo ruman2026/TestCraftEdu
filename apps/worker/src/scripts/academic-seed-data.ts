@@ -1,6 +1,6 @@
 /**
  * P1-S3 reference data (founder-approved, PRD A.3 / D.2), plus the approved chapter list (CHAPTERS, below).
- * Deliberately NO topics: they are supplied later and must never be invented here.
+ * Topics are supplied chapter by chapter once the founder approves them (TOPICS below); never invent one here.
  * Lives in the worker (not @hsc/db) so these strings are never bundled into the web build.
  */
 export interface PaperSeed {
@@ -312,3 +312,280 @@ export const CHAPTERS: Readonly<Record<string, Readonly<Record<number, readonly 
       ],
     },
   };
+
+/**
+ * Founder-approved chapter-wise topics. Unlike chapters, topics are UPSERTED by (chapterId, slug), so a re-run
+ * refreshes nameBn / nameEn / sortOrder. Slugs are permanent: never rename or delete one here (questions map to them).
+ * Keyed by subject code, then paperNo, then chapterNo. Topics are added chapter by chapter as they are approved.
+ */
+export interface TopicSeed {
+  sortOrder: number;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+}
+
+export const TOPICS: Readonly<
+  Record<string, Readonly<Record<number, Readonly<Record<number, readonly TopicSeed[]>>>>>
+> = {
+  PHY: {
+    1: {
+      1: [
+        {
+          sortOrder: 1,
+          slug: 'fundamentals-scientific-method',
+          nameBn: 'মৌলিক ধারণা, বৈজ্ঞানিক পদ্ধতি ও বিজ্ঞানীদের অবদান',
+          nameEn: 'Fundamentals, Scientific Method & Scientists',
+        },
+        {
+          sortOrder: 2,
+          slug: 'units-dimensions-prefixes',
+          nameBn: 'মৌলিক-লব্ধ একক, মাত্রা ও উপসর্গ',
+          nameEn: 'Units, Dimensions & Metric Prefixes',
+        },
+        {
+          sortOrder: 3,
+          slug: 'measurement-errors-accuracy',
+          nameBn: 'পরিমাপের ত্রুটি, যথার্থতা ও সূক্ষ্মতা',
+          nameEn: 'Measurement Errors, Accuracy & Precision',
+        },
+        {
+          sortOrder: 4,
+          slug: 'percentage-error-propagation',
+          nameBn: 'আনুপাতিক ও শতকরা ত্রুটি হিসাব',
+          nameEn: 'Relative & Percentage Error Propagation',
+        },
+        {
+          sortOrder: 5,
+          slug: 'vernier-screw-gauge',
+          nameBn: 'স্লাইড ক্যালিপার্স, ভার্নিয়ার ও স্ক্রু-গজ',
+          nameEn: 'Slide Calipers, Vernier & Screw Gauge',
+        },
+        {
+          sortOrder: 6,
+          slug: 'spherometer-radius-curvature',
+          nameBn: 'স্ফেরোমিটার ও বক্রতার ব্যাসার্ধ',
+          nameEn: 'Spherometer & Radius of Curvature',
+        },
+      ],
+      2: [
+        {
+          sortOrder: 1,
+          slug: 'fundamentals-vector-types',
+          nameBn: 'মৌলিক ধারণা, রাশি ও ভেক্টরের প্রকারভেদ',
+          nameEn: 'Fundamentals, Quantities & Types of Vectors',
+        },
+        {
+          sortOrder: 2,
+          slug: 'resultant-parallelogram-law',
+          nameBn: 'ভেক্টর যোগ-বিয়োগ ও লব্ধির সামান্তরিক সূত্র',
+          nameEn: 'Vector Addition, Subtraction & Parallelogram Law',
+        },
+        {
+          sortOrder: 3,
+          slug: 'vector-resolution-components',
+          nameBn: 'উপাংশে বিভাজন ও লম্বাংশ উপপাদ্য',
+          nameEn: 'Vector Resolution & Component Theorem',
+        },
+        {
+          sortOrder: 4,
+          slug: 'river-boat-problems',
+          nameBn: 'নদী-নৌকা ও স্রোত সংক্রান্ত সমস্যা',
+          nameEn: 'River-Boat & Current Problems',
+        },
+        {
+          sortOrder: 5,
+          slug: 'relative-velocity-rain',
+          nameBn: 'আপেক্ষিক বেগ ও বৃষ্টি-ছাতা',
+          nameEn: 'Relative Velocity & Rain-Umbrella',
+        },
+        {
+          sortOrder: 6,
+          slug: '3d-position-unit-vector',
+          nameBn: 'ত্রিমাত্রিক অবস্থান, একক ভেক্টর ও দিক কোসাইন',
+          nameEn: '3D Position, Unit Vector & Direction Cosines',
+        },
+        {
+          sortOrder: 7,
+          slug: 'dot-product-projection',
+          nameBn: 'স্কেলার গুণন, কোণ ও লম্ব অভিক্ষেপ',
+          nameEn: 'Dot Product, Angle & Orthogonal Projection',
+        },
+        {
+          sortOrder: 8,
+          slug: 'cross-product-area',
+          nameBn: 'ভেক্টর গুণন, সমান্তরাল শর্ত ও ক্ষেত্রফল',
+          nameEn: 'Cross Product, Parallel Condition & Area',
+        },
+        {
+          sortOrder: 9,
+          slug: 'vector-calculus-del',
+          nameBn: 'ভেক্টর ক্যালকুলাস: গ্রেডিয়েন্ট, ডাইভারজেন্স ও কার্ল',
+          nameEn: 'Vector Calculus: Gradient, Divergence & Curl',
+        },
+      ],
+      3: [
+        {
+          sortOrder: 1,
+          slug: 'fundamentals-frames-quantities',
+          nameBn: 'প্রসঙ্গ কাঠামো, স্থিতি-গতি ও মৌলিক রাশি',
+          nameEn: 'Reference Frames, Motion Types & Quantities',
+        },
+        {
+          sortOrder: 2,
+          slug: 'linear-motion-equations',
+          nameBn: 'সমত্বরণে রৈখিক গতির সমীকরণ',
+          nameEn: 'Equations of Linear Motion',
+        },
+        {
+          sortOrder: 3,
+          slug: 'calculus-based-kinematics',
+          nameBn: 'ক্যালকুলাস-ভিত্তিক বেগ, ত্বরণ ও সরণ',
+          nameEn: 'Calculus-Based Kinematics',
+        },
+        {
+          sortOrder: 4,
+          slug: 'motion-graphs-analysis',
+          nameBn: 'গতির লেখচিত্র বিশ্লেষণ',
+          nameEn: 'Motion Graphs Analysis',
+        },
+        {
+          sortOrder: 5,
+          slug: 'falling-vertical-motion',
+          nameBn: 'পড়ন্ত বস্তু ও খাড়া নিক্ষিপ্ত গতির সমস্যা',
+          nameEn: 'Free Fall & Vertical Projection',
+        },
+        {
+          sortOrder: 6,
+          slug: 'relative-motion-chase',
+          nameBn: 'একমাত্রিক আপেক্ষিক গতি ও ধাওয়া-পাল্টা ধাওয়া',
+          nameEn: '1D Relative Motion & Chase Problems',
+        },
+        {
+          sortOrder: 7,
+          slug: 'projectile-motion',
+          nameBn: 'প্রাস বা প্রক্ষেপকের গতি',
+          nameEn: 'Projectile Motion',
+        },
+        {
+          sortOrder: 8,
+          slug: 'circular-angular-kinematics',
+          nameBn: 'বৃত্তাকার ও কৌণিক গতিবিদ্যা',
+          nameEn: 'Circular & Angular Kinematics',
+        },
+      ],
+      4: [
+        {
+          sortOrder: 1,
+          slug: 'fundamentals-four-forces',
+          nameBn: 'জড়তা, বলের ধারণা ও মৌলিক বলসমূহ',
+          nameEn: 'Inertia, Force & Fundamental Forces',
+        },
+        {
+          sortOrder: 2,
+          slug: 'newtons-laws-pulley-lift',
+          nameBn: 'নিউটনের ২য়-৩য় সূত্র, লিফট ও কপিকল',
+          nameEn: "Newton's 2nd-3rd Laws, Lift & Pulley",
+        },
+        {
+          sortOrder: 3,
+          slug: 'impulse-momentum-rocket',
+          nameBn: 'বলের ঘাত, ভরবেগের সংরক্ষণ ও রকেট',
+          nameEn: 'Impulse, Momentum Conservation & Rocket',
+        },
+        {
+          sortOrder: 4,
+          slug: 'collisions-elastic-inelastic',
+          nameBn: 'স্থিতিস্থাপক ও অস্থিতিস্থাপক সংঘর্ষ',
+          nameEn: 'Elastic & Inelastic Collisions',
+        },
+        {
+          sortOrder: 5,
+          slug: 'friction-inclined-plane',
+          nameBn: 'ঘর্ষণ বল ও আনত তলে গতি',
+          nameEn: 'Friction & Motion on Inclined Plane',
+        },
+        {
+          sortOrder: 6,
+          slug: 'centripetal-force-banking',
+          nameBn: 'কেন্দ্রমুখী বল ও রাস্তার ব্যাংকিং',
+          nameEn: 'Centripetal Force & Road Banking',
+        },
+        {
+          sortOrder: 7,
+          slug: 'moment-of-inertia-gyration',
+          nameBn: 'জড়তার ভ্রামক ও চক্রগতির ব্যাসার্ধ',
+          nameEn: 'Moment of Inertia & Radius of Gyration',
+        },
+        {
+          sortOrder: 8,
+          slug: 'torque-angular-momentum',
+          nameBn: 'টর্ক, দ্বন্দ্ব ও কৌণিক ভরবেগ',
+          nameEn: 'Torque, Couple & Angular Momentum',
+        },
+        {
+          sortOrder: 9,
+          slug: 'rotational-work-energy',
+          nameBn: 'ঘূর্ণন গতিশক্তি, কাজ ও ক্ষমতা',
+          nameEn: 'Rotational Kinetic Energy, Work & Power',
+        },
+        {
+          sortOrder: 10,
+          slug: 'center-of-mass',
+          nameBn: 'ভরকেন্দ্র ও এর অবস্থান',
+          nameEn: 'Center of Mass',
+        },
+      ],
+      5: [
+        {
+          sortOrder: 1,
+          slug: 'fundamentals-work-types',
+          nameBn: 'কাজের ধারণা, একক-মাত্রা ও প্রকারভেদ',
+          nameEn: 'Fundamentals, Units & Types of Work',
+        },
+        {
+          sortOrder: 2,
+          slug: 'variable-force-spring-work',
+          nameBn: 'পরিবর্তনশীল বল ও স্প্রিং দ্বারা কৃতকাজ',
+          nameEn: 'Variable Force & Spring Work',
+        },
+        {
+          sortOrder: 3,
+          slug: 'kinetic-energy-momentum',
+          nameBn: 'গতিশক্তি ও ভরবেগের সম্পর্ক',
+          nameEn: 'Kinetic Energy & Momentum Relation',
+        },
+        {
+          sortOrder: 4,
+          slug: 'work-energy-theorem',
+          nameBn: 'কাজ-শক্তি উপপাদ্য ও বুলেট-তক্তা সমস্যা',
+          nameEn: 'Work-Energy Theorem & Bullet-Plank',
+        },
+        {
+          sortOrder: 5,
+          slug: 'potential-energy-conservation',
+          nameBn: 'বিভব শক্তি ও যান্ত্রিক শক্তির নিত্যতা',
+          nameEn: 'Potential Energy & Energy Conservation',
+        },
+        {
+          sortOrder: 6,
+          slug: 'conservative-nonconservative-forces',
+          nameBn: 'সংরক্ষণশীল ও অসংরক্ষণশীল বল',
+          nameEn: 'Conservative & Non-Conservative Forces',
+        },
+        {
+          sortOrder: 7,
+          slug: 'power-motor-well-pump',
+          nameBn: 'ক্ষমতা, অশ্বক্ষমতা ও কুয়া-পাম্প সমস্যা',
+          nameEn: 'Power, Horsepower & Well-Pump Problems',
+        },
+        {
+          sortOrder: 8,
+          slug: 'efficiency-energy-loss',
+          nameBn: 'কর্মদক্ষতা ও শক্তির অপচয়',
+          nameEn: 'Efficiency & Energy Loss',
+        },
+      ],
+    },
+  },
+};

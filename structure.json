@@ -8,23 +8,69 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-scientific-method",
+                "units-dimensions-prefixes",
+                "measurement-errors-accuracy",
+                "percentage-error-propagation",
+                "vernier-screw-gauge",
+                "spherometer-radius-curvature"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-vector-types",
+                "resultant-parallelogram-law",
+                "vector-resolution-components",
+                "river-boat-problems",
+                "relative-velocity-rain",
+                "3d-position-unit-vector",
+                "dot-product-projection",
+                "cross-product-area",
+                "vector-calculus-del"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-frames-quantities",
+                "linear-motion-equations",
+                "calculus-based-kinematics",
+                "motion-graphs-analysis",
+                "falling-vertical-motion",
+                "relative-motion-chase",
+                "projectile-motion",
+                "circular-angular-kinematics"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-four-forces",
+                "newtons-laws-pulley-lift",
+                "impulse-momentum-rocket",
+                "collisions-elastic-inelastic",
+                "friction-inclined-plane",
+                "centripetal-force-banking",
+                "moment-of-inertia-gyration",
+                "torque-angular-momentum",
+                "rotational-work-energy",
+                "center-of-mass"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-work-types",
+                "variable-force-spring-work",
+                "kinetic-energy-momentum",
+                "work-energy-theorem",
+                "potential-energy-conservation",
+                "conservative-nonconservative-forces",
+                "power-motor-well-pump",
+                "efficiency-energy-loss"
+              ]
             },
             {
               "chapterNo": 6,
