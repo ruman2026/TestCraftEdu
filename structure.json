@@ -145,23 +145,69 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-zeroth-law-thermometry",
+                "first-law-internal-energy",
+                "molar-specific-heat-mayer",
+                "thermodynamic-processes-work",
+                "second-law-heat-engine",
+                "carnot-cycle-efficiency",
+                "refrigerator-cop",
+                "entropy-heat-death"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-charge-quantization",
+                "coulombs-law-electrostatic-force",
+                "electric-field-intensity",
+                "electric-potential-work",
+                "electric-dipole",
+                "gauss-law-electric-flux",
+                "capacitance-parallel-plate",
+                "capacitor-combinations",
+                "capacitor-energy-density"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-current-drift-velocity",
+                "ohms-law-resistance-resistivity",
+                "resistor-combinations-circuits",
+                "emf-internal-resistance-cells",
+                "joules-heating-electric-power",
+                "kirchhoffs-laws-mesh-analysis",
+                "shunt-ammeter-voltmeter",
+                "wheatstone-meter-bridge-pobox",
+                "potentiometer-emf-comparison"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-magnetic-field-flux",
+                "lorentz-force-charged-particle",
+                "hall-effect",
+                "force-torque-current-conductor",
+                "biot-savart-circular-coil",
+                "amperes-law-solenoid-toroid",
+                "earths-magnetism-elements",
+                "magnetic-materials-hysteresis"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-magnetic-flux-induction",
+                "faradays-lenzs-law",
+                "self-inductance-energy",
+                "mutual-inductance",
+                "ac-generator-dynamo",
+                "ac-peak-rms-average-values",
+                "transformer-power-transmission"
+              ]
             },
             {
               "chapterNo": 6,
