@@ -585,23 +585,67 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-real-number-axioms",
+                "intervals-number-line-representation",
+                "upper-lower-bounds-supremum-infimum",
+                "absolute-value-properties-equations",
+                "absolute-value-inequalities",
+                "linear-quadratic-rational-inequalities",
+                "mean-inequalities-am-gm"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-linear-programming",
+                "mathematical-model-formulation",
+                "two-variable-inequality-graphs",
+                "feasible-region-corner-points",
+                "optimal-value-maximization-minimization",
+                "special-cases-lp-solutions"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-imaginary-unit-powers",
+                "arithmetic-conjugate-complex-numbers",
+                "modulus-properties",
+                "argument-principal-value",
+                "polar-euler-form-de-moivre",
+                "square-root-complex-numbers",
+                "cube-roots-of-unity-omega",
+                "higher-roots-complex-equations",
+                "argand-diagram-locus-geometry"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-polynomials-factor-theorem",
+                "quadratic-formula-solving",
+                "discriminant-nature-of-roots",
+                "conjugate-irrational-complex-roots",
+                "quadratic-roots-coefficients-symmetric",
+                "forming-new-quadratic-equations",
+                "common-root-condition",
+                "cubic-higher-degree-vieta",
+                "roots-in-progression-solving-cubic"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-pascal-binomial-expansion",
+                "general-term-rth-term",
+                "coefficient-of-specific-power",
+                "term-independent-of-x",
+                "middle-term-binomial-expansion",
+                "binomial-coefficients-sum-identities",
+                "negative-fractional-index-expansion",
+                "convergence-validity-partial-fractions"
+              ]
             },
             {
               "chapterNo": 6,
