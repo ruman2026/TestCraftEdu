@@ -74,23 +74,69 @@
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "fundamentals-gravitation-newton",
+                "keplers-planetary-laws",
+                "variation-of-g-altitude-depth",
+                "variation-of-g-latitude-rotation",
+                "gravitational-field-potential",
+                "escape-velocity",
+                "artificial-satellites-orbit",
+                "weightlessness-apparent-weight"
+              ]
             },
             {
               "chapterNo": 7,
-              "topics": []
+              "topics": [
+                "fundamentals-intermolecular-forces",
+                "stress-strain-hookes-law",
+                "elastic-moduli-young-bulk-rigidity",
+                "poissons-ratio-elastic-energy",
+                "surface-tension-surface-energy",
+                "contact-angle-capillarity",
+                "fluid-flow-viscosity-newton",
+                "stokes-law-terminal-velocity"
+              ]
             },
             {
               "chapterNo": 8,
-              "topics": []
+              "topics": [
+                "fundamentals-periodic-shm",
+                "shm-differential-displacement",
+                "shm-velocity-acceleration",
+                "shm-energy-conservation",
+                "spring-mass-oscillations",
+                "simple-pendulum-laws",
+                "seconds-pendulum-clock-error",
+                "pendulum-hill-height-lift"
+              ]
             },
             {
               "chapterNo": 9,
-              "topics": []
+              "topics": [
+                "fundamentals-wave-types",
+                "progressive-wave-equation",
+                "superposition-interference-waves",
+                "stationary-waves-nodes",
+                "free-forced-resonance",
+                "beats-tuning-fork",
+                "stretched-string-organ-pipe",
+                "musical-sound-harmonics",
+                "sound-intensity-decibel"
+              ]
             },
             {
               "chapterNo": 10,
-              "topics": []
+              "topics": [
+                "fundamentals-gas-laws",
+                "ideal-gas-equation-density",
+                "kinetic-theory-pressure-rms",
+                "kinetic-energy-degrees-freedom",
+                "mean-free-path",
+                "saturated-unsaturated-vapor",
+                "dew-point-relative-humidity",
+                "hygrometer-glaisher-factor"
+              ]
             }
           ]
         },

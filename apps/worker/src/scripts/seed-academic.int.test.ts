@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 41 PHY paper 1 topics, and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 82 PHY paper 1 topics, and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 41,
+      topic: 82,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -118,14 +118,14 @@ describe('academic seed (P1-S3)', () => {
     expect(await prisma.examBody.count()).toBe(10);
   });
 
-  it('seeds the approved PHY paper 1 topics per chapter, in order, ACTIVE and NFC', async () => {
+  it('seeds the approved PHY paper 1 topics (chapters 1-10) per chapter, in order, ACTIVE and NFC', async () => {
     await seedAcademic(prisma);
     const chapters = await prisma.chapter.findMany({
       where: { paper: { subject: { code: 'PHY' }, paperNo: 1 } },
       include: { topics: { orderBy: { sortOrder: 'asc' } } },
       orderBy: { chapterNo: 'asc' },
     });
-    expect(chapters.map((c) => c.topics.length)).toEqual([6, 9, 8, 10, 8, 0, 0, 0, 0, 0]);
+    expect(chapters.map((c) => c.topics.length)).toEqual([6, 9, 8, 10, 8, 8, 8, 8, 9, 8]);
     for (const c of chapters) {
       expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
       for (const t of c.topics) {
@@ -183,7 +183,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(42);
+    expect(await prisma.topic.count()).toBe(83);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );
