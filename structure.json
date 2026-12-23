@@ -446,23 +446,71 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-matrix-types",
+                "matrix-algebra-transpose",
+                "matrix-multiplication-powers",
+                "determinant-evaluation-properties",
+                "singular-nonsingular-matrices",
+                "adjoint-inverse-matrix",
+                "linear-systems-cramers-rule",
+                "determinant-equations-identities"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-vector-types",
+                "position-section-vectors",
+                "3d-components-unit-vector",
+                "dot-product-angle-orthogonality",
+                "projection-component-vectors",
+                "cross-product-parallel-area",
+                "scalar-triple-product-coplanarity"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "cartesian-polar-coordinates",
+                "distance-equidistant-points",
+                "section-formula-centroid",
+                "area-collinearity-polygons",
+                "locus-equations",
+                "slope-inclination-collinearity",
+                "straight-line-equations",
+                "intersection-concurrent-lines",
+                "angle-parallel-perpendicular",
+                "perpendicular-distance-reflection",
+                "angle-bisectors"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-circle-equations",
+                "diameter-point-circle-equations",
+                "axes-intercepts-touching",
+                "point-position-chord-properties",
+                "line-circle-tangency-condition",
+                "tangent-normal-equations",
+                "tangent-length-pair-tangents",
+                "two-circles-relative-position",
+                "common-chord-radical-axis"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-counting-factorial",
+                "word-arrangements-repetition",
+                "restricted-permutations",
+                "number-formation-permutations",
+                "circular-permutations",
+                "combination-selections-committees",
+                "geometry-combinations",
+                "selection-arrangement-grouping"
+              ]
             },
             {
               "chapterNo": 6,

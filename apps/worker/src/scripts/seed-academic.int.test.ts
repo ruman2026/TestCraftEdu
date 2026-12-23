@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 253 topics (PHY papers 1-2, CHEM papers 1-2), and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 296 topics (PHY, CHEM, HMATH paper 1 ch 1-5), and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 253,
+      topic: 296,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -229,7 +229,43 @@ describe('academic seed (P1-S3)', () => {
     expect(
       await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'CHEM' } } } } }),
     ).toBe(86);
-    // no topics outside PHY and CHEM
+  });
+
+  it('seeds the approved HMATH paper 1 topics (chapters 1-5) per chapter, in order, ACTIVE and NFC', async () => {
+    await seedAcademic(prisma);
+    const chapters = await prisma.chapter.findMany({
+      where: { paper: { subject: { code: 'HMATH' }, paperNo: 1 } },
+      include: { topics: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { chapterNo: 'asc' },
+    });
+    expect(chapters.map((c) => c.topics.length).slice(0, 5)).toEqual([8, 7, 11, 9, 8]);
+    expect(chapters.slice(5).every((c) => c.topics.length === 0)).toBe(true);
+    for (const c of chapters) {
+      expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
+      for (const t of c.topics) {
+        expect(t.status).toBe('ACTIVE');
+        expect(t.slug).toMatch(/^[a-z0-9-]{2,60}$/);
+        expect(t.nameBn).toBe(t.nameBn.normalize('NFC'));
+        expect(t.nameEn).toBe(t.nameEn.normalize('NFC'));
+      }
+    }
+    expect(chapters[0]?.topics.map((t) => t.slug)).toEqual([
+      'fundamentals-matrix-types',
+      'matrix-algebra-transpose',
+      'matrix-multiplication-powers',
+      'determinant-evaluation-properties',
+      'singular-nonsingular-matrices',
+      'adjoint-inverse-matrix',
+      'linear-systems-cramers-rule',
+      'determinant-equations-identities',
+    ]);
+    expect(chapters[4]?.topics[7]).toMatchObject({ slug: 'selection-arrangement-grouping' });
+    // the same slug may exist in different chapters (unique per chapter only)
+    expect(chapters[1]?.topics[0]).toMatchObject({ slug: 'fundamentals-vector-types' });
+    expect(
+      await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'HMATH' } } } } }),
+    ).toBe(43);
+    // no topics outside PHY, CHEM and HMATH paper 1
     expect(
       await prisma.topic.count({
         where: {
@@ -237,12 +273,13 @@ describe('academic seed (P1-S3)', () => {
             OR: [
               { chapter: { paper: { subject: { code: 'PHY' } } } },
               { chapter: { paper: { subject: { code: 'CHEM' } } } },
+              { chapter: { paper: { subject: { code: 'HMATH' }, paperNo: 1 } } },
             ],
           },
         },
       }),
     ).toBe(0);
-    expect(await prisma.topic.count()).toBe(253);
+    expect(await prisma.topic.count()).toBe(296);
   });
 
   it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
@@ -283,7 +320,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(254);
+    expect(await prisma.topic.count()).toBe(297);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );
