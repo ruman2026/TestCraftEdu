@@ -1160,9 +1160,9 @@ export const TOPICS: Readonly<
         },
         {
           sortOrder: 3,
-          slug: 'coherence-interference-conditions',
+          slug: 'wave-interference-conditions',
           nameBn: 'সুসঙ্গত উৎস ও ব্যতিচারের শর্ত',
-          nameEn: 'Coherent Sources & Interference Conditions',
+          nameEn: 'Wave Superposition & Interference Conditions',
         },
         {
           sortOrder: 4,
