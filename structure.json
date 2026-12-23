@@ -1,0 +1,400 @@
+{
+  "subjects": [
+    {
+      "code": "PHY",
+      "papers": [
+        {
+          "paperNo": 1,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            },
+            {
+              "chapterNo": 6,
+              "topics": []
+            },
+            {
+              "chapterNo": 7,
+              "topics": []
+            },
+            {
+              "chapterNo": 8,
+              "topics": []
+            },
+            {
+              "chapterNo": 9,
+              "topics": []
+            },
+            {
+              "chapterNo": 10,
+              "topics": []
+            }
+          ]
+        },
+        {
+          "paperNo": 2,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            },
+            {
+              "chapterNo": 6,
+              "topics": []
+            },
+            {
+              "chapterNo": 7,
+              "topics": []
+            },
+            {
+              "chapterNo": 8,
+              "topics": []
+            },
+            {
+              "chapterNo": 9,
+              "topics": []
+            },
+            {
+              "chapterNo": 10,
+              "topics": []
+            },
+            {
+              "chapterNo": 11,
+              "topics": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CHEM",
+      "papers": [
+        {
+          "paperNo": 1,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            }
+          ]
+        },
+        {
+          "paperNo": 2,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "HMATH",
+      "papers": [
+        {
+          "paperNo": 1,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            },
+            {
+              "chapterNo": 6,
+              "topics": []
+            },
+            {
+              "chapterNo": 7,
+              "topics": []
+            },
+            {
+              "chapterNo": 8,
+              "topics": []
+            },
+            {
+              "chapterNo": 9,
+              "topics": []
+            },
+            {
+              "chapterNo": 10,
+              "topics": []
+            }
+          ]
+        },
+        {
+          "paperNo": 2,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            },
+            {
+              "chapterNo": 6,
+              "topics": []
+            },
+            {
+              "chapterNo": 7,
+              "topics": []
+            },
+            {
+              "chapterNo": 8,
+              "topics": []
+            },
+            {
+              "chapterNo": 9,
+              "topics": []
+            },
+            {
+              "chapterNo": 10,
+              "topics": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIO",
+      "papers": [
+        {
+          "paperNo": 1,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            },
+            {
+              "chapterNo": 6,
+              "topics": []
+            },
+            {
+              "chapterNo": 7,
+              "topics": []
+            },
+            {
+              "chapterNo": 8,
+              "topics": []
+            },
+            {
+              "chapterNo": 9,
+              "topics": []
+            },
+            {
+              "chapterNo": 10,
+              "topics": []
+            },
+            {
+              "chapterNo": 11,
+              "topics": []
+            },
+            {
+              "chapterNo": 12,
+              "topics": []
+            }
+          ]
+        },
+        {
+          "paperNo": 2,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            },
+            {
+              "chapterNo": 6,
+              "topics": []
+            },
+            {
+              "chapterNo": 7,
+              "topics": []
+            },
+            {
+              "chapterNo": 8,
+              "topics": []
+            },
+            {
+              "chapterNo": 9,
+              "topics": []
+            },
+            {
+              "chapterNo": 10,
+              "topics": []
+            },
+            {
+              "chapterNo": 11,
+              "topics": []
+            },
+            {
+              "chapterNo": 12,
+              "topics": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ICT",
+      "papers": [
+        {
+          "paperNo": 0,
+          "chapters": [
+            {
+              "chapterNo": 1,
+              "topics": []
+            },
+            {
+              "chapterNo": 2,
+              "topics": []
+            },
+            {
+              "chapterNo": 3,
+              "topics": []
+            },
+            {
+              "chapterNo": 4,
+              "topics": []
+            },
+            {
+              "chapterNo": 5,
+              "topics": []
+            },
+            {
+              "chapterNo": 6,
+              "topics": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bodies": ["DHA", "RAJ", "CUM", "JES", "CTG", "BAR", "SYL", "DIN", "MYM", "ALL_BOARDS"],
+  "syllabusVariants": ["SHORT_2022"]
+}

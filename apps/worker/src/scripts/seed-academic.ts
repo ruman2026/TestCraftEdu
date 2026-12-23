@@ -1,10 +1,17 @@
 import { createPrismaClient, uuidv7, writeAudit, type PrismaClient } from '@hsc/db';
 import { baseEnvSchema, parseEnv } from '@hsc/runtime';
-import { CURRICULUM, EXAM_BODIES, LEVEL, STUDY_GROUP, SUBJECTS } from './academic-seed-data';
+import {
+  CHAPTERS,
+  CURRICULUM,
+  EXAM_BODIES,
+  LEVEL,
+  STUDY_GROUP,
+  SUBJECTS,
+} from './academic-seed-data';
 
 /**
- * Ops script: `pnpm db:seed-academic` (docs/DEPLOYMENT.md). Seeds the HSC Science tree down to papers and the
- * exam bodies (PRD D.2).
+ * Ops script: `pnpm db:seed-academic` (docs/DEPLOYMENT.md). Seeds the HSC Science tree down to papers and chapters
+ * (no topics), and the exam bodies (PRD D.2).
  *
  * INSERT-ONLY by design: a row that already exists is left exactly as it is, so re-running the seed
  * never undoes an admin's rename, reorder or status change. Explicit UUIDv7 ids (the column has no
@@ -85,7 +92,7 @@ export async function seedAcademic(prisma: PrismaClient): Promise<SeedResult> {
           }),
       );
       for (const [j, p] of s.papers.entries()) {
-        await ensure(
+        const paper = await ensure(
           () =>
             tx.paper.findUnique({
               where: { subjectId_paperNo: { subjectId: subject.id, paperNo: p.paperNo } },
@@ -95,6 +102,27 @@ export async function seedAcademic(prisma: PrismaClient): Promise<SeedResult> {
               data: { id: uuidv7(), subjectId: subject.id, ...p, sortOrder: j + 1 },
             }),
         );
+        for (const c of CHAPTERS[s.code]?.[p.paperNo] ?? []) {
+          await ensure(
+            () =>
+              tx.chapter.findUnique({
+                where: { paperId_chapterNo: { paperId: paper.id, chapterNo: c.chapterNo } },
+              }),
+            () =>
+              tx.chapter.create({
+                data: {
+                  id: uuidv7(),
+                  paperId: paper.id,
+                  chapterNo: c.chapterNo,
+                  slug: `chapter-${c.chapterNo}`,
+                  nameBn: c.nameBn,
+                  nameEn: c.nameEn,
+                  sortOrder: c.chapterNo,
+                  status: 'ACTIVE',
+                },
+              }),
+          );
+        }
       }
     }
 
