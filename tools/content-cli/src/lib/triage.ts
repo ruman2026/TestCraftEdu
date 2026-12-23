@@ -43,3 +43,21 @@ export function setOwnedCodes(
   rec['triage'] = { ...prev, status, ...(codes.length ? { codes } : { codes: undefined }) };
   if (!codes.length) delete (rec['triage'] as TriageBlock).codes;
 }
+
+/**
+ * Red codes a named reviewer may waive for export. The equation balancer cannot read organic shorthand
+ * such as a lone `\ce{C=O}`, so it needs a person's call (PRD F.8). Every other Red code stays a hard stop.
+ */
+export const HUMAN_WAIVABLE_RED_CODES: ReadonlySet<string> = new Set(['UNBALANCED_EQUATION']);
+
+/** True when a Red record may still be exported: someone is named as checker AND every Red code is waivable. */
+export function isHumanClearedRed(t: {
+  status?: string;
+  codes?: string[];
+  humanCheckedBy?: string | null;
+}): boolean {
+  if (t.status !== 'RED') return false;
+  if (!t.humanCheckedBy || !t.humanCheckedBy.trim()) return false;
+  const red = (t.codes ?? []).filter((c) => RED_CODES.has(c));
+  return red.length > 0 && red.every((c) => HUMAN_WAIVABLE_RED_CODES.has(c));
+}

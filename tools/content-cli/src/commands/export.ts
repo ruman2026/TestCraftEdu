@@ -15,6 +15,7 @@ import { sanitizeSvg } from '../lib/svg';
 import { CLI_VERSION } from '../lib/version';
 import { writeZip, type ZipEntry } from '../lib/zip';
 import { compareBatch } from './compare';
+import { isHumanClearedRed } from '../lib/triage';
 import { lintBatch } from './lint';
 import { validateBatch } from './validate';
 
@@ -172,12 +173,14 @@ export async function buildExport(input: Batch, o: ExportOptions): Promise<Expor
   let yellow = 0;
   let yellowUnchecked = 0;
   let unsolved = 0;
+  let waivedRed = 0;
   for (const rec of batch.records as Rec[]) {
     const key = String(rec['importKey']);
     const t = rec['triage'] as
       { status?: string; codes?: string[]; humanCheckedBy?: string | null } | undefined;
     const ans = rec['answer'] as { keySource?: string } | undefined;
-    if (t?.status === 'RED')
+    if (t?.status === 'RED' && isHumanClearedRed(t)) waivedRed++;
+    else if (t?.status === 'RED')
       problems.push({
         code: 'TRIAGE_RED',
         where: key,
@@ -206,6 +209,10 @@ export async function buildExport(input: Batch, o: ExportOptions): Promise<Expor
   if (yellowUnchecked)
     warnings.push(
       `${yellowUnchecked} Yellow record(s) have no humanCheckedBy (F.8 asks a person to confirm Yellow in the review sheet)`,
+    );
+  if (waivedRed)
+    warnings.push(
+      `${waivedRed} Red record(s) exported on a named reviewer's confirmation (UNBALANCED_EQUATION only)`,
     );
   if (unsolved) warnings.push(`${unsolved} record(s) were never solved/compared`);
 

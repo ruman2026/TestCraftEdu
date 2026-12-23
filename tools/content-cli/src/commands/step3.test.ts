@@ -325,6 +325,29 @@ describe('export refusals', () => {
     expect(await refused(batch(team), d)).toEqual([]);
   });
 
+  it('lets a named reviewer waive UNBALANCED_EQUATION only; every other Red stays blocked', async () => {
+    const d = await folder('r-waive');
+    const lone = '$\\ce{C=O}$ মূলক আছে। নিচের কোনটি সঠিক?';
+    // human-confirmed equation false positive → exports
+    const ok = good('mcq-waive-00001', { stem: lone });
+    expect(await refused(batch(ok), d)).toEqual([]);
+    // same record, nobody confirmed → still Red
+    const unreviewed = good('mcq-waive-00002', { stem: lone });
+    unreviewed.triage.humanCheckedBy = null;
+    expect(await refused(batch(unreviewed), d)).toContain('TRIAGE_RED');
+    // a blank reviewer name does not count
+    const blank = good('mcq-waive-00003', { stem: lone });
+    blank.triage.humanCheckedBy = '   ';
+    expect(await refused(batch(blank), d)).toContain('TRIAGE_RED');
+    // confirmed equation noise must not hide a different Red reason (AI disagrees with the key)
+    const mixed = good('mcq-waive-00004', { stem: lone });
+    mixed._cli.solve.mcq.answer = 2;
+    expect(await refused(batch(mixed), d)).toContain('TRIAGE_RED');
+    // a non-equation Red with a named reviewer stays blocked
+    const katex = good('mcq-waive-00005', { stem: '$\\frac{1$' });
+    expect(await refused(batch(katex), d)).toContain('KATEX_PARSE');
+  });
+
   it('refuses schema/validation errors and an unread AI Tier 2 explanation', async () => {
     const d = await folder('r3');
     const broken = good('mcq-broken-0001', { stem: '$\\frac{1$' });
