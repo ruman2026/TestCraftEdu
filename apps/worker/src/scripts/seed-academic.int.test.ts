@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 337 topics (PHY, CHEM, HMATH paper 1), and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 376 topics (PHY, CHEM, HMATH), and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 337,
+      topic: 376,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -271,9 +271,45 @@ describe('academic seed (P1-S3)', () => {
     // the same slug may exist in different chapters (unique per chapter only)
     expect(chapters[1]?.topics[0]).toMatchObject({ slug: 'fundamentals-vector-types' });
     expect(
-      await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'HMATH' } } } } }),
+      await prisma.topic.count({
+        where: { chapter: { paper: { subject: { code: 'HMATH' }, paperNo: 1 } } },
+      }),
     ).toBe(84);
-    // no topics outside PHY, CHEM and HMATH paper 1
+  });
+
+  it('seeds the approved HMATH paper 2 topics (chapters 1-5) per chapter, in order, ACTIVE and NFC', async () => {
+    await seedAcademic(prisma);
+    const chapters = await prisma.chapter.findMany({
+      where: { paper: { subject: { code: 'HMATH' }, paperNo: 2 } },
+      include: { topics: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { chapterNo: 'asc' },
+    });
+    expect(chapters.map((c) => c.topics.length)).toEqual([7, 6, 9, 9, 8, 0, 0, 0, 0, 0]);
+    for (const c of chapters) {
+      expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
+      for (const t of c.topics) {
+        expect(t.status).toBe('ACTIVE');
+        expect(t.slug).toMatch(/^[a-z0-9-]{2,60}$/);
+        expect(t.nameBn).toBe(t.nameBn.normalize('NFC'));
+        expect(t.nameEn).toBe(t.nameEn.normalize('NFC'));
+      }
+    }
+    expect(chapters[0]?.topics.map((t) => t.slug)).toEqual([
+      'fundamentals-real-number-axioms',
+      'intervals-number-line-representation',
+      'upper-lower-bounds-supremum-infimum',
+      'absolute-value-properties-equations',
+      'absolute-value-inequalities',
+      'linear-quadratic-rational-inequalities',
+      'mean-inequalities-am-gm',
+    ]);
+    expect(chapters[4]?.topics[7]).toMatchObject({
+      slug: 'convergence-validity-partial-fractions',
+    });
+    expect(
+      await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'HMATH' } } } } }),
+    ).toBe(123);
+    // no topics outside PHY, CHEM and HMATH
     expect(
       await prisma.topic.count({
         where: {
@@ -281,13 +317,13 @@ describe('academic seed (P1-S3)', () => {
             OR: [
               { chapter: { paper: { subject: { code: 'PHY' } } } },
               { chapter: { paper: { subject: { code: 'CHEM' } } } },
-              { chapter: { paper: { subject: { code: 'HMATH' }, paperNo: 1 } } },
+              { chapter: { paper: { subject: { code: 'HMATH' } } } },
             ],
           },
         },
       }),
     ).toBe(0);
-    expect(await prisma.topic.count()).toBe(337);
+    expect(await prisma.topic.count()).toBe(376);
   });
 
   it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
@@ -328,7 +364,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(338);
+    expect(await prisma.topic.count()).toBe(377);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );
