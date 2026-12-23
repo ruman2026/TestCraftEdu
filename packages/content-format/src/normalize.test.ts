@@ -47,6 +47,17 @@ describe('hash normalization (E.7) and searchText (E.9)', () => {
     expect(normalizeForHash('a + b = c')).toContain('+');
     expect(normalizeForHash('a × b')).toContain('×');
   });
+  it('keepDelimiters keeps ( ) [ ] { } | so intervals and sets stay distinct; the default is unchanged', () => {
+    const keep = (t: string) => normalizeForHash(t, { keepDelimiters: true });
+    expect(keep('$(-3, 3)$')).not.toBe(keep('$[-3, 3]$'));
+    expect(keep('$[0, 2]$')).not.toBe(keep('$(0, 2]$'));
+    expect(keep('$\\{1, 2\\}$')).not.toBe(keep('$[1, 2]$'));
+    expect(keep('$|x|$')).not.toBe(keep('$x$'));
+    expect(keep('\\left(-\\infty, 1\\right]')).not.toBe(keep('\\left(-\\infty, 1\\right)'));
+    expect(keep('$(-3,  3)$')).toBe(keep('$( -3, 3 )$')); // spacing is still ignored
+    // default mode (duplicateHash) is untouched: brackets are punctuation
+    expect(normalizeForHash('$(-3, 3)$')).toBe(normalizeForHash('$[-3, 3]$'));
+  });
   it('searchText replaces KaTeX by plain tokens and treats digits and NFC variants alike', () => {
     expect(toSearchText('বল $\\frac{a}{b}$ ২')).toBe('বল a b 2');
     expect(toSearchText('pH মান')).toBe('ph মান');

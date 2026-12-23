@@ -58,21 +58,32 @@ const KEEP_OPERATORS = new Set([
   '*',
 ]);
 
-function stripPunctuation(s: string, keepOperators: boolean): string {
-  return s.replace(/[\p{P}\p{S}]/gu, (ch) => (keepOperators && KEEP_OPERATORS.has(ch) ? ch : ' '));
+/** Delimiters that change the meaning of math: `(-3, 3)` is not `[-3, 3]`. Kept only when asked (see below). */
+const KEEP_DELIMITERS = new Set(['(', ')', '[', ']', '{', '}', '|']);
+
+function stripPunctuation(s: string, keepDelimiters: boolean): string {
+  return s.replace(/[\p{P}\p{S}]/gu, (ch) =>
+    KEEP_OPERATORS.has(ch) || (keepDelimiters && KEEP_DELIMITERS.has(ch)) ? ch : ' ',
+  );
 }
 
 /**
  * E.7 normalization for hashing: NFC → digits to ASCII → lowercase Latin → strip ZWJ/ZWNJ → collapse
  * whitespace → strip punctuation except math operators.
+ *
+ * `keepDelimiters` also keeps `( ) [ ] { } |`, so open and closed intervals stay distinct (`\left(…\right]` vs
+ * `\left(…\right)`). The `OPTION_DUPLICATE` check uses it. `duplicateHash` does not (its values are frozen,
+ * E.7), so its callers keep the default.
  */
-export function normalizeForHash(input: string): string {
+export function normalizeForHash(input: string, opts: { keepDelimiters?: boolean } = {}): string {
   let s = input.normalize('NFC');
   s = digitsToAscii(s);
   s = s.replace(/[A-Z]+/g, (m) => m.toLowerCase());
   s = s.split(ZWJ).join('').split(ZWNJ).join('');
-  s = stripPunctuation(s, true);
-  return s.replace(/\s+/g, ' ').trim();
+  s = stripPunctuation(s, opts.keepDelimiters ?? false);
+  s = s.replace(/\s+/g, ' ').trim();
+  // `( -3 3 )` and `(-3 3)` are the same option: spacing next to a kept delimiter carries no meaning
+  return opts.keepDelimiters ? s.replace(/\s*([()[\]{}|])\s*/g, '$1') : s;
 }
 
 /** Plain tokens for KaTeX/mhchem source in `searchText` (`\frac{a}{b}` → `a b`). */
