@@ -145,47 +145,143 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-zeroth-law-thermometry",
+                "first-law-internal-energy",
+                "molar-specific-heat-mayer",
+                "thermodynamic-processes-work",
+                "second-law-heat-engine",
+                "carnot-cycle-efficiency",
+                "refrigerator-cop",
+                "entropy-heat-death"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-charge-quantization",
+                "coulombs-law-electrostatic-force",
+                "electric-field-intensity",
+                "electric-potential-work",
+                "electric-dipole",
+                "gauss-law-electric-flux",
+                "capacitance-parallel-plate",
+                "capacitor-combinations",
+                "capacitor-energy-density"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-current-drift-velocity",
+                "ohms-law-resistance-resistivity",
+                "resistor-combinations-circuits",
+                "emf-internal-resistance-cells",
+                "joules-heating-electric-power",
+                "kirchhoffs-laws-mesh-analysis",
+                "shunt-ammeter-voltmeter",
+                "wheatstone-meter-bridge-pobox",
+                "potentiometer-emf-comparison"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-magnetic-field-flux",
+                "lorentz-force-charged-particle",
+                "hall-effect",
+                "force-torque-current-conductor",
+                "biot-savart-circular-coil",
+                "amperes-law-solenoid-toroid",
+                "earths-magnetism-elements",
+                "magnetic-materials-hysteresis"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-magnetic-flux-induction",
+                "faradays-lenzs-law",
+                "self-inductance-energy",
+                "mutual-inductance",
+                "ac-generator-dynamo",
+                "ac-peak-rms-average-values",
+                "transformer-power-transmission"
+              ]
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "fundamentals-reflection-refraction",
+                "spherical-mirrors-imaging",
+                "prism-minimum-deviation",
+                "spherical-surface-lens-makers",
+                "thin-lens-magnification",
+                "lens-power-combinations",
+                "microscope-simple-compound",
+                "telescope-astronomical-terrestrial"
+              ]
             },
             {
               "chapterNo": 7,
-              "topics": []
+              "topics": [
+                "fundamentals-em-waves-poynting",
+                "wavefront-huygens-principle",
+                "wave-interference-conditions",
+                "youngs-double-slit-fringes",
+                "single-slit-diffraction",
+                "diffraction-grating-orders",
+                "polarization-brewster-malus"
+              ]
             },
             {
               "chapterNo": 8,
-              "topics": []
+              "topics": [
+                "fundamentals-frames-relativity",
+                "time-dilation-length-contraction",
+                "relativistic-mass-energy",
+                "blackbody-planck-quantum",
+                "photoelectric-effect-einstein",
+                "compton-effect-scattering",
+                "x-rays-production-properties",
+                "de-broglie-wave-uncertainty"
+              ]
             },
             {
               "chapterNo": 9,
-              "topics": []
+              "topics": [
+                "fundamentals-rutherford-atomic-model",
+                "bohr-model-radius-energy",
+                "hydrogen-spectrum-rydberg",
+                "radioactivity-alpha-beta-gamma",
+                "radioactive-decay-half-life",
+                "mass-defect-binding-energy",
+                "nuclear-fission-fusion-reactors"
+              ]
             },
             {
               "chapterNo": 10,
-              "topics": []
+              "topics": [
+                "fundamentals-energy-bands-materials",
+                "intrinsic-extrinsic-doping",
+                "pn-junction-diode-biasing",
+                "diode-rectifier-circuits",
+                "bjt-transistor-currents-alpha-beta",
+                "transistor-amplifier-switch",
+                "number-systems-binary-conversion",
+                "logic-gates-boolean-truth-tables"
+              ]
             },
             {
               "chapterNo": 11,
-              "topics": []
+              "topics": [
+                "fundamentals-celestial-units-telescopes",
+                "universe-origin-big-bang-hubble",
+                "galaxies-milky-way-classification",
+                "stellar-evolution-life-cycle",
+                "chandrasekhar-limit-black-holes",
+                "cosmology-fate-of-universe"
+              ]
             }
           ]
         }

@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 82 PHY paper 1 topics, and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 167 PHY topics (papers 1-2), and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 82,
+      topic: 167,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -139,10 +139,37 @@ describe('academic seed (P1-S3)', () => {
       slug: 'fundamentals-scientific-method',
       nameEn: 'Fundamentals, Scientific Method & Scientists',
     });
-    // no topics outside PHY paper 1
+  });
+
+  it('seeds the approved PHY paper 2 topics (chapters 1-11) per chapter, in order, ACTIVE and NFC', async () => {
+    await seedAcademic(prisma);
+    const chapters = await prisma.chapter.findMany({
+      where: { paper: { subject: { code: 'PHY' }, paperNo: 2 } },
+      include: { topics: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { chapterNo: 'asc' },
+    });
+    expect(chapters.map((c) => c.topics.length)).toEqual([8, 9, 9, 8, 7, 8, 7, 8, 7, 8, 6]);
+    for (const c of chapters) {
+      expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
+      for (const t of c.topics) {
+        expect(t.status).toBe('ACTIVE');
+        expect(t.slug).toMatch(/^[a-z0-9-]{2,60}$/);
+        expect(t.nameBn).toBe(t.nameBn.normalize('NFC'));
+        expect(t.nameEn).toBe(t.nameEn.normalize('NFC'));
+      }
+    }
+    expect(chapters[0]?.topics[0]).toMatchObject({
+      slug: 'fundamentals-zeroth-law-thermometry',
+      nameEn: 'Fundamentals, Zeroth Law & Thermometry',
+    });
+    expect(chapters[4]?.topics[6]).toMatchObject({ slug: 'transformer-power-transmission' });
+    // no topics outside PHY papers 1 and 2
     expect(
-      await prisma.topic.count({ where: { chapter: { paper: { paperNo: { not: 1 } } } } }),
+      await prisma.topic.count({
+        where: { NOT: { chapter: { paper: { subject: { code: 'PHY' } } } } },
+      }),
     ).toBe(0);
+    expect(await prisma.topic.count()).toBe(167);
   });
 
   it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
@@ -183,7 +210,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(83);
+    expect(await prisma.topic.count()).toBe(168);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );
