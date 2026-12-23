@@ -8,43 +8,135 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-scientific-method",
+                "units-dimensions-prefixes",
+                "measurement-errors-accuracy",
+                "percentage-error-propagation",
+                "vernier-screw-gauge",
+                "spherometer-radius-curvature"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-vector-types",
+                "resultant-parallelogram-law",
+                "vector-resolution-components",
+                "river-boat-problems",
+                "relative-velocity-rain",
+                "3d-position-unit-vector",
+                "dot-product-projection",
+                "cross-product-area",
+                "vector-calculus-del"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-frames-quantities",
+                "linear-motion-equations",
+                "calculus-based-kinematics",
+                "motion-graphs-analysis",
+                "falling-vertical-motion",
+                "relative-motion-chase",
+                "projectile-motion",
+                "circular-angular-kinematics"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-four-forces",
+                "newtons-laws-pulley-lift",
+                "impulse-momentum-rocket",
+                "collisions-elastic-inelastic",
+                "friction-inclined-plane",
+                "centripetal-force-banking",
+                "moment-of-inertia-gyration",
+                "torque-angular-momentum",
+                "rotational-work-energy",
+                "center-of-mass"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-work-types",
+                "variable-force-spring-work",
+                "kinetic-energy-momentum",
+                "work-energy-theorem",
+                "potential-energy-conservation",
+                "conservative-nonconservative-forces",
+                "power-motor-well-pump",
+                "efficiency-energy-loss"
+              ]
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "fundamentals-gravitation-newton",
+                "keplers-planetary-laws",
+                "variation-of-g-altitude-depth",
+                "variation-of-g-latitude-rotation",
+                "gravitational-field-potential",
+                "escape-velocity",
+                "artificial-satellites-orbit",
+                "weightlessness-apparent-weight"
+              ]
             },
             {
               "chapterNo": 7,
-              "topics": []
+              "topics": [
+                "fundamentals-intermolecular-forces",
+                "stress-strain-hookes-law",
+                "elastic-moduli-young-bulk-rigidity",
+                "poissons-ratio-elastic-energy",
+                "surface-tension-surface-energy",
+                "contact-angle-capillarity",
+                "fluid-flow-viscosity-newton",
+                "stokes-law-terminal-velocity"
+              ]
             },
             {
               "chapterNo": 8,
-              "topics": []
+              "topics": [
+                "fundamentals-periodic-shm",
+                "shm-differential-displacement",
+                "shm-velocity-acceleration",
+                "shm-energy-conservation",
+                "spring-mass-oscillations",
+                "simple-pendulum-laws",
+                "seconds-pendulum-clock-error",
+                "pendulum-hill-height-lift"
+              ]
             },
             {
               "chapterNo": 9,
-              "topics": []
+              "topics": [
+                "fundamentals-wave-types",
+                "progressive-wave-equation",
+                "superposition-interference-waves",
+                "stationary-waves-nodes",
+                "free-forced-resonance",
+                "beats-tuning-fork",
+                "stretched-string-organ-pipe",
+                "musical-sound-harmonics",
+                "sound-intensity-decibel"
+              ]
             },
             {
               "chapterNo": 10,
-              "topics": []
+              "topics": [
+                "fundamentals-gas-laws",
+                "ideal-gas-equation-density",
+                "kinetic-theory-pressure-rms",
+                "kinetic-energy-degrees-freedom",
+                "mean-free-path",
+                "saturated-unsaturated-vapor",
+                "dew-point-relative-humidity",
+                "hygrometer-glaisher-factor"
+              ]
             }
           ]
         },
