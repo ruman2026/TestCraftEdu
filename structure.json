@@ -211,27 +211,77 @@
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "fundamentals-reflection-refraction",
+                "spherical-mirrors-imaging",
+                "prism-minimum-deviation",
+                "spherical-surface-lens-makers",
+                "thin-lens-magnification",
+                "lens-power-combinations",
+                "microscope-simple-compound",
+                "telescope-astronomical-terrestrial"
+              ]
             },
             {
               "chapterNo": 7,
-              "topics": []
+              "topics": [
+                "fundamentals-em-waves-poynting",
+                "wavefront-huygens-principle",
+                "coherence-interference-conditions",
+                "youngs-double-slit-fringes",
+                "single-slit-diffraction",
+                "diffraction-grating-orders",
+                "polarization-brewster-malus"
+              ]
             },
             {
               "chapterNo": 8,
-              "topics": []
+              "topics": [
+                "fundamentals-frames-relativity",
+                "time-dilation-length-contraction",
+                "relativistic-mass-energy",
+                "blackbody-planck-quantum",
+                "photoelectric-effect-einstein",
+                "compton-effect-scattering",
+                "x-rays-production-properties",
+                "de-broglie-wave-uncertainty"
+              ]
             },
             {
               "chapterNo": 9,
-              "topics": []
+              "topics": [
+                "fundamentals-rutherford-atomic-model",
+                "bohr-model-radius-energy",
+                "hydrogen-spectrum-rydberg",
+                "radioactivity-alpha-beta-gamma",
+                "radioactive-decay-half-life",
+                "mass-defect-binding-energy",
+                "nuclear-fission-fusion-reactors"
+              ]
             },
             {
               "chapterNo": 10,
-              "topics": []
+              "topics": [
+                "fundamentals-energy-bands-materials",
+                "intrinsic-extrinsic-doping",
+                "pn-junction-diode-biasing",
+                "diode-rectifier-circuits",
+                "bjt-transistor-currents-alpha-beta",
+                "transistor-amplifier-switch",
+                "number-systems-binary-conversion",
+                "logic-gates-boolean-truth-tables"
+              ]
             },
             {
               "chapterNo": 11,
-              "topics": []
+              "topics": [
+                "fundamentals-celestial-units-telescopes",
+                "universe-origin-big-bang-hubble",
+                "galaxies-milky-way-classification",
+                "stellar-evolution-life-cycle",
+                "chandrasekhar-limit-black-holes",
+                "cosmology-fate-of-universe"
+              ]
             }
           ]
         }
