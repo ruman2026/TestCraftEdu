@@ -295,23 +295,70 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-lab-safety-ppe",
+                "glassware-cleaning-heating",
+                "chemical-balance-rider-constant",
+                "semi-micro-micro-analysis",
+                "hazard-symbols-chemical-storage",
+                "lab-accidents-first-aid"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-atomic-particles-isotopes",
+                "rutherford-bohr-atomic-models",
+                "quantum-numbers-orbitals",
+                "electron-configuration-principles",
+                "atomic-spectrum-rydberg-uv-ir",
+                "flame-test-ion-identification",
+                "solubility-ksp-precipitation",
+                "common-ion-effect-salt-purity",
+                "crystallization-distillation",
+                "solvent-extraction-distribution-law",
+                "chromatography-rf-separation"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-periodic-blocks",
+                "transition-elements-complex-ions",
+                "periodic-trends-size-ie-ea-en",
+                "ionic-covalent-coordinate-bonds",
+                "fajan-rules-polarization",
+                "orbital-overlap-hybridization",
+                "vsepr-molecular-geometry-angles",
+                "dipole-moment-polarity-h-bonding",
+                "van-der-waals-metallic-bonding",
+                "inorganic-compound-nomenclature"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-green-chemistry-types",
+                "reaction-rate-order-arrhenius",
+                "catalysis-types-mechanism",
+                "chemical-equilibrium-le-chatelier",
+                "equilibrium-constants-kp-kc",
+                "acid-base-strength-ostwald-kw",
+                "ph-poh-calculations-indicators",
+                "buffer-solution-henderson-blood",
+                "thermochemistry-hess-bond-energy"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-food-security-chemistry",
+                "food-preservatives-canning",
+                "vinegar-preparation-mechanism",
+                "suspensions-colloids-milk-butter",
+                "toiletries-cosmetics-perfumes",
+                "glass-toilet-cleaners-soaps"
+              ]
             }
           ]
         },

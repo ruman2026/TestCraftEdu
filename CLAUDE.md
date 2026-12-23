@@ -24,6 +24,10 @@ You are the coding agent for this repository. `docs/02_PRD_v1.0.1.md` (PRD v1.0.
 - **Never change schema or product behaviour silently.** Schema changes go through Prisma migrations plus SQL for triggers/partial indexes; describe every deviation from the PRD in the PR description.
 - **Never treat sample data as verified**, never publish `isSample` questions in production lists, never fabricate questions or answers.
 
+## Founder policy overrides
+
+- **Full-Syllabus-Only (overrides PRD short-syllabus UI/template items).** Bangladesh SSC and HSC exams now follow the full syllabus exclusively; there is no short syllabus. Do not implement short-syllabus filter chips, badges, tags or spreadsheet columns in Phase 2 student/admin UI or in the `generate-template` CLI tool. Leave the nullable `SyllabusVariant` / `syllabusVariantId` schema columns unused (`null`); do not run a destructive migration to drop them.
+
 ## Engineering rules
 
 - TypeScript `strict`, `noUncheckedIndexedAccess`; no `any` in domain code; no `// @ts-ignore` without a comment explaining why.
