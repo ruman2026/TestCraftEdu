@@ -649,23 +649,71 @@
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "fundamentals-conics-eccentricity",
+                "parabola-standard-elements",
+                "parabola-shifted-vertex-general",
+                "parabola-parametric-tangent-distance",
+                "ellipse-standard-eccentricity",
+                "ellipse-shifted-center-equation",
+                "ellipse-parametric-tangent-auxiliary",
+                "hyperbola-standard-eccentricity",
+                "hyperbola-shifted-center-equation",
+                "hyperbola-asymptotes-rectangular"
+              ]
             },
             {
               "chapterNo": 7,
-              "topics": []
+              "topics": [
+                "fundamentals-inverse-trig-principal",
+                "inverse-trig-complementary-conversion",
+                "inverse-trig-nested-evaluation",
+                "inverse-trig-sum-difference-double",
+                "inverse-trig-equations-solving",
+                "trig-equations-basic-general-solution",
+                "trig-equations-linear-acos-bsin",
+                "trig-equations-factoring-interval"
+              ]
             },
             {
               "chapterNo": 8,
-              "topics": []
+              "topics": [
+                "fundamentals-statics-forces-equilibrium",
+                "parallelogram-law-two-forces-resultant",
+                "resolution-components-of-forces",
+                "lamis-theorem-three-forces-equilibrium",
+                "like-unlike-parallel-forces-resultant",
+                "moments-varignons-theorem",
+                "couples-properties-equilibrium",
+                "rigid-body-beam-ladder-equilibrium"
+              ]
             },
             {
               "chapterNo": 9,
-              "topics": []
+              "topics": [
+                "fundamentals-kinematics-graphs",
+                "rectilinear-uniform-acceleration",
+                "multi-stage-motion-catchup-problems",
+                "relative-velocity-rain-boat-river",
+                "vertical-motion-under-gravity",
+                "projectile-fundamentals-trajectory",
+                "projectile-height-time-range",
+                "projectile-complementary-angles-target",
+                "horizontal-oblique-projection-height"
+              ]
             },
             {
               "chapterNo": 10,
-              "topics": []
+              "topics": [
+                "fundamentals-dispersion-range-quartile",
+                "variance-standard-deviation",
+                "combined-variance-cv-consistency",
+                "fundamentals-probability-sample-space",
+                "addition-law-mutually-exclusive",
+                "multiplication-law-independent-events",
+                "conditional-probability-bayes-theorem",
+                "probability-using-combinatorics"
+              ]
             }
           ]
         }

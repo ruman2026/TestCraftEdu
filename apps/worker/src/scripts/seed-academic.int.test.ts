@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 376 topics (PHY, CHEM, HMATH), and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 419 topics (PHY, CHEM, HMATH), and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 376,
+      topic: 419,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -277,14 +277,14 @@ describe('academic seed (P1-S3)', () => {
     ).toBe(84);
   });
 
-  it('seeds the approved HMATH paper 2 topics (chapters 1-5) per chapter, in order, ACTIVE and NFC', async () => {
+  it('seeds the approved HMATH paper 2 topics (chapters 1-10) per chapter, in order, ACTIVE and NFC', async () => {
     await seedAcademic(prisma);
     const chapters = await prisma.chapter.findMany({
       where: { paper: { subject: { code: 'HMATH' }, paperNo: 2 } },
       include: { topics: { orderBy: { sortOrder: 'asc' } } },
       orderBy: { chapterNo: 'asc' },
     });
-    expect(chapters.map((c) => c.topics.length)).toEqual([7, 6, 9, 9, 8, 0, 0, 0, 0, 0]);
+    expect(chapters.map((c) => c.topics.length)).toEqual([7, 6, 9, 9, 8, 10, 8, 8, 9, 8]);
     for (const c of chapters) {
       expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
       for (const t of c.topics) {
@@ -306,9 +306,27 @@ describe('academic seed (P1-S3)', () => {
     expect(chapters[4]?.topics[7]).toMatchObject({
       slug: 'convergence-validity-partial-fractions',
     });
+    expect(chapters[5]?.topics.map((t) => t.slug)).toEqual([
+      'fundamentals-conics-eccentricity',
+      'parabola-standard-elements',
+      'parabola-shifted-vertex-general',
+      'parabola-parametric-tangent-distance',
+      'ellipse-standard-eccentricity',
+      'ellipse-shifted-center-equation',
+      'ellipse-parametric-tangent-auxiliary',
+      'hyperbola-standard-eccentricity',
+      'hyperbola-shifted-center-equation',
+      'hyperbola-asymptotes-rectangular',
+    ]);
+    expect(chapters[9]?.topics[7]).toMatchObject({ slug: 'probability-using-combinatorics' });
+    expect(
+      await prisma.topic.count({
+        where: { chapter: { paper: { subject: { code: 'HMATH' }, paperNo: 2 } } },
+      }),
+    ).toBe(82);
     expect(
       await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'HMATH' } } } } }),
-    ).toBe(123);
+    ).toBe(166);
     // no topics outside PHY, CHEM and HMATH
     expect(
       await prisma.topic.count({
@@ -323,7 +341,7 @@ describe('academic seed (P1-S3)', () => {
         },
       }),
     ).toBe(0);
-    expect(await prisma.topic.count()).toBe(376);
+    expect(await prisma.topic.count()).toBe(419);
   });
 
   it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
@@ -364,7 +382,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(377);
+    expect(await prisma.topic.count()).toBe(420);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );
