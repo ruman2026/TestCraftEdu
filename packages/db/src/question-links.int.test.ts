@@ -478,7 +478,10 @@ describe('families (acceptance criterion 5; fix #10)', () => {
     const f = await prisma.questionFamily.create({
       data: { id: uuidv7(), familyKey: `fam-${uuidv7()}`.slice(0, 40), createdById: authorId },
     });
-    for (const q of qs) {
+    // Explicit createdAt, 1s apart in list order: members created in the same millisecond would otherwise
+    // fall back to the random part of their UUIDv7 ids for the "oldest member" tie-break.
+    const base = Date.now() - qs.length * 1000;
+    for (const [i, q] of qs.entries()) {
       await prisma.familyMember.create({
         data: {
           id: uuidv7(),
@@ -486,6 +489,7 @@ describe('families (acceptance criterion 5; fix #10)', () => {
           questionId: q,
           variantType: 'REWORDED',
           addedById: authorId,
+          createdAt: new Date(base + i * 1000),
         },
       });
     }
