@@ -6,6 +6,7 @@ import { authorize } from './auth/authorize';
 import { questionHeading, questionShortTitle, questionTypeLabel } from './question-heading';
 import { loadPublicQuestion, loadPublicStemSource } from './public-browse';
 import { stemExcerpt } from './questions/excerpt';
+import { STUDENT_ROUTES } from './student-nav';
 
 // Server side of PUB-07 `/q/[publicCode]` (PRD K.7). Pure functions over a db handle, so the N.7 leak test runs the
 // exact code the page runs. Nothing here reads an answer-bearing table: the page DTO, the metadata and the JSON-LD
@@ -32,7 +33,7 @@ export async function loadQuestionDescription(db: Db, publicCode: string): Promi
   return src === null ? null : stemExcerpt(src, OG_DESCRIPTION_MAX);
 }
 
-export const questionPath = (publicCode: string) => `/q/${publicCode}`;
+export const questionPath = STUDENT_ROUTES.question;
 
 /** Title for the top bar (one line at 360 px): chapter, else subject and paper, else the question type. */
 export function topBarTitle(page: QuestionPageDTO, t: Dict): string {

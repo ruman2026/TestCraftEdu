@@ -46,16 +46,22 @@ const board = {
 const hidden = () => [DRAFT, SAMPLE, EXAM_ONLY].map(mcqCode);
 
 describe('board flow', () => {
-  it('lists the board, its year, subject (public count only) and paper sections', async () => {
+  it('lists the board, its year and subject (paper counts: MCQ + CQ = one paper) and per-section public counts', async () => {
     expect((await listBoards(prisma)).items.map((b) => b.slug)).toEqual(['dhaka']);
-    expect((await listBoardYears(prisma, 'dhaka')).years).toEqual([2025]);
+    expect((await listBoardYears(prisma, 'dhaka'))?.items).toEqual([{ year: 2025, paperCount: 1 }]);
     const subjects = await listBoardSubjects(prisma, 'dhaka', 2025);
-    expect(subjects.items.map((s) => [s.slug, s.questionCount])).toEqual([
-      ['physics', PUBLIC_MCQ.length + 1],
-    ]);
+    expect(subjects?.items.map((s) => [s.slug, s.paperCount])).toEqual([['physics', 1]]);
     const papers = await listBoardPapers(prisma, 'dhaka', 2025, 'physics');
-    expect(papers.items.map((p) => [p.slug, p.sections])).toEqual([['p1', ['MCQ', 'CQ']]]);
-    expect((await listBoardYears(prisma, 'nope')).years).toEqual([]);
+    expect(papers?.items.map((p) => [p.slug, p.sections])).toEqual([
+      [
+        'p1',
+        [
+          { section: 'MCQ', count: PUBLIC_MCQ.length },
+          { section: 'CQ', count: 1 },
+        ],
+      ],
+    ]);
+    expect(await listBoardYears(prisma, 'nope')).toBeNull();
   });
 
   it('returns the paper in printed order, never splits a passage block, and clamps the page size to 20', async () => {

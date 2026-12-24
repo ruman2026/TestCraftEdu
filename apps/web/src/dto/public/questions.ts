@@ -237,22 +237,63 @@ const nodeBase = { slug: z.string(), nameBn: z.string(), nameEn: z.string() };
 export const boardSchema = z.object({ ...nodeBase }).strict();
 export const boardListSchema = z.object({ items: z.array(boardSchema).max(50) }).strict();
 
-export const yearListSchema = z.object({ years: z.array(z.number().int()).max(60) }).strict();
+// Board Questions flow (PRD C.3, PUB-02…PUB-06). Names, slugs and counts only.
 
-export const boardSubjectSchema = z.object({ ...nodeBase, questionCount: countSchema }).strict();
-export const boardSubjectListSchema = z
-  .object({ items: z.array(boardSubjectSchema).max(100) })
-  .strict();
+const sectionEnum = z.enum(['MCQ', 'CQ', 'COMBINED']);
+export type BoardSection = z.infer<typeof sectionEnum>;
 
-export const boardPaperSchema = z
+export const boardBodySchema = z.object({ ...nodeBase, isAllBoards: z.boolean() }).strict();
+export type BoardBodyDTO = z.infer<typeof boardBodySchema>;
+
+/** PUB-02: every active education board, with or without published papers (PUB-03 says so honestly). */
+export const boardChooserSchema = z.object({ items: z.array(boardBodySchema).max(50) }).strict();
+export type BoardChooserDTO = z.infer<typeof boardChooserSchema>;
+
+/** PUB-03: years, newest first; a paper = one (subject, paper) with published questions, MCQ and CQ together. */
+export const boardYearsSchema = z
   .object({
-    slug: z.string(),
-    nameBn: z.string(),
-    nameEn: z.string(),
-    sections: z.array(z.enum(['MCQ', 'CQ', 'COMBINED'])).max(3),
+    body: boardBodySchema,
+    items: z
+      .array(z.object({ year: z.number().int(), paperCount: countSchema.min(1) }).strict())
+      .max(60),
   })
   .strict();
-export const boardPaperListSchema = z.object({ items: z.array(boardPaperSchema).max(20) }).strict();
+export type BoardYearsDTO = z.infer<typeof boardYearsSchema>;
+
+/** PUB-04: subjects with at least one published paper for the board and year. */
+export const boardSubjectsSchema = z
+  .object({
+    body: boardBodySchema,
+    year: z.number().int(),
+    items: z.array(z.object({ ...nodeBase, paperCount: countSchema.min(1) }).strict()).max(100),
+  })
+  .strict();
+export type BoardSubjectsDTO = z.infer<typeof boardSubjectsSchema>;
+
+export const sectionCountSchema = z.object({ section: sectionEnum, count: countSchema }).strict();
+
+/** PUB-05: every active paper of the subject; one with no published section is listed as not added yet. */
+export const boardPapersSchema = z
+  .object({
+    body: boardBodySchema,
+    year: z.number().int(),
+    subject: z.object({ slug: z.string(), nameBn: z.string() }).strict(),
+    items: z
+      .array(
+        z
+          .object({
+            slug: z.string(),
+            nameBn: z.string(),
+            /** A one-paper subject (slug `single`, PRD K.7): shown by the subject's name, never "একক পত্র". */
+            isSingle: z.boolean(),
+            sections: z.array(sectionCountSchema).max(3),
+          })
+          .strict(),
+      )
+      .max(20),
+  })
+  .strict();
+export type BoardPapersDTO = z.infer<typeof boardPapersSchema>;
 
 export const cursorOut = z.string().max(120).nullable();
 
@@ -262,16 +303,21 @@ export const paperQuestionItemSchema = z
     sortKey: z.number().int(),
     marks: z.number().nonnegative().nullable(),
     question: publicQuestionSchema,
+    /** "কোথায় এসেছে" for this question (PRD K.7: in the paper page HTML; carries no answer). */
+    appearances: z.array(appearanceSchema).max(100),
   })
   .strict();
+export type PaperQuestionItemDTO = z.infer<typeof paperQuestionItemSchema>;
 
 export const boardPaperPageSchema = z
   .object({
-    body: z.object({ slug: z.string(), nameBn: z.string(), isAllBoards: z.boolean() }).strict(),
+    body: boardBodySchema,
     year: z.number().int(),
     subject: z.object({ slug: z.string(), nameBn: z.string() }).strict(),
-    paper: z.object({ slug: z.string(), nameBn: z.string() }).strict(),
-    section: z.enum(['MCQ', 'CQ', 'COMBINED']),
+    paper: z.object({ slug: z.string(), nameBn: z.string(), isSingle: z.boolean() }).strict(),
+    section: sectionEnum,
+    /** Every published section of this paper, for the MCQ/CQ tabs. */
+    sections: z.array(sectionCountSchema).min(1).max(3),
     /** "23 of 25 questions available" (PRD C.3): examOnly and unpublished appearances are not counted. */
     availableCount: countSchema,
     expectedCount: countSchema.nullable(),
@@ -280,6 +326,17 @@ export const boardPaperPageSchema = z
   })
   .strict();
 export type BoardPaperPageDTO = z.infer<typeof boardPaperPageSchema>;
+
+/** Everything the paper page hands to client components (PRD K.7, N.7): the strict page schema is the boundary. */
+export function toBoardPaperIslandProps(page: BoardPaperPageDTO): BoardPaperPageDTO {
+  return boardPaperPageSchema.parse(page);
+}
+
+/** "আরও দেখাও" (PRD L.3): the next page of the same paper, from GET /api/board/…; a strict subset of the page. */
+export const boardPaperMoreSchema = z
+  .object({ items: z.array(paperQuestionItemSchema).max(60), nextCursor: cursorOut })
+  .strict();
+export type BoardPaperMoreDTO = z.infer<typeof boardPaperMoreSchema>;
 
 export const hscSubjectSchema = z.object({ ...nodeBase, questionCount: countSchema }).strict();
 export const hscSubjectListSchema = z

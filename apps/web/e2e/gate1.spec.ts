@@ -127,7 +127,15 @@ const SCREENS: Shot[] = [
       'offline',
     ],
   },
-  { entry: 'pub-01', states: ['guest', 'signed-in', 'no-boards'] },
+  { entry: 'pub-01', states: ['guest', 'signed-in', 'no-boards', 'recent'] },
+  { entry: 'pub-02', states: ['success', 'recent'] },
+  { entry: 'pub-03', states: ['success', 'empty'] },
+  { entry: 'pub-04', states: ['success', 'empty'] },
+  { entry: 'pub-05', states: ['success', 'single-paper'] },
+  {
+    entry: 'pub-06',
+    states: ['mcq', 'cq', 'single-paper', 'empty-section', 'loading-more', 'more-error'],
+  },
   {
     entry: 'pub-07',
     states: [
@@ -206,6 +214,8 @@ for (const entry of [
   'ov-04',
   'ov-05',
   'pub-01',
+  'pub-02',
+  'pub-06',
   'pub-07',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {

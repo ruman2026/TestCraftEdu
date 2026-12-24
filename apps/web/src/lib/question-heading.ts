@@ -7,10 +7,10 @@ import { SINGLE_PAPER_SLUG, type QuestionPageDTO } from '@/dto/public/questions'
 
 type QuestionCopy = Dict['student']['question'];
 
-type PaperRef = { subjectNameBn: string; paperSlug: string; paperNameBn: string | null };
+export type PaperRef = { subjectNameBn: string; paperSlug: string; paperNameBn: string | null };
 
 /** "পদার্থবিজ্ঞান ১ম পত্র"; a one-paper subject (slug `single`, e.g. ICT's "একক পত্র") is just the subject. */
-function subjectPaper(r: PaperRef, q: QuestionCopy): string {
+export function subjectPaper(r: PaperRef, q: QuestionCopy): string {
   const subject = r.subjectNameBn;
   const p = r.paperSlug === SINGLE_PAPER_SLUG ? '' : (r.paperNameBn?.trim() ?? '');
   return p && p !== subject ? fmt(q.subjectPaper, { subject, paper: p }) : subject;

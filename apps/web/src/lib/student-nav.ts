@@ -1,5 +1,5 @@
 // Student navigation (PRD K.1, DESIGN_SYSTEM §3.2 / §3.5): exactly five destinations, routes from
-// UI_PAGE_INVENTORY §A.0. Routes of later slices (practice P2-S2, exams P2-S6, me P2-S7, board P2-S1c) are linked
+// UI_PAGE_INVENTORY §A.0. Routes of later slices (practice P2-S2, exams P2-S6, me P2-S7, chapters P2-S1d) are linked
 // now and answer 404 until their slice lands.
 
 export type StudentTab = 'home' | 'board' | 'practice' | 'exams' | 'me';
@@ -18,6 +18,7 @@ export const STUDENT_ROUTES = {
   chapters: '/hsc', // PUB-08 (P2-S1c)
   mistakes: '/me/mistakes', // STU-11 (P2-S4)
   board: (bodySlug: string) => `/board/${encodeURIComponent(bodySlug)}`, // PUB-03 (P2-S1c)
+  question: (publicCode: string) => `/q/${publicCode}`, // PUB-07
 } as const;
 
 const under = (path: string, root: string) => path === root || path.startsWith(`${root}/`);

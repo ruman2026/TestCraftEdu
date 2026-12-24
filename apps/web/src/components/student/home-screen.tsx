@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Lang } from '@/i18n';
+import type { RecentPaper } from '@/lib/recent-papers';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
 import {
   BookOpenIcon,
@@ -11,45 +12,19 @@ import {
   RotateCcwIcon,
   TimerIcon,
 } from '@/components/ui/icons';
+import { BoardChip, RecentPapers, chipListClass } from './board-chips';
 import type { StudentCopy } from './copy';
+import { LIST_CLASS, ListRow } from './list-row';
 import { useStudent } from './student-context';
 
 // PUB-01 Home (P2-S1). The ISR HTML is the guest view; whether the visitor is signed in is decided in the browser
-// after hydration (PRD K.7: personal state loads client-side), so the page stays cacheable for everyone.
+// after hydration (PRD K.7: personal state loads client-side), so the page stays cacheable for everyone. The recent
+// board papers (K.5, device-local) also appear only after hydration.
 
 export interface HomeBoard {
   slug: string;
   nameBn: string;
   nameEn: string;
-}
-
-type RowIcon = (p: { size?: number }) => ReactNode;
-
-function EntryRow({
-  href,
-  Icon,
-  title,
-  hint,
-}: {
-  href: string;
-  Icon: RowIcon;
-  title: string;
-  hint: string;
-}) {
-  return (
-    <li>
-      <Link href={href} className="tap flex min-h-16 items-center gap-4 py-3 hover:bg-tint">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-brand-tint text-brand">
-          <Icon size={22} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-ui text-ink">{title}</span>
-          <span className="text-caption text-ink-muted">{hint}</span>
-        </span>
-        <ChevronRightIcon size={20} className="shrink-0 text-ink-subtle" />
-      </Link>
-    </li>
-  );
 }
 
 export interface HomeViewProps {
@@ -60,10 +35,12 @@ export interface HomeViewProps {
   signedIn: boolean;
   /** P2-S4: resume card, goal ring and streak for signed-in students go here (above the entries). */
   widgets?: ReactNode;
+  /** Preview gallery and tests: fixed recent papers instead of this device's. */
+  recent?: RecentPaper[];
 }
 
 /** Pure Home view: what a first-time visitor sees first is what the site is, then where to tap. */
-export function HomeView({ c, lang, boards, signedIn, widgets }: HomeViewProps) {
+export function HomeView({ c, lang, boards, signedIn, widgets, recent }: HomeViewProps) {
   const h = c.student.home;
   return (
     <div
@@ -74,6 +51,8 @@ export function HomeView({ c, lang, boards, signedIn, widgets }: HomeViewProps) 
       <h1 className="text-title text-ink desktop:text-display">{h.tagline}</h1>
 
       {signedIn && widgets}
+
+      <RecentPapers preview={recent} />
 
       {boards.length > 0 && (
         <section aria-labelledby="home-boards" className="flex flex-col gap-2">
@@ -90,17 +69,12 @@ export function HomeView({ c, lang, boards, signedIn, widgets }: HomeViewProps) 
             </Link>
           </div>
           {/* §4.4.7 step 1: one row of chips, scrolls sideways on a phone, wraps on wider screens */}
-          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 tablet:mx-0 tablet:flex-wrap tablet:overflow-visible tablet:px-0">
+          <ul className={chipListClass()}>
             {boards.map((b) => (
               <li key={b.slug} className="shrink-0">
-                <Link
-                  href={STUDENT_ROUTES.board(b.slug)}
-                  className="tap group inline-flex min-h-12 items-center"
-                >
-                  <span className="rounded-pill border-[1.5px] border-control bg-surface px-4 py-1.5 text-ui whitespace-nowrap text-ink group-hover:bg-tint">
-                    {lang === 'bn' ? b.nameBn : b.nameEn}
-                  </span>
-                </Link>
+                <BoardChip href={STUDENT_ROUTES.board(b.slug)}>
+                  {lang === 'bn' ? b.nameBn : b.nameEn}
+                </BoardChip>
               </li>
             ))}
           </ul>
@@ -111,21 +85,18 @@ export function HomeView({ c, lang, boards, signedIn, widgets }: HomeViewProps) 
         <h2 id="home-start" className="text-section text-ink">
           {h.startTitle}
         </h2>
-        <ul
-          className="flex flex-col divide-y divide-hairline border-y border-hairline"
-          data-testid="home-entries"
-        >
-          <EntryRow href="/board" Icon={FileTextIcon} title={h.board} hint={h.boardHint} />
-          <EntryRow
+        <ul className={LIST_CLASS} data-testid="home-entries">
+          <ListRow href="/board" Icon={FileTextIcon} title={h.board} hint={h.boardHint} />
+          <ListRow
             href={STUDENT_ROUTES.chapters}
             Icon={BookOpenIcon}
             title={h.chapter}
             hint={h.chapterHint}
           />
-          <EntryRow href="/exams" Icon={TimerIcon} title={h.exams} hint={h.examsHint} />
+          <ListRow href="/exams" Icon={TimerIcon} title={h.exams} hint={h.examsHint} />
           {/* A first-time guest has no mistakes yet, so the row is for signed-in students only. */}
           {signedIn && (
-            <EntryRow
+            <ListRow
               href={STUDENT_ROUTES.mistakes}
               Icon={RotateCcwIcon}
               title={h.mistakes}
@@ -147,7 +118,7 @@ export function HomeScreen({
 }: {
   boards: HomeBoard[];
   /** Preview gallery and tests: a fixed signed-in state, no network. */
-  preview?: { signedIn: boolean };
+  preview?: { signedIn: boolean; recent?: RecentPaper[] };
 }) {
   const { lang, c } = useStudent();
   const [signedIn, setSignedIn] = useState(preview?.signedIn ?? false);
@@ -167,5 +138,7 @@ export function HomeScreen({
       live = false;
     };
   }, [preview]);
-  return <HomeView c={c} lang={lang} boards={boards} signedIn={signedIn} />;
+  return (
+    <HomeView c={c} lang={lang} boards={boards} signedIn={signedIn} recent={preview?.recent} />
+  );
 }
