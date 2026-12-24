@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 419 topics (PHY, CHEM, HMATH), and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 475 topics (PHY, CHEM, HMATH, ICT), and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 419,
+      topic: 475,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -110,7 +110,7 @@ describe('academic seed (P1-S3)', () => {
     await seedAcademic(prisma);
     await prisma.examBody.deleteMany({ where: { code: 'SYL' } });
     await prisma.chapter.deleteMany({
-      where: { paper: { subject: { code: 'ICT' } }, chapterNo: 6 },
+      where: { paper: { subject: { code: 'BIO' }, paperNo: 2 }, chapterNo: 12 },
     });
     const r = await seedAcademic(prisma);
     expect(r.created).toBe(2);
@@ -327,7 +327,52 @@ describe('academic seed (P1-S3)', () => {
     expect(
       await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'HMATH' } } } } }),
     ).toBe(166);
-    // no topics outside PHY, CHEM and HMATH
+  });
+
+  it('seeds the approved ICT topics (chapters 1-6, single paper) per chapter, in order, ACTIVE and NFC', async () => {
+    await seedAcademic(prisma);
+    const chapters = await prisma.chapter.findMany({
+      where: { paper: { subject: { code: 'ICT' }, paperNo: 0 } },
+      include: { topics: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { chapterNo: 'asc' },
+    });
+    expect(chapters.map((c) => c.topics.length)).toEqual([9, 10, 11, 8, 10, 8]);
+    for (const c of chapters) {
+      expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
+      for (const t of c.topics) {
+        expect(t.status).toBe('ACTIVE');
+        expect(t.slug).toMatch(/^[a-z0-9-]{2,60}$/);
+        expect(t.nameBn).toBe(t.nameBn.normalize('NFC'));
+        expect(t.nameEn).toBe(t.nameEn.normalize('NFC'));
+        expect(t.nameBn).not.toContain('$');
+      }
+    }
+    expect(chapters[0]?.topics.map((t) => t.slug)).toEqual([
+      'fundamentals-ict-global-village',
+      'global-village-communication-sectors',
+      'virtual-reality-simulation',
+      'artificial-intelligence-robotics',
+      'cryosurgery-medical-ict',
+      'biometrics-identification',
+      'bioinformatics-genetic-engineering',
+      'nanotechnology-space-exploration',
+      'ict-ethics-cybercrime-bangladesh',
+    ]);
+    expect(chapters[3]?.topics.map((t) => t.slug)).toEqual([
+      'fundamentals-web-design-static-dynamic',
+      'website-structures-publishing',
+      'html-basics-structure-tags-attributes',
+      'html-text-formatting-font',
+      'html-lists-ordered-unordered',
+      'html-hyperlinks-navigation',
+      'html-images-multimedia',
+      'html-tables-and-forms',
+    ]);
+    expect(chapters[5]?.topics[7]).toMatchObject({ slug: 'database-security-encryption' });
+    expect(
+      await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'ICT' } } } } }),
+    ).toBe(56);
+    // no topics outside PHY, CHEM, HMATH and ICT (BIO stays empty)
     expect(
       await prisma.topic.count({
         where: {
@@ -336,12 +381,13 @@ describe('academic seed (P1-S3)', () => {
               { chapter: { paper: { subject: { code: 'PHY' } } } },
               { chapter: { paper: { subject: { code: 'CHEM' } } } },
               { chapter: { paper: { subject: { code: 'HMATH' } } } },
+              { chapter: { paper: { subject: { code: 'ICT' } } } },
             ],
           },
         },
       }),
     ).toBe(0);
-    expect(await prisma.topic.count()).toBe(419);
+    expect(await prisma.topic.count()).toBe(475);
   });
 
   it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
@@ -382,7 +428,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(420);
+    expect(await prisma.topic.count()).toBe(476);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );

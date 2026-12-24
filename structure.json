@@ -838,27 +838,89 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-ict-global-village",
+                "global-village-communication-sectors",
+                "virtual-reality-simulation",
+                "artificial-intelligence-robotics",
+                "cryosurgery-medical-ict",
+                "biometrics-identification",
+                "bioinformatics-genetic-engineering",
+                "nanotechnology-space-exploration",
+                "ict-ethics-cybercrime-bangladesh"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-data-comm-bandwidth",
+                "data-transmission-methods",
+                "data-transmission-delivery-modes",
+                "wired-transmission-media-cables",
+                "wireless-media-radio-micro-ir",
+                "wireless-standards-bt-wifi-wimax",
+                "mobile-communication-generations",
+                "network-types-and-devices",
+                "network-topologies",
+                "cloud-computing-models-services"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-number-systems-codes",
+                "number-system-conversions",
+                "binary-arithmetic-addition-subtraction",
+                "signed-numbers-twos-complement",
+                "digital-codes-bcd-ascii-unicode",
+                "boolean-algebra-theorems-simplification",
+                "basic-and-compound-logic-gates",
+                "universal-gates-implementation",
+                "encoder-and-decoder",
+                "adder-circuits-half-full-binary",
+                "flip-flop-register-counter"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-web-design-static-dynamic",
+                "website-structures-publishing",
+                "html-basics-structure-tags-attributes",
+                "html-text-formatting-font",
+                "html-lists-ordered-unordered",
+                "html-hyperlinks-navigation",
+                "html-images-multimedia",
+                "html-tables-and-forms"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "fundamentals-programming-generations",
+                "translators-compiler-interpreter",
+                "program-design-algorithm-flowchart",
+                "c-basics-tokens-datatypes-variables",
+                "c-input-output-format-specifiers",
+                "c-operators-and-expressions",
+                "c-conditional-control-statements",
+                "c-loop-control-statements",
+                "c-arrays-and-strings",
+                "c-functions-and-recursion"
+              ]
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "fundamentals-dbms-data-hierarchy",
+                "database-data-types-table-design",
+                "database-keys-primary-foreign",
+                "rdbms-relationships-er-diagram",
+                "database-sorting-and-indexing",
+                "sql-ddl-dml-basic-commands",
+                "sql-select-queries-clauses",
+                "database-security-encryption"
+              ]
             }
           ]
         }
