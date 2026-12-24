@@ -48,6 +48,7 @@ back to `sample/negative/`.
   (the citation text says so). Replace them with a real repeated question when one is found.
 - The composed য়/ড় code points in `golden-real-a02-…` are on purpose; the importer normalises them.
 - Full-Syllabus-Only: no `syllabusVariant` or `SHORT_2022` anywhere (a test checks it).
+- Unrestricted Question Sources (`CLAUDE.md`): questions from any source are accepted. `rights`, `sourceType` and `sourceNote` on these records are optional metadata only; nothing here or in the loaders gates a commit, import or publish on them.
 
 ## Regenerate the sample
 

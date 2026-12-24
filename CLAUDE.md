@@ -28,6 +28,8 @@ You are the coding agent for this repository. `docs/02_PRD_v1.0.1.md` (PRD v1.0.
 
 - **Full-Syllabus-Only (overrides PRD short-syllabus UI/template items).** Bangladesh SSC and HSC exams now follow the full syllabus exclusively; there is no short syllabus. Do not implement short-syllabus filter chips, badges, tags or spreadsheet columns in Phase 2 student/admin UI or in the `generate-template` CLI tool. Leave the nullable `SyllabusVariant` / `syllabusVariantId` schema columns unused (`null`); do not run a destructive migration to drop them.
 
+- **Unrestricted Question Sources.** Questions collected from any source or origin are accepted. Never block, reject, warn-gate, or pause commits, CLI exports, bulk imports, or publishing based on question source, origin, or `rightsStatus`. `rightsStatus`, `sourceType` and `sourceNote` stay purely optional metadata fields, never a gate. The admin takedown/hide action stays intact for future use.
+
 ## Engineering rules
 
 - TypeScript `strict`, `noUncheckedIndexedAccess`; no `any` in domain code; no `// @ts-ignore` without a comment explaining why.
