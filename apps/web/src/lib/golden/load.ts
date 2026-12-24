@@ -83,7 +83,9 @@ function readSet(kind: 'real' | 'sample'): GoldenSet {
     for (const rel of walk(path.join(dir, 'assets'), dir))
       assets[rel] = readFileSync(path.join(dir, rel));
   const negative: Record<string, unknown> = {};
-  const negDir = path.join(GOLDEN_ROOT, 'sample', 'negative');
+  // the real set carries its own negative/ files; without one the structural sample's are used
+  const ownNeg = path.join(dir, 'negative');
+  const negDir = existsSync(ownNeg) ? ownNeg : path.join(GOLDEN_ROOT, 'sample', 'negative');
   for (const rel of readdirSync(negDir))
     negative[rel] = JSON.parse(readFileSync(path.join(negDir, rel), 'utf8'));
   return {

@@ -1,0 +1,387 @@
+{
+  "cliVersion": "0.2.0",
+  "katexVersion": "0.19.1",
+  "promptVersion": null,
+  "modelLabels": [],
+  "samplingSeed": null,
+  "counts": {
+    "records": 50,
+    "mcq": 44,
+    "cq": 6,
+    "stimuli": 1,
+    "images": 23,
+    "green": 0,
+    "yellow": 0
+  },
+  "recordsSha256": "38a87cf6382d476e74cbf60b6f647f510738fe04cb2d546d60ecdf6078b7992f",
+  "files": [
+    {
+      "path": "assets/original/phy2-cum2023-cq-03-stim.svg",
+      "sha256": "e5c1afb60644c95f925d128dffd4ef7a8088607662162aece5ffd7da535fd49c",
+      "bytes": 3103,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-cum2023-cq-03-stim.svg",
+      "sha256": "8a03dcbedb67509af3980b7f677ac32c0b829891e6cc6f96f8c90e588a839716",
+      "bytes": 2711,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-cum2023-cq-03-stim.svg"
+    },
+    {
+      "path": "assets/original/phy2-cum2023-cq-03-gha.svg",
+      "sha256": "1663653a9ff0ba46ee9f171a5fb22ba95ea5197406deefdcdd6726ebcd6a9db8",
+      "bytes": 2421,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-cum2023-cq-03-gha.svg",
+      "sha256": "9c313c06aad7275dc2f57828cfea6ca8eb4cba24e9fe79811247aa230234c5f1",
+      "bytes": 2176,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-cum2023-cq-03-gha.svg"
+    },
+    {
+      "path": "assets/original/chem1-cum2023-cq-06-stim.svg",
+      "sha256": "6144657145d544c10eb895bffda9c77bde20acfc7b7cf71c5c10f9fa0d84cc20",
+      "bytes": 2643,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/chem1-cum2023-cq-06-stim.svg",
+      "sha256": "0e8e07b8d22389d111c3afd92001a19e606695a01a1221017a36be9747d639fd",
+      "bytes": 2503,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/chem1-cum2023-cq-06-stim.svg"
+    },
+    {
+      "path": "assets/original/chem1-jes2023-cq-07-stim.svg",
+      "sha256": "763d1538b8bd1caa9993830ef31f2109af56e8d05a01aa278871f8745c7e689d",
+      "bytes": 2323,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/chem1-jes2023-cq-07-stim.svg",
+      "sha256": "550a356dabb6657ff1ca4247a7abe737e935effb8fcde78c507103a0c268ab92",
+      "bytes": 2180,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/chem1-jes2023-cq-07-stim.svg"
+    },
+    {
+      "path": "assets/original/phy2-jes2023-mcq-10-stem.svg",
+      "sha256": "881cfa9d418e116c1df06d755e848d18d017d5c1582857efe6ac8385af92ccdf",
+      "bytes": 1735,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-jes2023-mcq-10-stem.svg",
+      "sha256": "a981a94cba9d08ce9b47b8350f840028c3800df0b4b73b462db2e267c0edc646",
+      "bytes": 1590,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-jes2023-mcq-10-stem.svg"
+    },
+    {
+      "path": "assets/original/ict0-cum2017-mcq-67-stem.svg",
+      "sha256": "7ec318d9b76bc5d777d74d2bb4376a1679dd6c630c8557e84514611b2e7624a5",
+      "bytes": 1893,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/ict0-cum2017-mcq-67-stem.svg",
+      "sha256": "779aadaeed65425d48c0a669a81c760dc7175be8f3db45d3e1642cc10ab33639",
+      "bytes": 1782,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/ict0-cum2017-mcq-67-stem.svg"
+    },
+    {
+      "path": "assets/original/ict0-cum2017-mcq-67-st1.svg",
+      "sha256": "1a864cc003e8f9bd003d8bcbf083a0e4043eb0920e6bd597654f10efd538cf5e",
+      "bytes": 1080,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/ict0-cum2017-mcq-67-st1.svg",
+      "sha256": "462cbfcd2c22cce5478df719a96ef0638a182258ed87741ce92b0101605eab05",
+      "bytes": 1034,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/ict0-cum2017-mcq-67-st1.svg"
+    },
+    {
+      "path": "assets/original/ict0-cum2017-mcq-67-st2.svg",
+      "sha256": "224b133db4f58105907969ec6f140a029c00f3d3121dfc1d407c8fc12cb5ac68",
+      "bytes": 856,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/ict0-cum2017-mcq-67-st2.svg",
+      "sha256": "4d2c0496a7d3c4d142a62d9aca06c06d71b94171f649dc775eea9d4df0970bac",
+      "bytes": 805,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/ict0-cum2017-mcq-67-st2.svg"
+    },
+    {
+      "path": "assets/original/ict0-cum2017-mcq-67-st3.svg",
+      "sha256": "df23da3a3a134e232f7cde819d68483c42ca17301e4b2e58bb34dadbcd66b1a0",
+      "bytes": 838,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/ict0-cum2017-mcq-67-st3.svg",
+      "sha256": "cbb3df911c78f9c611efbd7902916bd42f5bccab3807cfd4eda3a9d9a64a749b",
+      "bytes": 787,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/ict0-cum2017-mcq-67-st3.svg"
+    },
+    {
+      "path": "assets/original/phy2-cum2023-mcq-07-stem.svg",
+      "sha256": "720930b080fbeb93a2b4c2a5453ddd1b9d548ea216bdd8c8ff264f043c5b5d9e",
+      "bytes": 2493,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-cum2023-mcq-07-stem.svg",
+      "sha256": "4ccb51e6ed66b875377862dc14a5543fe0e5d1fa7d6fd846fb194309d0685979",
+      "bytes": 2210,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-cum2023-mcq-07-stem.svg"
+    },
+    {
+      "path": "assets/original/phy2-cum2023-mcq-07-opt1.svg",
+      "sha256": "efb53ad90633c9357a3854f903990863ac207a8b0c4de9295b1a0afd28e8519f",
+      "bytes": 1445,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-cum2023-mcq-07-opt1.svg",
+      "sha256": "0b511331ae5f3aea678a100214fb35916debaec6f91760e9edd74bf0a0bdc502",
+      "bytes": 1312,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-cum2023-mcq-07-opt1.svg"
+    },
+    {
+      "path": "assets/original/phy2-cum2023-mcq-07-opt2.svg",
+      "sha256": "fe2b6d6f08bb01443b1b0400dfafc8329f219dcd5ead5c26b63f71c993bbbbbd",
+      "bytes": 1443,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-cum2023-mcq-07-opt2.svg",
+      "sha256": "01ac3017a59adaa4d2365314d16f70bb70571f006332c48cc4841037f1d9b442",
+      "bytes": 1310,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-cum2023-mcq-07-opt2.svg"
+    },
+    {
+      "path": "assets/original/phy2-cum2023-mcq-07-opt3.svg",
+      "sha256": "0da84541e58ca243dee50efba1d25bf7df3ceec49df04a44fe982c5d606fed17",
+      "bytes": 1444,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-cum2023-mcq-07-opt3.svg",
+      "sha256": "9dea8961bb4e93e19a7beb02ffe53353130862623950bc40d44c1a5cb50ab796",
+      "bytes": 1311,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-cum2023-mcq-07-opt3.svg"
+    },
+    {
+      "path": "assets/original/phy2-cum2023-mcq-07-opt4.svg",
+      "sha256": "1b1ff39643cd2f2a54dc725165390703a40c5ca5d3cd319f67dc196998bf3ab7",
+      "bytes": 1445,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-cum2023-mcq-07-opt4.svg",
+      "sha256": "4a57e3401659d7ac835d86eb40994f4c55386bc00bd9f42cd8bad66b0c5c311c",
+      "bytes": 1312,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-cum2023-mcq-07-opt4.svg"
+    },
+    {
+      "path": "assets/original/hmath2-ch1-mcq-47.svg",
+      "sha256": "b5a9026cb30f905f0bf4f18fe369c22fb0555c4f1c6c9f31691376e75ad0dd60",
+      "bytes": 1598,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/hmath2-ch1-mcq-47.svg",
+      "sha256": "9b948dc5db6d9846107ceb73c8cde90f1068155e69b64e24b55624bf29d2c72c",
+      "bytes": 1208,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/hmath2-ch1-mcq-47.svg"
+    },
+    {
+      "path": "assets/original/chem1-syl2017-cq-106-ga.svg",
+      "sha256": "cf6d732a57e3d4bc571bea0863ddc2ec6b3ca91b109658ff513a4ce094335682",
+      "bytes": 4302,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/chem1-syl2017-cq-106-ga.svg",
+      "sha256": "cd127f29ce49fffff19afbdbcdcaab40038c094d70e87d8f7012dda5a0368f8b",
+      "bytes": 4114,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/chem1-syl2017-cq-106-ga.svg"
+    },
+    {
+      "path": "assets/original/chem1-syl2017-cq-106-gha.svg",
+      "sha256": "44b46bb5da81d5f47b631ae994bfd308b279fe5e9fe3e6f16c2bee4df550e403",
+      "bytes": 5053,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/chem1-syl2017-cq-106-gha.svg",
+      "sha256": "000fa3d4ea57b45e3e13c5dbabfbdb5eb05cc8d3690c9f0073547ab44ee9d55d",
+      "bytes": 4838,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/chem1-syl2017-cq-106-gha.svg"
+    },
+    {
+      "path": "assets/original/phy2-jes2023-mcq-18-opt1.svg",
+      "sha256": "adf5095188c32932c94c64ce9090640f315e0710155af5cf0f89d234764c9290",
+      "bytes": 1629,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-jes2023-mcq-18-opt1.svg",
+      "sha256": "e373418867b67afa0f7935ba03719cbb693d97db578f9967e6411794755564bc",
+      "bytes": 1453,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-jes2023-mcq-18-opt1.svg"
+    },
+    {
+      "path": "assets/original/phy2-jes2023-mcq-18-opt2.svg",
+      "sha256": "e31b8fdf438f4659f994ee67dce8aeda5f7a6f929fa0671c6ab968d3b3f5d75e",
+      "bytes": 1629,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-jes2023-mcq-18-opt2.svg",
+      "sha256": "800ecfa53a905397ce1a350fcee051443dac3783baff2525ff4a5d710839679d",
+      "bytes": 1453,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-jes2023-mcq-18-opt2.svg"
+    },
+    {
+      "path": "assets/original/phy2-jes2023-mcq-18-opt3.svg",
+      "sha256": "681f142962a0f26d041003168683e1340973a680b1751736a89b8add58e684cb",
+      "bytes": 1630,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-jes2023-mcq-18-opt3.svg",
+      "sha256": "28f9975574bc0569f9e9de286bca0433550e16bb7026b923d2b5e9e9cb6182ba",
+      "bytes": 1454,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-jes2023-mcq-18-opt3.svg"
+    },
+    {
+      "path": "assets/original/phy2-jes2023-mcq-18-opt4.svg",
+      "sha256": "891ecbce6195c982d1934477fc5ec9bf4f7bdac4039d0f93d4406dd0c96e8c3f",
+      "bytes": 1630,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/phy2-jes2023-mcq-18-opt4.svg",
+      "sha256": "f16286b07c9a6ab45d20c7f33f3681147f00105c1c2ae5b0adb54f9dc3f2a669",
+      "bytes": 1454,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/phy2-jes2023-mcq-18-opt4.svg"
+    },
+    {
+      "path": "assets/original/lens-2f.png",
+      "sha256": "95a51ece80b605d2739bd8fff12e48a319d13e515521f0d01e854b362a0c2440",
+      "bytes": 10925,
+      "width": 800,
+      "height": 420,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/lens-2f.webp",
+      "sha256": "e4daf5c1e175c5bc52359a51db57c5d34712d409b5ff96bbcf41d3f67fe2bcd3",
+      "bytes": 7078,
+      "width": 800,
+      "height": 420,
+      "derivedFrom": "assets/original/lens-2f.png"
+    },
+    {
+      "path": "assets/original/series-circuit.svg",
+      "sha256": "abb9f46aac567aae1b506c3c7cfd3eb93297941cc2e3e5849ac448d811d255e7",
+      "bytes": 751,
+      "width": null,
+      "height": null,
+      "derivedFrom": null
+    },
+    {
+      "path": "assets/web/series-circuit.svg",
+      "sha256": "3bbe619ae3005521fe15eb306f5d7a652cf6f471c8f615cdc5c9fb0071ace567",
+      "bytes": 741,
+      "width": null,
+      "height": null,
+      "derivedFrom": "assets/original/series-circuit.svg"
+    }
+  ]
+}

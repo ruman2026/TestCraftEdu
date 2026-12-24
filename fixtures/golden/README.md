@@ -1,11 +1,12 @@
 # Golden Dataset (PRD N.3)
 
-Two datasets share one layout. Tests load **`real/` when it exists, otherwise `sample/`**.
+Two datasets share one layout. The default loader (`loadGolden()`) returns **`real/` when it exists, otherwise
+`sample/`**; the golden tests check both on every run.
 
-| Folder    | In git               | What it is                                                                                                                                                             |
-| --------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample/` | yes                  | A **structural fixture**: 27 placeholder questions that exercise every N.3 shape. `isSample: true`, `verified: false`, never `publish`. **Not content, not verified.** |
-| `real/`   | **no** (git-ignored) | The 50 hand-checked HSC questions, once the content team has run them through `content-cli`.                                                                           |
+| Folder    | In git | What it is                                                                                                                                                                                  |
+| --------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sample/` | yes    | A **structural fixture**: 27 placeholder questions that exercise every N.3 shape. `isSample: true`, `verified: false`, never `publish`. **Not content, not verified.**                      |
+| `real/`   | yes    | The 50 Golden questions (`isSample: false`), as `content-cli export` writes them. **`verified: false` until the founder has spot-checked the 16 authored ones** (see "The real set" below). |
 
 ## The sample is not academic content
 
@@ -15,7 +16,7 @@ Every stem, option, note and answer in `sample/` is placeholder text written to 
 (`apps/web/src/lib/golden/golden.test.ts`). Do not copy sample text into real questions and do not cite it.
 
 The sample **does not satisfy** the Phase 1 exit criteria (50 hand-checked questions, 500 real questions imported).
-That gate stays open until `real/` exists and `dataset.json` says `"verified": true`.
+That gate stays open until `real/dataset.json` says `"verified": true`.
 
 ## Layout (the same in both folders)
 
@@ -28,10 +29,25 @@ assets/web/         the optimised derivatives the records point at (WebP with al
 negative/*.json     files the importer must reject (Bijoy stem, broken formula); sample/ only
 ```
 
-`real/` is exactly what `content-cli export` writes, unzipped: unzip `import.zip` into `fixtures/golden/real/`, add
-`dataset.json` (`{ "dataset": "real", "isSample": false, "verified": true }` once the content lead has signed off).
-No `negative/` folder is needed there: tests always read the rejected files from `sample/`. Real questions may be copyrighted exam material, which is why the
-folder is git-ignored: keep the source of truth in private storage.
+`real/` is exactly what `content-cli export` writes, unzipped (`records.json`, `manifest.json` with `recordsSha256`,
+`assets/`), plus `dataset.json` and its own `negative/` (a Bijoy-encoded stem and a broken formula). `records.json` is
+excluded from Prettier so its bytes keep matching the manifest hash. When `real/` has no `negative/`, the loader falls
+back to `sample/negative/`.
+
+## The real set (50 questions)
+
+- **34 existing questions** taken read-only from the team's working sheets (board papers and book keys, answers as
+  supplied by the source books). Their `syllabusVariant` fields were dropped. One board question is deliberately left
+  **unmapped** (its chapter mapping removed) to cover the "unmapped board question" case.
+- **16 authored questions** (`golden-real-a*` keys, `rights: ORIGINAL / TEAM_ORIGINAL`, `appearances: []` except the
+  three-appearance one) cover the N.3 shapes the working sheets lack: ZWJ/ZWNJ, composed য়/ড়, display KaTeX with an
+  integral, a matrix, a transparent raster diagram, a 6-option MCQ, a CQ with non-standard marks, a passage group of 3
+  with an SVG figure, `examOnly`, a family pair with different answers, a three-appearance question, a two-mapping
+  question and an English-language question. Their keys are `TEAM`, not yet founder-verified.
+- The three appearances on `golden-real-a11-electron-three-appearances` are **test data, not real board citations**
+  (the citation text says so). Replace them with a real repeated question when one is found.
+- The composed য়/ড় code points in `golden-real-a02-…` are on purpose; the importer normalises them.
+- Full-Syllabus-Only: no `syllabusVariant` or `SHORT_2022` anywhere (a test checks it).
 
 ## Regenerate the sample
 
@@ -48,12 +64,12 @@ The output is deterministic (no clock, no randomness). Needs `pnpm install` once
 pnpm test                                                   # coverage + rendering unit tests
 pnpm test:int                                               # import twice, one-key change, Needs chapter, strict DTOs
 pnpm --filter @hsc/web exec playwright test --project flows -g "Golden Dataset"   # real browser, 360 px
-GOLDEN_USE_SAMPLE=1 pnpm test                               # force the sample even when real/ exists
+GOLDEN_USE_SAMPLE=1 pnpm test                               # make loadGolden() default to the sample (other suites)
 ```
 
 Tests never hardcode an answer, explanation or key. They read them from the loaded dataset, so swapping in `real/`
 needs no test edits. The N.3 coverage predicates (`apps/web/src/lib/golden/coverage.ts`) look at the data itself, and
-when `real/` is present a test also asserts it holds exactly 50 questions and is marked verified.
+a dedicated block asserts `real/` holds exactly 50 questions (no sample flag, no placeholder text, manifest hashes, alpha WebP, own negative files).
 
 ## Full-Syllabus-Only
 

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "CREATE_ONLY",
+  "batchLabel": "golden-real negative: broken formula",
+  "records": [
+    {
+      "importKey": "golden-real-neg-formula",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "stem": "ভাঙা সূত্র: $\\frac{1$",
+      "options": [
+        { "text": "প্রথম বিকল্প" },
+        { "text": "দ্বিতীয় বিকল্প" },
+        { "text": "তৃতীয় বিকল্প" },
+        { "text": "চতুর্থ বিকল্প" }
+      ],
+      "answer": { "correctOption": 1, "keySource": "TEAM" }
+    }
+  ]
+}

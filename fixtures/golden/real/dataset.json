@@ -1,0 +1,6 @@
+{
+  "dataset": "real",
+  "isSample": false,
+  "verified": false,
+  "note": "50 questions: 34 existing board and book-derived questions (answers from the source books) and 16 authored for the Golden Dataset. Not signed off: the founder spot-checks the authored ones before this is marked verified."
+}
