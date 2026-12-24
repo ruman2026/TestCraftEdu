@@ -3,6 +3,7 @@ import { CliError } from './lib/batch';
 import { normalizeCommand } from './commands/normalize';
 import { sheet2jsonCommand } from './commands/sheet2json';
 import { templateCommand } from './commands/template';
+import { generateTemplateCommand } from './commands/generate-template';
 import { validateCommand } from './commands/validate';
 import { solveCommand } from './commands/solve';
 import { compareCommand } from './commands/compare';
@@ -16,6 +17,7 @@ import { extractCommand } from './extract/extract';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const HANDLERS: Record<string, (...a: any[]) => Promise<void>> = {
   template: templateCommand,
+  'generate-template': generateTemplateCommand,
   sheet2json: sheet2jsonCommand,
   normalize: normalizeCommand,
   validate: validateCommand,
@@ -46,6 +48,17 @@ export const COMMANDS: ReadonlyArray<{
     options: [
       ['-o, --out <file>', 'output .xlsx'],
       ['--structure <file>', 'academic-structure JSON for dropdowns'],
+    ],
+  },
+  {
+    name: 'generate-template',
+    args: '',
+    summary:
+      'Write the team .xlsx (INSTRUCTIONS, MCQ, CQ, stimuli, _ref tabs) from structure.json, plus the Google Sheets cascading-dropdown .gs',
+    options: [
+      ['-s, --structure <file>', 'academic-structure JSON (required)'],
+      ['-o, --out <file>', 'output .xlsx (required)'],
+      ['--apps-script <file>', 'output .gs (default: next to the .xlsx)'],
     ],
   },
   {
