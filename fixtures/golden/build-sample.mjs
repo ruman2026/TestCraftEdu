@@ -318,9 +318,9 @@ const records = [
     stem: (n) => `${n} সব বোর্ডের সমন্বিত প্রশ্নপত্রে এসেছে।`,
     appearances: () => [board('ALL_BOARDS', 2024, 'COMBINED')],
   }),
-  mcq('short-syllabus-paper', {
-    stem: (n) => `${n} সংক্ষিপ্ত সিলেবাসের প্রশ্নপত্রে এসেছে।`,
-    appearances: () => [board('DHA', 2022, 'MCQ', { syllabusVariant: 'SHORT_2022' })],
+  mcq('full-syllabus-paper', {
+    stem: (n) => `${n} পূর্ণ সিলেবাসের প্রশ্নপত্রে এসেছে।`,
+    appearances: () => [board('DHA', 2022, 'MCQ')],
   }),
   cq('cq-four-sub-figure', {
     stem: (n) =>

@@ -110,13 +110,13 @@ describe('N.3 shapes survive the import', () => {
     expect(byMappings.some((q) => q._count.appearances === 3)).toBe(true);
   });
 
-  it('records the ALL_BOARDS and short-syllabus appearances, and examOnly', async () => {
+  it('records the ALL_BOARDS appearance and examOnly, with no syllabus variant', async () => {
     await commit(await upload());
     const sources = await prisma.examSource.findMany({
       select: { examBody: { select: { code: true } }, syllabusVariantId: true, setCode: true },
     });
     expect(sources.some((s) => s.examBody.code === 'ALL_BOARDS')).toBe(true);
-    expect(sources.some((s) => s.syllabusVariantId !== null)).toBe(true);
+    expect(sources.every((s) => s.syllabusVariantId === null)).toBe(true); // Full-Syllabus-Only
     expect(sources.every((s) => s.setCode === null)).toBe(true);
     expect(await prisma.question.count({ where: { examOnly: true } })).toBeGreaterThanOrEqual(1);
   });

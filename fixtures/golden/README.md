@@ -55,15 +55,20 @@ Tests never hardcode an answer, explanation or key. They read them from the load
 needs no test edits. The N.3 coverage predicates (`apps/web/src/lib/golden/coverage.ts`) look at the data itself, and
 when `real/` is present a test also asserts it holds exactly 50 questions and is marked verified.
 
+## Full-Syllabus-Only
+
+Bangladesh SSC and HSC now follow the full syllabus only (CLAUDE.md founder override of PRD N.3). No record, appearance,
+structure file or coverage predicate uses a short-syllabus variant, and N.3's "short-syllabus paper" item is dropped.
+The nullable `SyllabusVariant` / `syllabusVariantId` schema columns stay in the database, unused.
+
 ## Academic prerequisites
 
 The records map to codes that must exist in the database you import into:
 
 - Subjects `PHY` (paper 1: chapters 1 and 2, with topic `kinetic-energy` under chapter 1) and `CHEM` (paper 2: chapter 1).
 - Exam bodies `DHA`, `RAJ`, `ALL_BOARDS`.
-- Syllabus variant `SHORT_2022` (curriculum NCTB_2013) containing PHY paper 1 chapter 1.
 
 The academic seed (`apps/worker` `seed-academic`) creates the subjects, papers and boards but deliberately **no chapters
-or topics**, and there is no admin screen for syllabus variants yet. Integration and E2E tests create all of this
-themselves; to import the sample into a dev database, add the chapters in `/admin/academic` and the variant by SQL.
+or topics**. Integration and E2E tests create all of this themselves; to import the sample into a dev database, add
+the chapters in `/admin/academic`.
 The real set will map to whatever chapters the team has entered.

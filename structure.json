@@ -1139,6 +1139,5 @@
       ]
     }
   ],
-  "bodies": ["DHA", "RAJ", "CUM", "JES", "CTG", "BAR", "SYL", "DIN", "MYM", "ALL_BOARDS"],
-  "syllabusVariants": ["SHORT_2022"]
+  "bodies": ["DHA", "RAJ", "CUM", "JES", "CTG", "BAR", "SYL", "DIN", "MYM", "ALL_BOARDS"]
 }

@@ -1481,11 +1481,11 @@
       }
     },
     {
-      "importKey": "golden-sample-25-short-syllabus-paper",
+      "importKey": "golden-sample-25-full-syllabus-paper",
       "type": "MCQ",
       "language": "BN",
       "isSample": true,
-      "stem": "[নমুনা ২৫] সংক্ষিপ্ত সিলেবাসের প্রশ্নপত্রে এসেছে।",
+      "stem": "[নমুনা ২৫] পূর্ণ সিলেবাসের প্রশ্নপত্রে এসেছে।",
       "options": [
         {
           "text": "[নমুনা] প্রথম বিকল্প"
@@ -1530,8 +1530,7 @@
           "set": null,
           "questionNumber": "25",
           "sortKey": 25,
-          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2022)",
-          "syllabusVariant": "SHORT_2022"
+          "citation": "Golden structural fixture: placeholder text, arbitrary key, not verified (DHA 2022)"
         }
       ],
       "rights": {
