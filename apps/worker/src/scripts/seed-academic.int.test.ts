@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 568 topics (PHY, CHEM, HMATH, ICT, BIO 1st), and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 663 topics (PHY, CHEM, HMATH, ICT, BIO), and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 568,
+      topic: 663,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -109,13 +109,17 @@ describe('academic seed (P1-S3)', () => {
   it('only fills what is missing', async () => {
     await seedAcademic(prisma);
     await prisma.examBody.deleteMany({ where: { code: 'SYL' } });
-    await prisma.chapter.deleteMany({
-      where: { paper: { subject: { code: 'BIO' }, paperNo: 2 }, chapterNo: 12 },
-    });
+    // every chapter now has topics (FK ON DELETE RESTRICT): delete BIO 2nd Paper chapter 12's topics, then the chapter
+    const bio2Ch12 = { paper: { subject: { code: 'BIO' }, paperNo: 2 }, chapterNo: 12 };
+    await prisma.topic.deleteMany({ where: { chapter: bio2Ch12 } });
+    await prisma.chapter.deleteMany({ where: bio2Ch12 });
     const r = await seedAcademic(prisma);
-    expect(r.created).toBe(2);
+    expect(r.created).toBe(8); // 1 exam body + 1 chapter + 6 topics
+    expect(r.updated).toBe(0);
     expect(await prisma.chapter.count()).toBe(81);
     expect(await prisma.examBody.count()).toBe(10);
+    expect(await prisma.topic.count()).toBe(663);
+    expect(await prisma.topic.count({ where: { chapter: bio2Ch12 } })).toBe(6);
   });
 
   it('seeds the approved PHY paper 1 topics (chapters 1-10) per chapter, in order, ACTIVE and NFC', async () => {
@@ -372,7 +376,7 @@ describe('academic seed (P1-S3)', () => {
     expect(
       await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'ICT' } } } } }),
     ).toBe(56);
-    // no topics outside PHY, CHEM, HMATH, ICT and BIO 1st paper (BIO 2nd stays empty)
+    // every seeded topic belongs to PHY, CHEM, HMATH, ICT or BIO
     expect(
       await prisma.topic.count({
         where: {
@@ -382,13 +386,13 @@ describe('academic seed (P1-S3)', () => {
               { chapter: { paper: { subject: { code: 'CHEM' } } } },
               { chapter: { paper: { subject: { code: 'HMATH' } } } },
               { chapter: { paper: { subject: { code: 'ICT' } } } },
-              { chapter: { paper: { subject: { code: 'BIO' }, paperNo: 1 } } },
+              { chapter: { paper: { subject: { code: 'BIO' } } } },
             ],
           },
         },
       }),
     ).toBe(0);
-    expect(await prisma.topic.count()).toBe(568);
+    expect(await prisma.topic.count()).toBe(663);
   });
 
   it('seeds the approved Biology 1st Paper topics (chapters 1-12) per chapter, in order, ACTIVE and NFC', async () => {
@@ -438,12 +442,52 @@ describe('academic seed (P1-S3)', () => {
         where: { chapter: { paper: { subject: { code: 'BIO' }, paperNo: 1 } } },
       }),
     ).toBe(93);
-    // Biology 2nd Paper stays empty
+  });
+
+  it('seeds the approved Biology 2nd Paper topics (chapters 1-12) per chapter, in order, ACTIVE and NFC', async () => {
+    await seedAcademic(prisma);
+    const chapters = await prisma.chapter.findMany({
+      where: { paper: { subject: { code: 'BIO' }, paperNo: 2 } },
+      include: { topics: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { chapterNo: 'asc' },
+    });
+    expect(chapters.map((c) => c.topics.length)).toEqual([9, 10, 8, 9, 7, 7, 8, 9, 7, 6, 9, 6]);
+    for (const c of chapters) {
+      expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
+      for (const t of c.topics) {
+        expect(t.status).toBe('ACTIVE');
+        expect(t.slug).toMatch(/^[a-z0-9-]{2,40}$/);
+        expect(t.nameBn).toBe(t.nameBn.normalize('NFC'));
+        expect(t.nameEn).toBe(t.nameEn.normalize('NFC'));
+        expect(t.nameBn).not.toContain('$');
+      }
+    }
+    expect(chapters[0]?.topics.map((t) => t.slug)).toEqual([
+      'animal-diversity-taxonomy-basics',
+      'classification-bases-symmetry-coelom',
+      'porifera-cnidaria-platyhelminthes',
+      'nematoda-mollusca-annelida',
+      'arthropoda-echinodermata',
+      'chordata-urochordata-cephalochordata',
+      'vertebrata-agnatha-fishes',
+      'amphibia-reptilia',
+      'aves-mammalia',
+    ]);
+    expect(chapters[11]?.topics.at(-1)).toMatchObject({
+      slug: 'social-behavior-honeybee-altruism',
+    });
     expect(
       await prisma.topic.count({
         where: { chapter: { paper: { subject: { code: 'BIO' }, paperNo: 2 } } },
       }),
-    ).toBe(0);
+    ).toBe(95);
+    expect(
+      await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'BIO' } } } } }),
+    ).toBe(188);
+    // all 81 chapters now have seeded topics
+    expect(await prisma.chapter.count()).toBe(81);
+    expect(await prisma.chapter.count({ where: { topics: { none: {} } } })).toBe(0);
+    expect(await prisma.topic.count()).toBe(663);
   });
 
   it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
@@ -484,7 +528,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(569);
+    expect(await prisma.topic.count()).toBe(664);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );
