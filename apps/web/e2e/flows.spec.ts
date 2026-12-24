@@ -1243,14 +1243,18 @@ test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
     };
     let katexBytes = 0;
     for (const key of golden.keys) {
-      await page.goto(`/admin/questions/${codes[key]}`);
-      await page.evaluate(() => document.fonts.ready);
-      const used = await page.evaluate(() =>
+      // a new tab per question (same session): the resource timeline is then that page's own, not the sum of
+      // every page opened before it, so the figure is the heaviest single page.
+      const tab = await page.context().newPage();
+      await tab.goto(`/admin/questions/${codes[key]}`);
+      await tab.evaluate(() => document.fonts.ready);
+      const used = await tab.evaluate(() =>
         performance
           .getEntriesByType('resource')
           .map((e) => e.name)
           .filter((n) => /\.(woff2?|css)(\?|$)/.test(n)),
       );
+      await tab.close();
       const fonts = used
         .map((u) => /(KaTeX_[A-Za-z0-9]+-[A-Za-z]+)\.[^/]*\.woff2/.exec(u)?.[1])
         .filter((f): f is string => !!f)
