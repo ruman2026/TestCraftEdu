@@ -3,6 +3,13 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from './cn';
 
+/** §4.2 underline tab look, shared by these panel tabs and route-link tabs (a `<nav>` of links, e.g. MCQ / CQ). */
+export const tabClass = (on: boolean) =>
+  cn(
+    '-mb-px inline-flex min-h-12 shrink-0 items-center border-b-2 px-3 text-ui whitespace-nowrap',
+    on ? 'border-brand text-ink' : 'border-transparent text-ink-muted hover:text-ink',
+  );
+
 export interface TabItem {
   id: string;
   title: string;
@@ -67,10 +74,7 @@ export function Tabs({ label, items }: { label: string; items: TabItem[] }) {
               tabIndex={on ? 0 : -1}
               onClick={() => setCurrent(it.id)}
               onKeyDown={(e) => move(e, idx)}
-              className={cn(
-                '-mb-px min-h-12 shrink-0 border-b-2 px-3 text-ui whitespace-nowrap',
-                on ? 'border-brand text-ink' : 'border-transparent text-ink-muted hover:text-ink',
-              )}
+              className={tabClass(on)}
             >
               {it.title}
             </button>

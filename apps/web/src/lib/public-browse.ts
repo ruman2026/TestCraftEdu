@@ -3,10 +3,12 @@ import {
   PUBLIC_QUESTION_WHERE,
   SINGLE_PAPER_SLUG,
   appearanceSelect,
+  boardChooserSchema,
   boardListSchema,
-  boardPaperListSchema,
   boardPaperPageSchema,
-  boardSubjectListSchema,
+  boardPapersSchema,
+  boardSubjectsSchema,
+  boardYearsSchema,
   chapterQuestionPageSchema,
   hscChapterListSchema,
   hscPaperListSchema,
@@ -16,7 +18,7 @@ import {
   questionPageSchema,
   toAppearanceDTO,
   toPublicQuestionDTO,
-  yearListSchema,
+  type AppearanceDTO,
   type BoardPaperPageDTO,
   type ChapterQuestionPageDTO,
   type PublicQuestionDTO,
@@ -75,8 +77,45 @@ const boardSourceWhere = (
   ...extra,
 });
 
-// ───────── Board flow (PRD C.3) ─────────
+// ───────── Board flow (PRD C.3, PUB-02…PUB-06) ─────────
 
+const SECTION_ORDER: readonly Section[] = ['MCQ', 'CQ', 'COMBINED'];
+const ALL_BOARDS_CODE = 'ALL_BOARDS';
+
+/** The board selector is education boards only (universities and institutions are admission, Phase 4). */
+const boardBodyWhere = (slug?: string): Prisma.ExamBodyWhereInput => ({
+  status: 'ACTIVE',
+  type: 'EDUCATION_BOARD',
+  ...(slug === undefined ? {} : { slug }),
+});
+
+const bodySelect = {
+  slug: true,
+  code: true,
+  nameBn: true,
+  nameEn: true,
+} as const satisfies Prisma.ExamBodySelect;
+type BodyRow = Prisma.ExamBodyGetPayload<{ select: typeof bodySelect }>;
+const toBody = ({ code, ...b }: BodyRow) => ({ ...b, isAllBoards: code === ALL_BOARDS_CODE });
+
+async function findBoardBody(db: Db, slug: string) {
+  const b = await db.examBody.findFirst({ where: boardBodyWhere(slug), select: bodySelect });
+  return b ? toBody(b) : null;
+}
+
+/**
+ * The paper segment of a board URL (PRD K.7): `single` is a subject's one paper (paperNo 0, or a source with no
+ * paper); any other slug is a numbered paper, so `/ict/<paper slug>` never duplicates `/ict/single`.
+ */
+const paperWhere = (paperSlug: string): Prisma.ExamSourceWhereInput =>
+  paperSlug === SINGLE_PAPER_SLUG
+    ? { OR: [{ paperId: null }, { paper: { paperNo: 0, status: 'ACTIVE' } }] }
+    : { paper: { status: 'ACTIVE', slug: paperSlug, paperNo: { not: 0 } } };
+
+const bySectionOrder = <T extends { section: Section }>(xs: T[]): T[] =>
+  [...xs].sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section));
+
+/** Home's board chips: boards that have published board papers (reviewed in P2-S1b). */
 export async function listBoards(db: Db) {
   const rows = await db.examBody.findMany({
     where: { status: 'ACTIVE', examSources: { some: boardSourceWhere() } },
@@ -87,86 +126,130 @@ export async function listBoards(db: Db) {
   return boardListSchema.parse({ items: rows });
 }
 
-export async function listBoardYears(db: Db, bodySlug: string) {
-  const rows = await db.examSource.findMany({
-    where: boardSourceWhere({ examBody: { status: 'ACTIVE', slug: bodySlug } }),
-    select: { examYear: true },
-    distinct: ['examYear'],
-    orderBy: { examYear: 'desc' },
-    take: 60,
-  });
-  return yearListSchema.parse({ years: rows.map((r) => r.examYear) });
-}
-
-export async function listBoardSubjects(db: Db, bodySlug: string, year: number) {
-  const where = boardSourceWhere({
-    examBody: { status: 'ACTIVE', slug: bodySlug },
-    examYear: year,
-  });
-  const subjects = await db.subject.findMany({
-    where: { ...activeSubject, examSources: { some: where } },
-    select: { id: true, slug: true, nameBn: true, nameEn: true },
+/** PUB-02: every active education board (nine boards + সকল বোর্ড), published papers or not. */
+export async function listBoardChooser(db: Db) {
+  const rows = await db.examBody.findMany({
+    where: boardBodyWhere(),
+    select: bodySelect,
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
-    take: 100,
+    take: 50,
   });
-  const counts = await db.$queryRaw<{ id: string; n: bigint }[]>`
-    SELECT s."subjectId"::text AS id, count(DISTINCT a."questionId") AS n
-    FROM "QuestionAppearance" a
-    JOIN "ExamSource" s ON s.id = a."examSourceId"
-    JOIN "ExamBody" b ON b.id = s."examBodyId"
-    JOIN "Question" q ON q.id = a."questionId"
-    WHERE b.slug = ${bodySlug} AND s."examYear" = ${year} AND s.status = 'ACTIVE' AND s."setCode" IS NULL
-      AND s."examKind" IN ('HSC_BOARD', 'SSC_BOARD')
-      AND q.status = 'PUBLISHED' AND q."isSample" = false AND q."examOnly" = false
-      AND q."ownerTeacherId" IS NULL AND q."currentVersionId" IS NOT NULL
-    GROUP BY 1`;
-  const byId = new Map(counts.map((c) => [c.id, Number(c.n)]));
-  return boardSubjectListSchema.parse({
-    items: subjects.map(({ id, ...s }) => ({ ...s, questionCount: byId.get(id) ?? 0 })),
+  return boardChooserSchema.parse({ items: rows.map(toBody) });
+}
+
+/**
+ * PUB-03: years newest first, each with its number of published papers. A paper is one (subject, paper) pair, so
+ * the MCQ and CQ sources of "পদার্থবিজ্ঞান ১ম পত্র" count once. `null` = no such active board.
+ */
+export async function listBoardYears(db: Db, bodySlug: string) {
+  const body = await findBoardBody(db, bodySlug);
+  if (!body) return null;
+  const papers = await db.examSource.groupBy({
+    by: ['examYear', 'subjectId', 'paperId'],
+    where: boardSourceWhere({ examBody: boardBodyWhere(bodySlug) }),
+  });
+  const perYear = new Map<number, number>();
+  for (const p of papers) perYear.set(p.examYear, (perYear.get(p.examYear) ?? 0) + 1);
+  return boardYearsSchema.parse({
+    body,
+    items: [...perYear]
+      .sort((a, b) => b[0] - a[0])
+      .slice(0, 60)
+      .map(([year, paperCount]) => ({ year, paperCount })),
   });
 }
 
+/** PUB-04: subjects with at least one published paper for the board and year. `null` = no such board. */
+export async function listBoardSubjects(db: Db, bodySlug: string, year: number) {
+  const body = await findBoardBody(db, bodySlug);
+  if (!body) return null;
+  const papers = await db.examSource.groupBy({
+    by: ['subjectId', 'paperId'],
+    where: boardSourceWhere({ examBody: boardBodyWhere(bodySlug), examYear: year }),
+  });
+  const perSubject = new Map<string, number>();
+  for (const p of papers) perSubject.set(p.subjectId, (perSubject.get(p.subjectId) ?? 0) + 1);
+  const subjects =
+    perSubject.size === 0
+      ? []
+      : await db.subject.findMany({
+          where: { ...activeSubject, id: { in: [...perSubject.keys()] } },
+          select: { id: true, slug: true, nameBn: true, nameEn: true },
+          orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+          take: 100,
+        });
+  return boardSubjectsSchema.parse({
+    body,
+    year,
+    items: subjects.map(({ id, ...s }) => ({ ...s, paperCount: perSubject.get(id) ?? 0 })),
+  });
+}
+
+/**
+ * PUB-05: every active paper of the subject with its published question count per section. A paper with no
+ * published section stays listed (honest "not added yet", not hidden). `null` = no such board, or the subject has
+ * no published paper that year.
+ */
 export async function listBoardPapers(db: Db, bodySlug: string, year: number, subjectSlug: string) {
+  const body = await findBoardBody(db, bodySlug);
+  if (!body) return null;
+  const inYear = boardSourceWhere({ examBody: boardBodyWhere(bodySlug), examYear: year });
+  const subject = await db.subject.findFirst({
+    where: { ...activeSubject, slug: subjectSlug, examSources: { some: inYear } },
+    select: {
+      id: true,
+      slug: true,
+      nameBn: true,
+      papers: {
+        where: { status: 'ACTIVE' },
+        select: { id: true, slug: true, paperNo: true, nameBn: true },
+        orderBy: [{ sortOrder: 'asc' }, { paperNo: 'asc' }],
+        take: 10,
+      },
+    },
+    orderBy: { id: 'asc' },
+  });
+  if (!subject) return null;
   const sources = await db.examSource.findMany({
-    where: boardSourceWhere({
-      examBody: { status: 'ACTIVE', slug: bodySlug },
-      examYear: year,
-      subject: { ...activeSubject, slug: subjectSlug },
-    }),
+    where: { ...inYear, subjectId: subject.id },
     select: {
       section: true,
-      paper: { select: { slug: true, paperNo: true, nameBn: true, nameEn: true, sortOrder: true } },
+      paperId: true,
+      _count: { select: { appearances: { where: publicAppearance } } },
     },
     orderBy: { id: 'asc' },
     take: 60,
   });
-  const papers = new Map<
-    string,
-    { slug: string; nameBn: string; nameEn: string; order: number; sections: Set<Section> }
-  >();
+  /** paperId ('' = a source with no paper row) → section → published questions. */
+  const byPaper = new Map<string, Map<Section, number>>();
   for (const s of sources) {
-    const single = !s.paper || s.paper.paperNo === 0;
-    const slug = single ? SINGLE_PAPER_SLUG : (s.paper?.slug ?? SINGLE_PAPER_SLUG);
-    const p = papers.get(slug) ?? {
-      slug,
-      nameBn: s.paper?.nameBn ?? '',
-      nameEn: s.paper?.nameEn ?? '',
-      order: s.paper?.sortOrder ?? 0,
-      sections: new Set<Section>(),
-    };
-    p.sections.add(s.section);
-    papers.set(slug, p);
+    const m = byPaper.get(s.paperId ?? '') ?? new Map<Section, number>();
+    if (!m.has(s.section)) m.set(s.section, s._count.appearances);
+    byPaper.set(s.paperId ?? '', m);
   }
-  const order: Section[] = ['MCQ', 'CQ', 'COMBINED'];
-  return boardPaperListSchema.parse({
-    items: [...papers.values()]
-      .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
-      .map((p) => ({
-        slug: p.slug,
-        nameBn: p.nameBn,
-        nameEn: p.nameEn,
-        sections: order.filter((s) => p.sections.has(s)),
-      })),
+  const sectionsOf = (m: Map<Section, number> | undefined) =>
+    bySectionOrder([...(m ?? [])].map(([section, count]) => ({ section, count })));
+  const items = subject.papers.map((p) => {
+    const single = p.paperNo === 0;
+    return {
+      slug: single ? SINGLE_PAPER_SLUG : p.slug,
+      nameBn: p.nameBn,
+      isSingle: single,
+      sections: sectionsOf(byPaper.get(p.id) ?? (single ? byPaper.get('') : undefined)),
+    };
+  });
+  if (byPaper.has('') && !subject.papers.some((p) => p.paperNo === 0))
+    items.unshift({
+      slug: SINGLE_PAPER_SLUG,
+      nameBn: '',
+      isSingle: true,
+      sections: sectionsOf(byPaper.get('')),
+    });
+  return boardPapersSchema.parse({
+    body,
+    year,
+    subject: { slug: subject.slug, nameBn: subject.nameBn },
+    items,
   });
 }
 
@@ -181,37 +264,16 @@ export interface BoardPaperInput {
 }
 
 /**
- * One board paper in printed order (keyset on (sortKey, id)). A page never splits a StimulusGroup block: if the
- * page boundary falls inside a block, the page is extended to the block's last public question. `null` = no such
- * public paper.
+ * PUB-06: one board paper section in printed order (keyset on (sortKey, id)), each question with its "Appeared in"
+ * list. A page never splits a StimulusGroup block: if the page boundary falls inside a block, the page is extended
+ * to the block's last public question. `null` = the paper has no published section at all (404); a paper with
+ * published questions in another section only gets an empty page (the tabs lead to the other section).
  */
 export async function loadBoardPaperPage(
   db: Db,
   input: BoardPaperInput,
 ): Promise<BoardPaperPageDTO | null> {
   const limit = clampPageSize(input.limit);
-  const single = input.paperSlug === SINGLE_PAPER_SLUG;
-  const source = await db.examSource.findFirst({
-    where: boardSourceWhere({
-      examBody: { status: 'ACTIVE', slug: input.bodySlug },
-      examYear: input.year,
-      section: input.section,
-      subject: { ...activeSubject, slug: input.subjectSlug },
-      ...(single
-        ? { OR: [{ paperId: null }, { paper: { paperNo: 0, status: 'ACTIVE' } }] }
-        : { paper: { status: 'ACTIVE', slug: input.paperSlug } }),
-    }),
-    select: {
-      id: true,
-      expectedQuestionCount: true,
-      examBody: { select: { slug: true, code: true, nameBn: true } },
-      subject: { select: { slug: true, nameBn: true } },
-      paper: { select: { slug: true, nameBn: true } },
-    },
-    orderBy: { id: 'asc' },
-  });
-  if (!source) return null;
-
   let after: { sortKey: number; id: string } | null = null;
   if (input.cursor !== undefined) {
     const c = boardCursor.safeParse(input.cursor);
@@ -219,9 +281,58 @@ export async function loadBoardPaperPage(
     const [k, id] = c.data.split(':') as [string, string];
     after = { sortKey: Number(k), id };
   }
+  const body = await findBoardBody(db, input.bodySlug);
+  if (!body) return null;
+  const single = input.paperSlug === SINGLE_PAPER_SLUG;
+  const sources = await db.examSource.findMany({
+    where: boardSourceWhere({
+      examBody: boardBodyWhere(input.bodySlug),
+      examYear: input.year,
+      subject: { ...activeSubject, slug: input.subjectSlug },
+      ...paperWhere(input.paperSlug),
+    }),
+    select: {
+      id: true,
+      section: true,
+      expectedQuestionCount: true,
+      subject: { select: { slug: true, nameBn: true } },
+      paper: { select: { nameBn: true } },
+      _count: { select: { appearances: { where: publicAppearance } } },
+    },
+    orderBy: { id: 'asc' },
+    take: 10,
+  });
+  const first = sources[0];
+  if (!first) return null;
+  const bySection = new Map<Section, (typeof sources)[number]>();
+  for (const s of sources) if (!bySection.has(s.section)) bySection.set(s.section, s);
+  const head = {
+    body,
+    year: input.year,
+    subject: first.subject,
+    paper: {
+      slug: single ? SINGLE_PAPER_SLUG : input.paperSlug,
+      nameBn: first.paper?.nameBn ?? '',
+      isSingle: single,
+    },
+    section: input.section,
+    sections: bySectionOrder(
+      [...bySection.values()].map((s) => ({ section: s.section, count: s._count.appearances })),
+    ),
+  };
+  const source = bySection.get(input.section);
+  if (!source)
+    return boardPaperPageSchema.parse({
+      ...head,
+      availableCount: 0,
+      expectedCount: null,
+      items: [],
+      nextCursor: null,
+    });
 
   const select = {
     id: true,
+    questionId: true,
     sortKey: true,
     questionNumberLabel: true,
     marks: true,
@@ -272,37 +383,47 @@ export async function loadBoardPaperPage(
     }
   }
 
-  const availableCount = await db.questionAppearance.count({
-    where: { examSourceId: source.id, ...publicAppearance },
-  });
-  const items = page.map((a) => {
+  // "Appeared in" for the whole page in one query (same rule as the question page).
+  const ids = [...new Set(page.map((a) => a.questionId))];
+  const seen =
+    ids.length === 0
+      ? []
+      : await db.questionAppearance.findMany({
+          where: {
+            questionId: { in: ids },
+            examSource: { status: 'ACTIVE', examBody: { status: 'ACTIVE' } },
+          },
+          select: { questionId: true, ...appearanceSelect },
+          orderBy: [{ examSource: { examYear: 'desc' } }, { id: 'asc' }],
+          take: ids.length * 30,
+        });
+  const appearancesOf = new Map<string, AppearanceDTO[]>();
+  for (const { questionId, ...a } of seen) {
+    const list = appearancesOf.get(questionId) ?? [];
+    if (list.length < 100) list.push(toAppearanceDTO(a));
+    appearancesOf.set(questionId, list);
+  }
+
+  const items = page.flatMap((a) => {
     const dto = toPublicQuestionDTO(a.question);
     return dto
-      ? {
-          questionNumberLabel: a.questionNumberLabel,
-          sortKey: a.sortKey,
-          marks: a.marks === null ? null : Number(a.marks),
-          question: dto,
-        }
-      : null;
+      ? [
+          {
+            questionNumberLabel: a.questionNumberLabel,
+            sortKey: a.sortKey,
+            marks: a.marks === null ? null : Number(a.marks),
+            question: dto,
+            appearances: appearancesOf.get(a.questionId) ?? [],
+          },
+        ]
+      : [];
   });
   const tail = page[page.length - 1];
   return boardPaperPageSchema.parse({
-    body: {
-      slug: source.examBody.slug,
-      nameBn: source.examBody.nameBn,
-      isAllBoards: source.examBody.code === 'ALL_BOARDS',
-    },
-    year: input.year,
-    subject: source.subject,
-    paper: {
-      slug: single ? SINGLE_PAPER_SLUG : (source.paper?.slug ?? SINGLE_PAPER_SLUG),
-      nameBn: source.paper?.nameBn ?? '',
-    },
-    section: input.section,
-    availableCount,
+    ...head,
+    availableCount: source._count.appearances,
     expectedCount: source.expectedQuestionCount,
-    items: items.filter((i): i is NonNullable<typeof i> => i !== null),
+    items,
     nextCursor: hasMore && tail ? `${tail.sortKey}:${tail.id}` : null,
   });
 }

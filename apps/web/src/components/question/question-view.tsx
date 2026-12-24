@@ -109,7 +109,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function StimulusBlock({
+/** The passage (উদ্দীপক) box with its lead line; a paper page draws it once above the block's questions. */
+export function StimulusBlock({
   s,
   labels,
   lang,

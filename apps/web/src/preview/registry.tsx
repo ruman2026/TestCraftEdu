@@ -44,6 +44,13 @@ import { StudentShell } from '@/components/layout/student-shell';
 import { byLang, studentCopyByLang } from '@/components/student/copy';
 import { HomeScreen } from '@/components/student/home-screen';
 import {
+  BoardChooserPageView,
+  BoardPaperPageView,
+  BoardPapersPageView,
+  BoardSubjectsPageView,
+  BoardYearsPageView,
+} from '@/components/student/board-page-views';
+import {
   QuestionAside,
   QuestionScreen,
   type QuestionScreenPreview,
@@ -733,15 +740,97 @@ export const ENTRIES: readonly Entry[] = [
     id: 'pub-01',
     title: 'PUB-01 Home',
     route: '/',
-    states: ['guest', 'signed-in', 'no-boards'],
+    states: ['guest', 'signed-in', 'no-boards', 'recent'],
     render: ({ state, lang }) => (
       <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/">
         <HomeScreen
           boards={state === 'no-boards' ? [] : sm.MOCK_BOARDS}
-          preview={{ signedIn: state === 'signed-in' }}
+          preview={{
+            signedIn: state === 'signed-in',
+            recent: state === 'recent' ? sm.MOCK_RECENT : [],
+          }}
         />
       </StudentShell>
     ),
+  },
+  {
+    id: 'pub-02',
+    title: 'PUB-02 Board chooser',
+    route: '/board',
+    states: ['success', 'recent'],
+    render: ({ state, lang }) => (
+      <BoardChooserPageView
+        data={sm.MOCK_BOARD_CHOOSER}
+        jsonLd={null}
+        recent={state === 'recent' ? sm.MOCK_RECENT : []}
+        fixture={{ lang, pathname: '/board' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-03',
+    title: 'PUB-03 Board year list',
+    route: '/board/[body]',
+    states: ['success', 'empty'],
+    render: ({ state, lang }) => (
+      <BoardYearsPageView
+        data={state === 'empty' ? { ...sm.MOCK_BOARD_YEARS, items: [] } : sm.MOCK_BOARD_YEARS}
+        jsonLd={null}
+        fixture={{ lang, pathname: '/board/dhaka' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-04',
+    title: 'PUB-04 Board subject list',
+    route: '/board/[body]/[year]',
+    states: ['success', 'empty'],
+    render: ({ state, lang }) => (
+      <BoardSubjectsPageView
+        data={state === 'empty' ? { ...sm.MOCK_BOARD_SUBJECTS, items: [] } : sm.MOCK_BOARD_SUBJECTS}
+        jsonLd={null}
+        fixture={{ lang, pathname: '/board/dhaka/2025' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-05',
+    title: 'PUB-05 Board paper chooser',
+    route: '/board/[body]/[year]/[subject]',
+    states: ['success', 'single-paper'],
+    render: ({ state, lang }) => (
+      <BoardPapersPageView
+        data={state === 'single-paper' ? sm.MOCK_BOARD_PAPERS_SINGLE : sm.MOCK_BOARD_PAPERS}
+        jsonLd={null}
+        fixture={{ lang, pathname: '/board/dhaka/2025/physics' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-06',
+    title: 'PUB-06 Board paper page',
+    route: '/board/[body]/[year]/[subject]/[paper]/[section]',
+    states: ['mcq', 'cq', 'single-paper', 'empty-section', 'loading-more', 'more-error'],
+    render: ({ state, lang }) => {
+      const page =
+        state === 'cq'
+          ? sm.MOCK_PAPER_CQ
+          : state === 'single-paper'
+            ? sm.MOCK_PAPER_SINGLE
+            : state === 'empty-section'
+              ? sm.MOCK_PAPER_EMPTY
+              : sm.MOCK_PAPER_PAGE;
+      return (
+        <BoardPaperPageView
+          // a fresh provider per state (the gallery reuses the tree between states)
+          key={state}
+          page={page}
+          jsonLd={null}
+          preview={{ loadingMore: state === 'loading-more', moreFailed: state === 'more-error' }}
+          fixture={{ lang, pathname: '/board/dhaka/2025/physics/1st-paper/mcq' }}
+        />
+      );
+    },
   },
   {
     id: 'pub-07',

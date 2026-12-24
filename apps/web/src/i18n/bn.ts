@@ -605,6 +605,40 @@ export const bn = {
       changed: 'প্রশ্নটা এইমাত্র আপডেট হয়েছে। পেজটা একটু রিফ্রেশ করে নাও।', // founder-approved
       loading: 'উত্তর আসছে…', // DRAFT (screen readers)
     },
+    // Board Questions flow PUB-02…PUB-06 (P2-S1c) and the device-local recent chips (K.5).
+    board: {
+      chooserDescription: 'শিক্ষা বোর্ডের এইচএসসি প্রশ্ন, বোর্ড আর সাল ধরে।', // DRAFT (OG)
+      recentTitle: 'সম্প্রতি দেখা', // DRAFT
+      recentRow: '{body} {year} · {paper}', // DRAFT (§4.4.7 recent chip)
+      chooseYear: 'সাল বেছে নাও', // DRAFT
+      yearsDescription: '{board}: সাল ধরে এইচএসসি বোর্ড প্রশ্ন।', // DRAFT (OG)
+      paperCount: '{n}টি পেপার', // DOC (PUB-03 mock)
+      noYears: 'এই বোর্ডের প্রশ্ন এখনো যোগ হয়নি', // DOC (PUB-03)
+      otherBoards: 'অন্য বোর্ড দেখো', // DOC (PUB-03)
+      boardYear: '{board} {year}', // DRAFT (title)
+      chooseSubject: 'বিষয় বেছে নাও', // DRAFT
+      subjectsDescription: '{board} {year}: বিষয় ধরে এইচএসসি বোর্ড প্রশ্ন।', // DRAFT (OG)
+      subjectPapers: '{n}টি পত্র', // DOC (PUB-04 mock)
+      noSubjects: 'এই সালের প্রশ্ন এখনো যোগ হয়নি', // DRAFT
+      otherYears: 'অন্য বছর দেখো', // DOC (PUB-06)
+      choosePaper: 'পত্র বেছে নাও', // DRAFT
+      papersDescription: '{board} {year} · {subject}: পত্র বেছে নাও।', // DRAFT (OG)
+      notAdded: 'এখনো যোগ হয়নি', // DOC (PUB-05)
+      sectionCount: '{section} {n}', // DOC (PUB-05 mock "MCQ ২৫ · CQ ৮")
+      sectionsLabel: 'প্রশ্নের ধরন', // DRAFT (aria)
+      section: { MCQ: 'MCQ', CQ: 'CQ', COMBINED: 'MCQ ও CQ' }, // DRAFT
+      paperDescription: '{board} {year} · {paper} · {n}টি {section} — ব্যাখ্যাসহ অনুশীলন করো', // DOC (K.7)
+      partial: '{total}টির মধ্যে {n}টি প্রশ্ন আছে', // DOC (§6.2)
+      questionCount: '{n}টি প্রশ্ন', // DRAFT
+      emptySection: 'এই পেপারের প্রশ্ন এখনো যোগ হয়নি', // DOC (PUB-06)
+      questionNo: 'প্রশ্ন {n}', // DRAFT
+      openQuestion: 'প্রশ্ন {n} আলাদা পাতায় দেখো', // DRAFT (aria)
+      loadMore: 'আরও দেখাও', // DOC (L.3)
+      jumpTitle: 'প্রশ্নে যাও', // DRAFT
+      practice: 'এই পেপার অনুশীলন করো', // DOC (PUB-06)
+      exam: 'পরীক্ষা হিসেবে দাও', // DOC (PUB-06)
+      soon: 'অনুশীলন আর পরীক্ষা শীঘ্রই চালু হবে', // DRAFT
+    },
     guestLimit: {
       title: 'আরও দেখতে ফ্রি অ্যাকাউন্ট খোলো', // DOC (§6.2)
       body: 'ফ্রি অ্যাকাউন্ট খুললে সীমা ছাড়াই দেখো', // DOC (§6.2)

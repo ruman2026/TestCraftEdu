@@ -261,7 +261,8 @@ describe('PUB-07 reveal UI states', () => {
   it('offline: the reveal button is disabled and says why', () => {
     const html = view({ kind: 'idle' }, { offline: true });
     expect(html).toContain(Q.needsNet);
-    const button = html.match(/<button[^>]*aria-describedby="reveal-offline"[^>]*>/)?.[0] ?? '';
+    const button =
+      html.match(/<button[^>]*aria-describedby="reveal-offline-Q7K2M9P"[^>]*>/)?.[0] ?? '';
     expect(button).toContain('disabled=""');
   });
 

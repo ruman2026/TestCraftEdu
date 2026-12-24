@@ -193,6 +193,13 @@ export const TimerIcon = (p: P) => (
     <path d="M12 9v4l2.5 2M10 2h4" />
   </Svg>
 );
+/** Recently viewed (DESIGN_SYSTEM §4.4.7: recent board chips carry a clock icon). */
+export const ClockIcon = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </Svg>
+);
 export const RotateCcwIcon = (p: P) => (
   <Svg {...p}>
     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
