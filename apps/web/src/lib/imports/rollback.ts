@@ -51,8 +51,6 @@ export const PENDING_REFERENCE_TABLES: readonly string[] = [
   'UserQuestionState',
   'MistakeEntry',
   'MistakeReport',
-  'ExamQuestion',
-  'AttemptItem',
   'TeacherPaperItem',
   'PaperSnapshotSet',
   'AttemptCorrectionNotice',
@@ -124,6 +122,44 @@ registerVersionReferenceCheck({
       await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "QuestionVersion" v
       JOIN "QuestionVersion" me ON me.id = ${versionId}::uuid
       WHERE v."questionId" = me."questionId" AND v."versionNo" > me."versionNo"`,
+    ),
+});
+
+// P2-S1a: the exam core tables (ExamQuestion, AttemptItem) pin questions and exact versions (PRD G, E.8).
+registerQuestionReferenceCheck({
+  id: 'exam-question',
+  tables: ['ExamQuestion'],
+  describe: (c) => `is placed in ${c} exam(s)`,
+  count: async (tx, questionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "ExamQuestion" WHERE "questionId" = ${questionId}::uuid`,
+    ),
+});
+registerQuestionReferenceCheck({
+  id: 'attempt-item',
+  tables: ['AttemptItem'],
+  describe: (c) => `was answered in ${c} exam attempt(s)`,
+  count: async (tx, questionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "AttemptItem" WHERE "questionId" = ${questionId}::uuid`,
+    ),
+});
+registerVersionReferenceCheck({
+  id: 'exam-question-version',
+  tables: ['ExamQuestion'],
+  describe: (c) => `is pinned in ${c} exam(s)`,
+  count: async (tx, versionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "ExamQuestion" WHERE "questionVersionId" = ${versionId}::uuid`,
+    ),
+});
+registerVersionReferenceCheck({
+  id: 'attempt-item-version',
+  tables: ['AttemptItem'],
+  describe: (c) => `is pinned in ${c} exam attempt(s)`,
+  count: async (tx, versionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "AttemptItem" WHERE "questionVersionId" = ${versionId}::uuid`,
     ),
 });
 

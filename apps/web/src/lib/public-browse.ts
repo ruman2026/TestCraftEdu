@@ -1,0 +1,662 @@
+import type { PrismaClient, Prisma } from '@hsc/db';
+import {
+  PUBLIC_QUESTION_WHERE,
+  SINGLE_PAPER_SLUG,
+  appearanceSelect,
+  boardListSchema,
+  boardPaperListSchema,
+  boardPaperPageSchema,
+  boardSubjectListSchema,
+  chapterQuestionPageSchema,
+  hscChapterListSchema,
+  hscPaperListSchema,
+  hscSubjectListSchema,
+  hscTopicListSchema,
+  publicQuestionSelect,
+  questionPageSchema,
+  toAppearanceDTO,
+  toPublicQuestionDTO,
+  yearListSchema,
+  type BoardPaperPageDTO,
+  type ChapterQuestionPageDTO,
+  type PublicQuestionDTO,
+  type QuestionPageDTO,
+} from '@/dto/public/questions';
+import { z } from 'zod';
+
+// Public browse queries (PRD B.2 P2-S1, C.2, C.3, D.3.1, K.7, L.3). Guests reach all of this, so every query
+// spreads PUBLIC_QUESTION_WHERE (PUBLISHED, not sample, not examOnly, not teacher-private) and only ACTIVE
+// academic nodes with an all-ACTIVE ancestor chain show (PRD D.2). Reads use the explicit selects of
+// dto/public, which contain no answer-bearing column. Lists are keyset-paginated, public max page 20.
+
+type Db = PrismaClient | Prisma.TransactionClient;
+type Section = 'MCQ' | 'CQ' | 'COMBINED';
+
+export const PUBLIC_PAGE_MAX = 20;
+export const PUBLIC_PAGE_DEFAULT = 20;
+const BOARD_KINDS = ['HSC_BOARD', 'SSC_BOARD'] as const;
+const HSC_LEVEL_SLUG = 'hsc';
+
+export const clampPageSize = (n: number | undefined): number =>
+  Math.min(
+    PUBLIC_PAGE_MAX,
+    Math.max(1, Math.trunc(n ?? PUBLIC_PAGE_DEFAULT) || PUBLIC_PAGE_DEFAULT),
+  );
+
+const boardCursor = z
+  .string()
+  .regex(/^\d{1,9}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+const idCursor = z.uuid();
+
+/** Section slugs in URLs are lowercase (PRD K.7). */
+export const sectionFromSlug = (s: string): Section | null =>
+  s === 'mcq' ? 'MCQ' : s === 'cq' ? 'CQ' : s === 'combined' ? 'COMBINED' : null;
+
+/** Active nodes only: the chain of an ExamSource's academic ancestors (PRD D.2). */
+const activeSubject = {
+  status: 'ACTIVE',
+  curriculumVersion: { status: 'ACTIVE', level: { status: 'ACTIVE' } },
+} as const satisfies Prisma.SubjectWhereInput;
+
+const publicAppearance = {
+  question: PUBLIC_QUESTION_WHERE,
+} as const satisfies Prisma.QuestionAppearanceWhereInput;
+
+const boardSourceWhere = (
+  extra: Prisma.ExamSourceWhereInput = {},
+): Prisma.ExamSourceWhereInput => ({
+  status: 'ACTIVE',
+  examKind: { in: [...BOARD_KINDS] },
+  setCode: null,
+  examBody: { status: 'ACTIVE' },
+  subject: activeSubject,
+  OR: [{ paperId: null }, { paper: { status: 'ACTIVE' } }],
+  appearances: { some: publicAppearance },
+  ...extra,
+});
+
+// ───────── Board flow (PRD C.3) ─────────
+
+export async function listBoards(db: Db) {
+  const rows = await db.examBody.findMany({
+    where: { status: 'ACTIVE', examSources: { some: boardSourceWhere() } },
+    select: { slug: true, nameBn: true, nameEn: true },
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    take: 50,
+  });
+  return boardListSchema.parse({ items: rows });
+}
+
+export async function listBoardYears(db: Db, bodySlug: string) {
+  const rows = await db.examSource.findMany({
+    where: boardSourceWhere({ examBody: { status: 'ACTIVE', slug: bodySlug } }),
+    select: { examYear: true },
+    distinct: ['examYear'],
+    orderBy: { examYear: 'desc' },
+    take: 60,
+  });
+  return yearListSchema.parse({ years: rows.map((r) => r.examYear) });
+}
+
+export async function listBoardSubjects(db: Db, bodySlug: string, year: number) {
+  const where = boardSourceWhere({
+    examBody: { status: 'ACTIVE', slug: bodySlug },
+    examYear: year,
+  });
+  const subjects = await db.subject.findMany({
+    where: { ...activeSubject, examSources: { some: where } },
+    select: { id: true, slug: true, nameBn: true, nameEn: true },
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    take: 100,
+  });
+  const counts = await db.$queryRaw<{ id: string; n: bigint }[]>`
+    SELECT s."subjectId"::text AS id, count(DISTINCT a."questionId") AS n
+    FROM "QuestionAppearance" a
+    JOIN "ExamSource" s ON s.id = a."examSourceId"
+    JOIN "ExamBody" b ON b.id = s."examBodyId"
+    JOIN "Question" q ON q.id = a."questionId"
+    WHERE b.slug = ${bodySlug} AND s."examYear" = ${year} AND s.status = 'ACTIVE' AND s."setCode" IS NULL
+      AND s."examKind" IN ('HSC_BOARD', 'SSC_BOARD')
+      AND q.status = 'PUBLISHED' AND q."isSample" = false AND q."examOnly" = false
+      AND q."ownerTeacherId" IS NULL AND q."currentVersionId" IS NOT NULL
+    GROUP BY 1`;
+  const byId = new Map(counts.map((c) => [c.id, Number(c.n)]));
+  return boardSubjectListSchema.parse({
+    items: subjects.map(({ id, ...s }) => ({ ...s, questionCount: byId.get(id) ?? 0 })),
+  });
+}
+
+export async function listBoardPapers(db: Db, bodySlug: string, year: number, subjectSlug: string) {
+  const sources = await db.examSource.findMany({
+    where: boardSourceWhere({
+      examBody: { status: 'ACTIVE', slug: bodySlug },
+      examYear: year,
+      subject: { ...activeSubject, slug: subjectSlug },
+    }),
+    select: {
+      section: true,
+      paper: { select: { slug: true, paperNo: true, nameBn: true, nameEn: true, sortOrder: true } },
+    },
+    orderBy: { id: 'asc' },
+    take: 60,
+  });
+  const papers = new Map<
+    string,
+    { slug: string; nameBn: string; nameEn: string; order: number; sections: Set<Section> }
+  >();
+  for (const s of sources) {
+    const single = !s.paper || s.paper.paperNo === 0;
+    const slug = single ? SINGLE_PAPER_SLUG : (s.paper?.slug ?? SINGLE_PAPER_SLUG);
+    const p = papers.get(slug) ?? {
+      slug,
+      nameBn: s.paper?.nameBn ?? '',
+      nameEn: s.paper?.nameEn ?? '',
+      order: s.paper?.sortOrder ?? 0,
+      sections: new Set<Section>(),
+    };
+    p.sections.add(s.section);
+    papers.set(slug, p);
+  }
+  const order: Section[] = ['MCQ', 'CQ', 'COMBINED'];
+  return boardPaperListSchema.parse({
+    items: [...papers.values()]
+      .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
+      .map((p) => ({
+        slug: p.slug,
+        nameBn: p.nameBn,
+        nameEn: p.nameEn,
+        sections: order.filter((s) => p.sections.has(s)),
+      })),
+  });
+}
+
+export interface BoardPaperInput {
+  bodySlug: string;
+  year: number;
+  subjectSlug: string;
+  paperSlug: string;
+  section: Section;
+  cursor?: string | undefined;
+  limit?: number | undefined;
+}
+
+/**
+ * One board paper in printed order (keyset on (sortKey, id)). A page never splits a StimulusGroup block: if the
+ * page boundary falls inside a block, the page is extended to the block's last public question. `null` = no such
+ * public paper.
+ */
+export async function loadBoardPaperPage(
+  db: Db,
+  input: BoardPaperInput,
+): Promise<BoardPaperPageDTO | null> {
+  const limit = clampPageSize(input.limit);
+  const single = input.paperSlug === SINGLE_PAPER_SLUG;
+  const source = await db.examSource.findFirst({
+    where: boardSourceWhere({
+      examBody: { status: 'ACTIVE', slug: input.bodySlug },
+      examYear: input.year,
+      section: input.section,
+      subject: { ...activeSubject, slug: input.subjectSlug },
+      ...(single
+        ? { OR: [{ paperId: null }, { paper: { paperNo: 0, status: 'ACTIVE' } }] }
+        : { paper: { status: 'ACTIVE', slug: input.paperSlug } }),
+    }),
+    select: {
+      id: true,
+      expectedQuestionCount: true,
+      examBody: { select: { slug: true, code: true, nameBn: true } },
+      subject: { select: { slug: true, nameBn: true } },
+      paper: { select: { slug: true, nameBn: true } },
+    },
+    orderBy: { id: 'asc' },
+  });
+  if (!source) return null;
+
+  let after: { sortKey: number; id: string } | null = null;
+  if (input.cursor !== undefined) {
+    const c = boardCursor.safeParse(input.cursor);
+    if (!c.success) return null;
+    const [k, id] = c.data.split(':') as [string, string];
+    after = { sortKey: Number(k), id };
+  }
+
+  const select = {
+    id: true,
+    sortKey: true,
+    questionNumberLabel: true,
+    marks: true,
+    question: { select: { ...publicQuestionSelect, stimulusGroupId: true } },
+  } as const satisfies Prisma.QuestionAppearanceSelect;
+  const where = (
+    a: { sortKey: number; id: string } | null,
+  ): Prisma.QuestionAppearanceWhereInput => ({
+    examSourceId: source.id,
+    ...publicAppearance,
+    ...(a
+      ? { OR: [{ sortKey: { gt: a.sortKey } }, { sortKey: a.sortKey, id: { gt: a.id } }] }
+      : {}),
+  });
+  const order = [{ sortKey: 'asc' }, { id: 'asc' }] as const;
+
+  const rows = await db.questionAppearance.findMany({
+    where: where(after),
+    select,
+    orderBy: [...order],
+    take: limit + 1,
+  });
+  let hasMore = rows.length > limit;
+  const page = rows.slice(0, limit);
+
+  // Keep the passage block whole: pull the rest of the last question's block onto this page.
+  const last = page[page.length - 1];
+  const groupId = last?.question.stimulusGroupId ?? null;
+  if (last && groupId) {
+    const rest = await db.questionAppearance.findMany({
+      where: {
+        ...where({ sortKey: last.sortKey, id: last.id }),
+        question: { ...PUBLIC_QUESTION_WHERE, stimulusGroupId: groupId },
+      },
+      select,
+      orderBy: [...order],
+      take: 20,
+    });
+    if (rest.length > 0) {
+      page.push(...rest);
+      const end = page[page.length - 1];
+      hasMore =
+        end !== undefined &&
+        (await db.questionAppearance.count({
+          where: where({ sortKey: end.sortKey, id: end.id }),
+          take: 1,
+        })) > 0;
+    }
+  }
+
+  const availableCount = await db.questionAppearance.count({
+    where: { examSourceId: source.id, ...publicAppearance },
+  });
+  const items = page.map((a) => {
+    const dto = toPublicQuestionDTO(a.question);
+    return dto
+      ? {
+          questionNumberLabel: a.questionNumberLabel,
+          sortKey: a.sortKey,
+          marks: a.marks === null ? null : Number(a.marks),
+          question: dto,
+        }
+      : null;
+  });
+  const tail = page[page.length - 1];
+  return boardPaperPageSchema.parse({
+    body: {
+      slug: source.examBody.slug,
+      nameBn: source.examBody.nameBn,
+      isAllBoards: source.examBody.code === 'ALL_BOARDS',
+    },
+    year: input.year,
+    subject: source.subject,
+    paper: {
+      slug: single ? SINGLE_PAPER_SLUG : (source.paper?.slug ?? SINGLE_PAPER_SLUG),
+      nameBn: source.paper?.nameBn ?? '',
+    },
+    section: input.section,
+    availableCount,
+    expectedCount: source.expectedQuestionCount,
+    items: items.filter((i): i is NonNullable<typeof i> => i !== null),
+    nextCursor: hasMore && tail ? `${tail.sortKey}:${tail.id}` : null,
+  });
+}
+
+// ───────── HSC academic flow (PRD C.2) ─────────
+
+const hscSubjectWhere = (slug?: string): Prisma.SubjectWhereInput => ({
+  ...activeSubject,
+  curriculumVersion: { status: 'ACTIVE', level: { status: 'ACTIVE', slug: HSC_LEVEL_SLUG } },
+  ...(slug === undefined ? {} : { slug }),
+});
+
+type CountScope = 'subject' | 'paper' | 'chapter' | 'topic';
+
+/**
+ * Distinct publicly visible questions per node (published only, PRD C.2). A question mapped to two chapters of
+ * one paper counts once for that paper. SQL because Prisma cannot count distinct across the mapping join.
+ */
+export async function publicQuestionCounts(
+  db: Db,
+  scope: CountScope,
+  ids: string[],
+): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  let rows: { id: string; n: bigint }[];
+  switch (scope) {
+    case 'topic':
+      rows = await db.$queryRaw`
+        SELECT m."topicId"::text AS id, count(DISTINCT m."questionId") AS n
+        FROM "QuestionAcademicMapping" m JOIN "Question" q ON q.id = m."questionId"
+        WHERE m."topicId" = ANY(${ids}::uuid[]) AND q.status = 'PUBLISHED' AND q."isSample" = false
+          AND q."examOnly" = false AND q."ownerTeacherId" IS NULL AND q."currentVersionId" IS NOT NULL
+        GROUP BY 1`;
+      break;
+    case 'chapter':
+      rows = await db.$queryRaw`
+        SELECT m."chapterId"::text AS id, count(DISTINCT m."questionId") AS n
+        FROM "QuestionAcademicMapping" m JOIN "Question" q ON q.id = m."questionId"
+        WHERE m."chapterId" = ANY(${ids}::uuid[]) AND q.status = 'PUBLISHED' AND q."isSample" = false
+          AND q."examOnly" = false AND q."ownerTeacherId" IS NULL AND q."currentVersionId" IS NOT NULL
+        GROUP BY 1`;
+      break;
+    case 'paper':
+      rows = await db.$queryRaw`
+        SELECT c."paperId"::text AS id, count(DISTINCT m."questionId") AS n
+        FROM "QuestionAcademicMapping" m JOIN "Question" q ON q.id = m."questionId"
+        JOIN "Chapter" c ON c.id = m."chapterId" AND c.status = 'ACTIVE'
+        WHERE c."paperId" = ANY(${ids}::uuid[]) AND q.status = 'PUBLISHED' AND q."isSample" = false
+          AND q."examOnly" = false AND q."ownerTeacherId" IS NULL AND q."currentVersionId" IS NOT NULL
+        GROUP BY 1`;
+      break;
+    case 'subject':
+      rows = await db.$queryRaw`
+        SELECT p."subjectId"::text AS id, count(DISTINCT m."questionId") AS n
+        FROM "QuestionAcademicMapping" m JOIN "Question" q ON q.id = m."questionId"
+        JOIN "Chapter" c ON c.id = m."chapterId" AND c.status = 'ACTIVE'
+        JOIN "Paper" p ON p.id = c."paperId" AND p.status = 'ACTIVE'
+        WHERE p."subjectId" = ANY(${ids}::uuid[]) AND q.status = 'PUBLISHED' AND q."isSample" = false
+          AND q."examOnly" = false AND q."ownerTeacherId" IS NULL AND q."currentVersionId" IS NOT NULL
+        GROUP BY 1`;
+      break;
+  }
+  return new Map(rows.map((r) => [r.id, Number(r.n)]));
+}
+
+export async function listHscSubjects(db: Db) {
+  const subjects = await db.subject.findMany({
+    where: hscSubjectWhere(),
+    select: { id: true, slug: true, nameBn: true, nameEn: true },
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    take: 100,
+  });
+  const counts = await publicQuestionCounts(
+    db,
+    'subject',
+    subjects.map((s) => s.id),
+  );
+  return hscSubjectListSchema.parse({
+    items: subjects.map(({ id, ...s }) => ({ ...s, questionCount: counts.get(id) ?? 0 })),
+  });
+}
+
+export async function listHscPapers(db: Db, subjectSlug: string) {
+  const subject = await db.subject.findFirst({
+    where: hscSubjectWhere(subjectSlug),
+    select: {
+      id: true,
+      slug: true,
+      nameBn: true,
+      papers: {
+        where: { status: 'ACTIVE' },
+        select: { id: true, slug: true, nameBn: true, nameEn: true },
+        orderBy: [{ sortOrder: 'asc' }, { paperNo: 'asc' }],
+        take: 10,
+      },
+    },
+    orderBy: { id: 'asc' },
+  });
+  if (!subject) return null;
+  const counts = await publicQuestionCounts(
+    db,
+    'paper',
+    subject.papers.map((p) => p.id),
+  );
+  return hscPapersOut(subject, counts);
+}
+
+function hscPapersOut(
+  subject: {
+    slug: string;
+    nameBn: string;
+    papers: { id: string; slug: string; nameBn: string; nameEn: string }[];
+  },
+  counts: Map<string, number>,
+) {
+  return hscPaperListSchema.parse({
+    subject: { slug: subject.slug, nameBn: subject.nameBn },
+    items: subject.papers.map(({ id, ...p }) => ({ ...p, questionCount: counts.get(id) ?? 0 })),
+  });
+}
+
+async function findHscPaper(db: Db, subjectSlug: string, paperSlug: string) {
+  return db.paper.findFirst({
+    where: { slug: paperSlug, status: 'ACTIVE', subject: hscSubjectWhere(subjectSlug) },
+    select: {
+      id: true,
+      slug: true,
+      nameBn: true,
+      subject: { select: { slug: true, nameBn: true } },
+    },
+    orderBy: { id: 'asc' },
+  });
+}
+
+/** Chapters with published question counts. A chapter with zero questions stays listed (empty state, C.2). */
+export async function listHscChapters(db: Db, subjectSlug: string, paperSlug: string) {
+  const paper = await findHscPaper(db, subjectSlug, paperSlug);
+  if (!paper) return null;
+  const chapters = await db.chapter.findMany({
+    where: { paperId: paper.id, status: 'ACTIVE' },
+    select: { id: true, slug: true, chapterNo: true, nameBn: true, nameEn: true },
+    orderBy: [{ sortOrder: 'asc' }, { chapterNo: 'asc' }],
+    take: 60,
+  });
+  const counts = await publicQuestionCounts(
+    db,
+    'chapter',
+    chapters.map((c) => c.id),
+  );
+  return hscChapterListSchema.parse({
+    subject: paper.subject,
+    paper: { slug: paper.slug, nameBn: paper.nameBn },
+    items: chapters.map(({ id, ...c }) => ({ ...c, questionCount: counts.get(id) ?? 0 })),
+  });
+}
+
+async function findHscChapter(db: Db, subjectSlug: string, paperSlug: string, chapterSlug: string) {
+  return db.chapter.findFirst({
+    where: {
+      slug: chapterSlug,
+      status: 'ACTIVE',
+      paper: { slug: paperSlug, status: 'ACTIVE', subject: hscSubjectWhere(subjectSlug) },
+    },
+    select: {
+      id: true,
+      slug: true,
+      nameBn: true,
+      paper: {
+        select: { slug: true, nameBn: true, subject: { select: { slug: true, nameBn: true } } },
+      },
+    },
+    orderBy: { id: 'asc' },
+  });
+}
+
+export async function listHscTopics(
+  db: Db,
+  subjectSlug: string,
+  paperSlug: string,
+  chapterSlug: string,
+) {
+  const chapter = await findHscChapter(db, subjectSlug, paperSlug, chapterSlug);
+  if (!chapter) return null;
+  const topics = await db.topic.findMany({
+    where: { chapterId: chapter.id, status: 'ACTIVE' },
+    select: { id: true, slug: true, nameBn: true, nameEn: true },
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    take: 100,
+  });
+  const [topicCounts, chapterCounts] = await Promise.all([
+    publicQuestionCounts(
+      db,
+      'topic',
+      topics.map((t) => t.id),
+    ),
+    publicQuestionCounts(db, 'chapter', [chapter.id]),
+  ]);
+  return hscTopicListSchema.parse({
+    subject: chapter.paper.subject,
+    paper: { slug: chapter.paper.slug, nameBn: chapter.paper.nameBn },
+    chapter: {
+      slug: chapter.slug,
+      nameBn: chapter.nameBn,
+      questionCount: chapterCounts.get(chapter.id) ?? 0,
+    },
+    items: topics.map(({ id, ...t }) => ({ ...t, questionCount: topicCounts.get(id) ?? 0 })),
+  });
+}
+
+export interface ChapterQuestionsInput {
+  subjectSlug: string;
+  paperSlug: string;
+  chapterSlug: string;
+  topicSlug?: string | undefined;
+  cursor?: string | undefined;
+  limit?: number | undefined;
+}
+
+/**
+ * Questions of a chapter (or one of its topics), keyset on the UUIDv7 question id (creation order). A question
+ * mapped twice to the chapter appears once. A page never splits a StimulusGroup block. `null` = no such node.
+ */
+export async function loadChapterQuestions(
+  db: Db,
+  input: ChapterQuestionsInput,
+): Promise<ChapterQuestionPageDTO | null> {
+  const chapter = await findHscChapter(db, input.subjectSlug, input.paperSlug, input.chapterSlug);
+  if (!chapter) return null;
+  let topicId: string | undefined;
+  if (input.topicSlug !== undefined) {
+    const t = await db.topic.findFirst({
+      where: { chapterId: chapter.id, slug: input.topicSlug, status: 'ACTIVE' },
+      select: { id: true },
+    });
+    if (!t) return null;
+    topicId = t.id;
+  }
+  let afterId: string | undefined;
+  if (input.cursor !== undefined) {
+    const c = idCursor.safeParse(input.cursor);
+    if (!c.success) return null;
+    afterId = c.data;
+  }
+  const limit = clampPageSize(input.limit);
+  const select = {
+    id: true,
+    stimulusGroupId: true,
+    ...publicQuestionSelect,
+  } as const satisfies Prisma.QuestionSelect;
+  const base: Prisma.QuestionWhereInput = {
+    ...PUBLIC_QUESTION_WHERE,
+    mappings: { some: { chapterId: chapter.id, ...(topicId ? { topicId } : {}) } },
+  };
+  const rows = await db.question.findMany({
+    where: { ...base, ...(afterId ? { id: { gt: afterId } } : {}) },
+    select,
+    orderBy: { id: 'asc' },
+    take: limit + 1,
+  });
+  let hasMore = rows.length > limit;
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  if (last?.stimulusGroupId) {
+    const rest = await db.question.findMany({
+      where: { ...base, id: { gt: last.id }, stimulusGroupId: last.stimulusGroupId },
+      select,
+      orderBy: { id: 'asc' },
+      take: 20,
+    });
+    if (rest.length > 0) {
+      page.push(...rest);
+      const end = page[page.length - 1];
+      hasMore =
+        end !== undefined &&
+        (await db.question.count({ where: { ...base, id: { gt: end.id } }, take: 1 })) > 0;
+    }
+  }
+  const items = page
+    .map((q) => toPublicQuestionDTO(q))
+    .filter((q): q is PublicQuestionDTO => q !== null);
+  const tail = page[page.length - 1];
+  return chapterQuestionPageSchema.parse({ items, nextCursor: hasMore && tail ? tail.id : null });
+}
+
+// ───────── Single question (/q/[publicCode]) ─────────
+
+/** Null when the question is unpublished, a sample, examOnly, teacher-private, or unknown. */
+export async function loadPublicQuestion(
+  db: Db,
+  publicCode: string,
+): Promise<QuestionPageDTO | null> {
+  const q = await db.question.findFirst({
+    where: { publicCode, ...PUBLIC_QUESTION_WHERE },
+    select: {
+      id: true,
+      stimulusGroupId: true,
+      ...publicQuestionSelect,
+      appearances: {
+        where: { examSource: { status: 'ACTIVE', examBody: { status: 'ACTIVE' } } },
+        select: appearanceSelect,
+        orderBy: [{ examSource: { examYear: 'desc' } }, { id: 'asc' }],
+        take: 100,
+      },
+      mappings: {
+        where: { isPrimary: true, chapter: { status: 'ACTIVE' } },
+        select: {
+          chapter: {
+            select: {
+              slug: true,
+              nameBn: true,
+              paper: {
+                select: {
+                  slug: true,
+                  nameBn: true,
+                  subject: { select: { slug: true, nameBn: true } },
+                },
+              },
+            },
+          },
+        },
+        take: 1,
+      },
+    },
+  });
+  if (!q) return null;
+  const dto = toPublicQuestionDTO(q);
+  if (!dto) return null;
+
+  const siblings = q.stimulusGroupId
+    ? await db.question.findMany({
+        where: { ...PUBLIC_QUESTION_WHERE, stimulusGroupId: q.stimulusGroupId, id: { not: q.id } },
+        select: { publicCode: true, stimulusOrder: true },
+        orderBy: { stimulusOrder: 'asc' },
+        take: 20,
+      })
+    : [];
+  const ch = q.mappings[0]?.chapter;
+  return questionPageSchema.parse({
+    question: dto,
+    appearances: q.appearances.map(toAppearanceDTO),
+    stimulusSiblings: siblings.flatMap((s) =>
+      s.stimulusOrder === null
+        ? []
+        : [{ publicCode: s.publicCode, stimulusOrder: s.stimulusOrder }],
+    ),
+    chapter: ch
+      ? {
+          subjectSlug: ch.paper.subject.slug,
+          subjectNameBn: ch.paper.subject.nameBn,
+          paperSlug: ch.paper.slug,
+          paperNameBn: ch.paper.nameBn,
+          chapterSlug: ch.slug,
+          chapterNameBn: ch.nameBn,
+        }
+      : null,
+  });
+}
