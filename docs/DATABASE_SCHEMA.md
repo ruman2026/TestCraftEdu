@@ -91,6 +91,18 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 
 `0008_monitoring` adds `resource_sample` (`sampledAt`, Compose `service`, `intervalSeconds` 60 or 900, `cpuPercent`, `memBytes`, `memLimitBytes`); ids come from application code. `system_health` also holds the operational keys `host.sample`, `host.disk`, `host.oom`, `backup.dump`, `backup.base` and `monitor.state` (alert state and the last `pg_stat_archiver.failed_count`).
 
+### 0.5 As built (P2-S1a): guest limits, settings and the exam core
+
+`0009_guest_limits_exam_core` adds `AppSetting`, `GuestRevealCounter` (+ `GuestScope`), and the exam core `Exam`, `ExamQuestion`, `ExamAttempt`, `AttemptItem` with their enums and the `attempt_one_open` partial unique index, mirroring the drafts below. Deviations to carry into the PR description:
+
+| Item | Draft | As built |
+| --- | --- | --- |
+| Exam tables | Phase 2 slice P2-S6 | Landed in P2-S1a so the reveal API's `409 IN_EXAM` guard reads a real table. Only the tables exist; start, save, submit and scoring arrive in P2-S6. `Exam.requiredFeature` is a nullable `FeatureKey` with no entitlement tables yet (P2-S8) |
+| `AppSetting.updatedById` | not null | nullable FK to `User` (`ON DELETE RESTRICT`): a setting row can be created by a seed or migration without a user |
+| `GuestRevealCounter.scopeKey` | signed deviceId or hashed IP range | device scope: the verified `deviceId` (UUID); IP scope: HMAC-SHA256 of `ipRangeKey()` keyed from `BETTER_AUTH_SECRET`. A request with no resolvable IP shares one `unknown` bucket. `count >= 0` check; index on `day` for the nightly cleanup |
+| Timestamps | `timestamptz` | `timestamptz(3)` like every other table |
+| Rollback guard | E.8 | `ExamQuestion` and `AttemptItem` register question and version reference checks in `imports/rollback.ts` (moved out of `PENDING_REFERENCE_TABLES`) |
+
 ## 1. Prisma schema (draft)
 
 ```prisma

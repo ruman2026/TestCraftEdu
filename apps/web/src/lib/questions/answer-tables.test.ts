@@ -14,6 +14,8 @@ const ANSWER_TABLES =
 const ALLOWED: Record<string, string> = {
   'apps/web/src/lib/questions/service.ts':
     'writes versions; reads a version back for "Edit passage" (staff only)',
+  'apps/web/src/dto/student/reveal.ts':
+    'reveal DTO: key + explanation (MCQ) or sub-question answers (CQ) for one visible question (PRD L.1, L.2)',
 };
 
 function walk(dir: string, out: string[] = []): string[] {

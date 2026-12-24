@@ -91,6 +91,9 @@ model User {
   familyMembersAdded FamilyMember[]            @relation("FamilyMemberAddedBy")
   appearancesCreated QuestionAppearance[]      @relation("AppearanceCreatedBy")
   importBatches      ImportBatch[]             @relation("ImportBatchCreatedBy")
+  examsCreated       Exam[]                    @relation("ExamCreatedBy")
+  examAttempts       ExamAttempt[]
+  settingsUpdated    AppSetting[]              @relation("AppSettingUpdatedBy")
 }
 
 model Session {
@@ -541,6 +544,8 @@ model Question {
   representativeOf QuestionFamily[]          @relation("FamilyRepresentative")
   appearances      QuestionAppearance[]
   importRows       ImportRow[]               @relation("ImportRowQuestion")
+  examQuestions    ExamQuestion[]
+  attemptItems     AttemptItem[]
 
   @@index([status, type])
   @@index([stimulusGroupId, stimulusOrder])
@@ -607,6 +612,8 @@ model QuestionVersion {
   assets        QuestionVersionAsset[]
   searchRows    QuestionSearch[]
   importRows    ImportRow[]            @relation("ImportRowVersion")
+  examQuestions ExamQuestion[]
+  attemptItems  AttemptItem[]
 
   @@unique([questionId, versionNo])
   @@index([duplicateHash])
@@ -898,6 +905,7 @@ model ExamSource {
   paper             Paper?               @relation(fields: [paperId], references: [id], onDelete: Restrict)
   syllabusVariant   SyllabusVariant?     @relation(fields: [syllabusVariantId], references: [id], onDelete: Restrict)
   appearances       QuestionAppearance[]
+  exams             Exam[]
 
   @@index([examBodyId, examYear, paperId])
   @@index([subjectId])
@@ -1042,4 +1050,187 @@ model ImportRow {
   @@index([importKey])
   @@index([questionId])
   @@index([versionId])
+}
+
+// ───────── P2-S1a: guest limits, settings and the exam core (PRD K.3, D.7, G) ─────────
+// Exam, ExamQuestion, ExamAttempt and AttemptItem land early (mirroring DATABASE_SCHEMA.md) so the reveal API's
+// `409 IN_EXAM` guard reads a real table. Their behaviour (start, save, submit) arrives in P2-S6.
+// Deviation: Exam.requiredFeature is a plain nullable FeatureKey; the entitlement tables that use it arrive in P2-S8.
+
+enum GuestScope {
+  DEVICE
+  IP_RANGE
+}
+
+enum ExamKind {
+  CUSTOM
+  BOARD_PAPER
+  MODEL_TEST
+  TEACHER
+}
+
+enum ExamOwnerType {
+  STUDENT
+  PLATFORM
+  TEACHER
+}
+
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  ARCHIVED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  AUTO_SUBMITTED
+  EXPIRED_EMPTY
+  VOIDED
+}
+
+enum SubmitSource {
+  USER
+  AUTO_TIMER
+  AUTO_SERVER_SWEEP
+}
+
+enum FeatureKey {
+  GUEST_EXPLANATION_VIEWS
+  EXAMS_PER_DAY
+  MODEL_TEST_ACCESS
+  MISTAKE_PRACTICE_SESSIONS_PER_DAY
+  BOOKMARK_MAX
+  CQ_ANSWER_VIEW
+  ANALYTICS_ADVANCED
+  PDF_PAPER_GENERATION
+  TEACHER_PRIVATE_QUESTIONS_MAX
+  TEACHER_ONLINE_EXAMS_PER_MONTH
+}
+
+/// Typed in code with defaults; changes are audit-logged (PRD I.9).
+model AppSetting {
+  key         String   @id
+  value       Json
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  updatedBy User? @relation("AppSettingUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+}
+
+/// Guest reveal counters (PRD K.3). scopeKey is the signed deviceId, or an HMAC of the IP range (never a raw IP).
+/// `day` is the Asia/Dhaka calendar day. Rows older than 3 days are deleted nightly.
+model GuestRevealCounter {
+  scopeType GuestScope
+  scopeKey  String
+  day       DateTime   @db.Date
+  count     Int        @default(0)
+
+  @@id([scopeType, scopeKey, day])
+  @@index([day])
+}
+
+model Exam {
+  id                    String         @id @default(uuid(7)) @db.Uuid
+  kind                  ExamKind
+  title                 String
+  ownerType             ExamOwnerType
+  createdById           String         @db.Uuid
+  durationSeconds       Int
+  marksPerCorrect       Decimal        @default(1) @db.Decimal(5, 2)
+  negativeMarksPerWrong Decimal        @default(0) @db.Decimal(5, 2)
+  allowNegativeTotal    Boolean        @default(false)
+  shuffleQuestions      Boolean        @default(true)
+  shuffleOptions        Boolean        @default(true)
+  linearNavigation      Boolean        @default(false)
+  windowStartAt         DateTime?      @db.Timestamptz(3)
+  windowEndAt           DateTime?      @db.Timestamptz(3)
+  resultReleaseAt       DateTime?      @db.Timestamptz(3)
+  ranked                Boolean        @default(false)
+  maxAttemptsPerUser    Int?
+  requiredFeature       FeatureKey?
+  examSourceId          String?        @db.Uuid
+  joinCode              String?        @unique
+  status                ExamStatus     @default(DRAFT)
+  createdAt             DateTime       @default(now()) @db.Timestamptz(3)
+
+  createdBy  User           @relation("ExamCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  examSource ExamSource?    @relation(fields: [examSourceId], references: [id], onDelete: Restrict)
+  questions  ExamQuestion[]
+  attempts   ExamAttempt[]
+
+  @@index([examSourceId])
+}
+
+model ExamQuestion {
+  id                String  @id @default(uuid(7)) @db.Uuid
+  examId            String  @db.Uuid
+  position          Int
+  questionId        String  @db.Uuid
+  questionVersionId String  @db.Uuid
+  marks             Decimal @db.Decimal(5, 2)
+  negativeMarks     Decimal @db.Decimal(5, 2)
+
+  exam            Exam            @relation(fields: [examId], references: [id], onDelete: Restrict)
+  question        Question        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  questionVersion QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([examId, position])
+  @@unique([examId, questionId])
+  @@index([questionId])
+  @@index([questionVersionId])
+}
+
+model ExamAttempt {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  examId               String        @db.Uuid
+  userId               String        @db.Uuid
+  attemptNo            Int
+  status               AttemptStatus @default(IN_PROGRESS)
+  startedAt            DateTime      @db.Timestamptz(3)
+  deadlineAt           DateTime      @db.Timestamptz(3)
+  submittedAt          DateTime?     @db.Timestamptz(3)
+  submitSource         SubmitSource?
+  submitIdempotencyKey String?       @db.Uuid
+  /// Single active device lease (PRD G.7.1).
+  activeDeviceId       String
+  leaseEpoch           Int           @default(1)
+  activeDeviceSince    DateTime      @db.Timestamptz(3)
+  lateSyncApplied      Boolean       @default(false)
+  finalizedAt          DateTime?     @db.Timestamptz(3)
+  scoreTotal           Decimal?      @db.Decimal(7, 2)
+  correctCount         Int?
+  wrongCount           Int?
+  unansweredCount      Int?
+  clientInfo           String?
+
+  exam  Exam          @relation(fields: [examId], references: [id], onDelete: Restrict)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items AttemptItem[]
+
+  // Partial unique (examId, userId) WHERE status = 'IN_PROGRESS' is SQL (0009).
+  @@unique([examId, userId, attemptNo])
+  @@index([userId, startedAt(sort: Desc)])
+  @@index([status, deadlineAt])
+}
+
+model AttemptItem {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  attemptId         String   @db.Uuid
+  position          Int
+  questionId        String   @db.Uuid
+  questionVersionId String   @db.Uuid
+  optionOrder       String[] @db.Uuid
+  marks             Decimal  @db.Decimal(5, 2)
+  negativeMarks     Decimal  @db.Decimal(5, 2)
+
+  attempt         ExamAttempt     @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  question        Question        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  questionVersion QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, position])
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+  @@index([questionVersionId])
 }
