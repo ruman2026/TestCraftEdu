@@ -25,7 +25,7 @@ const counts = async () => ({
 });
 
 describe('academic seed (P1-S3)', () => {
-  it('creates the HSC Science tree down to 81 chapters, 475 topics (PHY, CHEM, HMATH, ICT), and 10 exam bodies', async () => {
+  it('creates the HSC Science tree down to 81 chapters, 568 topics (PHY, CHEM, HMATH, ICT, BIO 1st), and 10 exam bodies', async () => {
     const r = await seedAcademic(prisma);
     expect(r.existing).toBe(0);
     expect(await counts()).toEqual({
@@ -36,7 +36,7 @@ describe('academic seed (P1-S3)', () => {
       subjectGroup: 5,
       paper: 9,
       chapter: 81,
-      topic: 475,
+      topic: 568,
       body: 10,
     });
     const cv = await prisma.curriculumVersion.findFirstOrThrow();
@@ -372,7 +372,7 @@ describe('academic seed (P1-S3)', () => {
     expect(
       await prisma.topic.count({ where: { chapter: { paper: { subject: { code: 'ICT' } } } } }),
     ).toBe(56);
-    // no topics outside PHY, CHEM, HMATH and ICT (BIO stays empty)
+    // no topics outside PHY, CHEM, HMATH, ICT and BIO 1st paper (BIO 2nd stays empty)
     expect(
       await prisma.topic.count({
         where: {
@@ -382,12 +382,68 @@ describe('academic seed (P1-S3)', () => {
               { chapter: { paper: { subject: { code: 'CHEM' } } } },
               { chapter: { paper: { subject: { code: 'HMATH' } } } },
               { chapter: { paper: { subject: { code: 'ICT' } } } },
+              { chapter: { paper: { subject: { code: 'BIO' }, paperNo: 1 } } },
             ],
           },
         },
       }),
     ).toBe(0);
-    expect(await prisma.topic.count()).toBe(475);
+    expect(await prisma.topic.count()).toBe(568);
+  });
+
+  it('seeds the approved Biology 1st Paper topics (chapters 1-12) per chapter, in order, ACTIVE and NFC', async () => {
+    await seedAcademic(prisma);
+    const chapters = await prisma.chapter.findMany({
+      where: { paper: { subject: { code: 'BIO' }, paperNo: 1 } },
+      include: { topics: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { chapterNo: 'asc' },
+    });
+    expect(chapters.map((c) => c.topics.length)).toEqual([11, 7, 8, 9, 8, 6, 8, 7, 10, 6, 7, 6]);
+    for (const c of chapters) {
+      expect(c.topics.map((t) => t.sortOrder)).toEqual(c.topics.map((_, i) => i + 1));
+      for (const t of c.topics) {
+        expect(t.status).toBe('ACTIVE');
+        expect(t.slug).toMatch(/^[a-z0-9-]{2,40}$/);
+        expect(t.nameBn).toBe(t.nameBn.normalize('NFC'));
+        expect(t.nameEn).toBe(t.nameEn.normalize('NFC'));
+        expect(t.nameBn).not.toContain('$');
+      }
+    }
+    expect(chapters[0]?.topics.map((t) => t.slug)).toEqual([
+      'fundamentals-cell-theory-types',
+      'cell-wall-plasma-membrane',
+      'ribosome-er-golgi-lysosome',
+      'mitochondria-plastid',
+      'centriole-cytoskeleton-vacuole',
+      'nucleus-chromosome-structure',
+      'dna-structure-replication',
+      'rna-types-structure',
+      'transcription-rna-processing',
+      'genetic-code-translation',
+      'gene-operon-central-dogma',
+    ]);
+    expect(chapters[6]?.topics.map((t) => t.slug)).toEqual([
+      'gymnosperms-fundamentals-features',
+      'cycas-structure-reproduction',
+      'angiosperms-fundamentals-groups',
+      'inflorescence-floral-morphology',
+      'aestivation-placentation-fruits',
+      'floral-formula-diagram',
+      'poaceae-family-traits-examples',
+      'malvaceae-family-traits-examples',
+    ]);
+    expect(chapters[11]?.topics.at(-1)).toMatchObject({ slug: 'conservation-in-situ-ex-situ' });
+    expect(
+      await prisma.topic.count({
+        where: { chapter: { paper: { subject: { code: 'BIO' }, paperNo: 1 } } },
+      }),
+    ).toBe(93);
+    // Biology 2nd Paper stays empty
+    expect(
+      await prisma.topic.count({
+        where: { chapter: { paper: { subject: { code: 'BIO' }, paperNo: 2 } } },
+      }),
+    ).toBe(0);
   });
 
   it('upserts topics by (chapterId, slug): a re-run restores names and order, never duplicates or touches others', async () => {
@@ -428,7 +484,7 @@ describe('academic seed (P1-S3)', () => {
       sortOrder: 2,
       status: 'HIDDEN', // status is an admin decision, never reset by the seed
     });
-    expect(await prisma.topic.count()).toBe(476);
+    expect(await prisma.topic.count()).toBe(569);
     expect((await prisma.topic.findUniqueOrThrow({ where: { id: extra.id } })).nameEn).toBe(
       'Added',
     );
