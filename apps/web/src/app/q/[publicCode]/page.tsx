@@ -1,10 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { StudentShell } from '@/components/layout/student-shell';
-import { byLang, studentCopyByLang } from '@/components/student/copy';
-import { QuestionAside, QuestionScreen } from '@/components/student/question-screen';
-import { toQuestionIslandProps } from '@/dto/public/questions';
+import { QuestionPageView } from '@/components/student/question-page-view';
 import { getDict } from '@/i18n';
 import { getPrisma } from '@/lib/db';
 import { getEnv } from '@/lib/env';
@@ -13,7 +10,6 @@ import {
   buildQuestionMetadata,
   loadQuestionDescription,
   loadQuestionPage,
-  topBarTitle,
 } from '@/lib/question-page';
 import { signInGoogleAction } from '../../(auth)/actions';
 
@@ -43,19 +39,6 @@ export default async function QuestionPage({ params }: Params) {
   const { publicCode } = await params;
   const page = await load(publicCode);
   if (!page) notFound();
-  const props = toQuestionIslandProps(page);
   const jsonLd = buildQuestionJsonLd(page, getEnv().BETTER_AUTH_URL, getDict('bn'));
-  return (
-    <>
-      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
-      <StudentShell
-        copy={studentCopyByLang()}
-        title={byLang((t) => topBarTitle(page, t))}
-        showBack
-        aside={<QuestionAside aside={props.aside} />}
-      >
-        <QuestionScreen page={props.screen} googleAction={signInGoogleAction} />
-      </StudentShell>
-    </>
-  );
+  return <QuestionPageView page={page} jsonLd={jsonLd} googleAction={signInGoogleAction} />;
 }

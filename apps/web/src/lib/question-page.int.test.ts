@@ -1,13 +1,17 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { StudentShell } from '@/components/layout/student-shell';
-import { byLang, studentCopyByLang } from '@/components/student/copy';
-import { QuestionAside, QuestionScreen } from '@/components/student/question-screen';
-import { toQuestionIslandProps, type QuestionPageDTO } from '@/dto/public/questions';
+import { afterAll, describe, expect, it } from 'vitest';
+import { QuestionPageView } from '@/components/student/question-page-view';
+import { toQuestionIslandProps } from '@/dto/public/questions';
 import { getDict } from '@/i18n';
+import type { AuthUser } from '@/lib/auth/authorize';
 import { makeUser } from '@/lib/auth/test-helpers';
-import { prisma, wipe } from '@/lib/imports/test-support';
+import { loadGolden, type GoldenDoc } from '@/lib/golden/load';
+import { goldenAcademicWorld, uploadGolden } from '@/lib/golden/test-world';
+import { commit, prisma, resetWorld, wipe } from '@/lib/imports/test-support';
 import {
   BLOCK,
   DRAFT,
@@ -22,14 +26,16 @@ import {
   buildQuestionMetadata,
   loadQuestionDescription,
   loadQuestionPage,
-  topBarTitle,
 } from './question-page';
-import { revealQuestion } from './reveal/reveal';
+import { revealQuestion, type RevealCaller } from './reveal/reveal';
 
-// PRD N.7 public-page leak test for PUB-07 `/q/[publicCode]` (K.7, L.2): everything the page sends — SSR HTML of the
-// shell, screen and aside, the serialized island props (the RSC payload), OpenGraph/Twitter metadata and JSON-LD —
-// is built by the page's own functions from the real database and searched for answer content. Every answer string
-// in the world carries "GOLD-"; the positive control proves the same questions do have answers to leak.
+// PRD N.7 public-page leak test for PUB-07 `/q/[publicCode]` (K.7, L.2). For each page: the SSR HTML of the page's
+// own element tree (QuestionPageView: JSON-LD script, shell, side column, client screen), the island props that
+// cross into client components (the RSC payload), and the OpenGraph/Twitter metadata, all built from the real
+// database by the page's own functions, then searched for answer content. Two worlds: the small marker world (every
+// answer string carries "GOLD-") and the Golden Dataset, where the search terms are the exact answer HTML the reveal
+// API returns for the same question (the positive control: the answers exist, the page does not send them).
+// This checks rendered component output, not an HTTP response; the CI gallery and flows exercise the served pages.
 const ORIGIN = 'https://example.test';
 const t = getDict('bn');
 
@@ -39,96 +45,155 @@ const ANSWER_FIELDS =
 const ANSWER_ATTRS =
   /correctPosition|isCorrect|answerHtml|noteHtml|conceptHtml|reasoningHtml|misconceptionHtml|optionNotes|correctOption|answerKey/;
 
-let mcqCode: (n: number) => string;
-let cqCode: string;
-
-beforeAll(async () => {
-  ({ mcqCode, cqCode } = await buildPublicWorld());
-});
 afterAll(async () => {
   await wipe();
   await prisma.$disconnect();
 });
 
-/** Everything `/q/[code]` puts on the wire, rendered exactly as the page does. */
+/** Everything `/q/[code]` puts on the wire, rendered exactly as the page renders it. */
 async function wire(code: string) {
   const page = await loadQuestionPage(prisma, code);
   if (!page) throw new Error(`not public: ${code}`);
-  const props = toQuestionIslandProps(page);
-  const html = renderToStaticMarkup(
-    createElement(StudentShell, {
-      copy: studentCopyByLang(),
-      title: byLang((d) => topBarTitle(page, d)),
-      showBack: true,
-      pathname: `/q/${code}`,
-      aside: createElement(QuestionAside, { aside: props.aside }),
-      children: createElement(QuestionScreen, { page: props.screen }),
-    }),
-  );
+  const jsonLd = buildQuestionJsonLd(page, ORIGIN, t);
+  const html = renderToStaticMarkup(createElement(QuestionPageView, { page, jsonLd }));
   const description = await loadQuestionDescription(prisma, page.question.publicCode);
   const metadata = JSON.stringify(buildQuestionMetadata(page, description, ORIGIN, t));
-  const jsonLd = buildQuestionJsonLd(page, ORIGIN, t) ?? '';
-  return { page, props: JSON.stringify(props), html, metadata, jsonLd };
+  const props = JSON.stringify(toQuestionIslandProps(page));
+  return { page, parts: { html, props, metadata, jsonLd: jsonLd ?? '' } };
 }
 
-function expectClean(code: string, w: Awaited<ReturnType<typeof wire>>) {
-  for (const [part, text] of Object.entries({
-    html: w.html,
-    props: w.props,
-    metadata: w.metadata,
-    jsonLd: w.jsonLd,
-  })) {
-    expect(text, `${code} ${part}`).not.toContain(MARK);
+function expectNoAnswerShape(code: string, w: Awaited<ReturnType<typeof wire>>) {
+  for (const [part, text] of Object.entries(w.parts))
     expect(text, `${code} ${part}`).not.toMatch(ANSWER_FIELDS);
-  }
-  expect(w.html, `${code} html attrs`).not.toMatch(ANSWER_ATTRS);
-  expect(w.jsonLd).not.toMatch(/acceptedAnswer|suggestedAnswer|"Question"/);
+  expect(w.parts.html, `${code} html`).not.toMatch(ANSWER_ATTRS);
+  expect(w.parts.jsonLd).not.toMatch(/acceptedAnswer|suggestedAnswer|"Question"/);
 }
 
-describe('N.7: /q/[publicCode] sends no answers', () => {
-  it('plain MCQ: HTML, island props, OpenGraph and JSON-LD carry stem and options but no answer', async () => {
+const asUser = (user: AuthUser): RevealCaller => ({ user, guest: null, ipScopeKey: 'ip-a' });
+
+describe('N.7 /q/[publicCode]: marker world', () => {
+  let mcqCode: (n: number) => string;
+  let cqCode: string;
+  let student: AuthUser;
+
+  it('builds the world', async () => {
+    ({ mcqCode, cqCode } = await buildPublicWorld());
+    student = await makeUser(prisma, { roles: ['STUDENT'] });
+  });
+
+  const expectClean = (code: string, w: Awaited<ReturnType<typeof wire>>) => {
+    for (const [part, text] of Object.entries(w.parts))
+      expect(text, `${code} ${part}`).not.toContain(MARK);
+    expectNoAnswerShape(code, w);
+  };
+
+  it('plain MCQ: stem, options, "Appeared in", Bengali OG and breadcrumbs, no answer', async () => {
     const code = mcqCode(PLAIN[2] as number);
     const w = await wire(code);
     expectClean(code, w);
     expect(w.page.question.options).toHaveLength(4);
-    expect(w.html).toContain(code);
-    expect(w.html).toContain('data-testid="appeared-in"');
-    expect(w.html).toContain('উত্তর দেখো');
-    expect(w.jsonLd).toContain('"BreadcrumbList"');
-    expect(w.metadata).toContain(`/q/${code}`);
+    expect(w.parts.html).toContain(code);
+    expect(w.parts.html).toContain('data-testid="appeared-in"');
+    expect(w.parts.html).toContain('application/ld+json');
+    expect(w.parts.html).toContain(t.student.question.reveal);
+    expect(w.parts.jsonLd).toContain('"BreadcrumbList"');
+    expect(w.parts.metadata).toContain(`/q/${code}`);
   });
 
-  it('stimulus block member: shared passage and siblings, still no answer', async () => {
+  it('stimulus block members: shared passage and siblings, no answer', async () => {
     for (const n of BLOCK) {
       const code = mcqCode(n);
       const w = await wire(code);
       expectClean(code, w);
       expect(w.page.question.stimulus).not.toBeNull();
-      expect(w.page.stimulusSiblings.length).toBe(BLOCK.length - 1);
+      expect(w.page.stimulusSiblings).toHaveLength(BLOCK.length - 1);
     }
   });
 
-  it('CQ: prompts and marks only; per-part answer buttons, no answer text', async () => {
+  it('CQ: prompts and marks only', async () => {
     const w = await wire(cqCode);
     expectClean(cqCode, w);
     expect(w.page.question.subQuestions.map((s) => s.label)).toEqual(['KA', 'KHA', 'GA', 'GHA']);
   });
 
   it('positive control: the same questions reveal GOLD- answers through the API path', async () => {
-    const student = await makeUser(prisma, { roles: ['STUDENT'] });
-    const caller = { user: student, guest: null, ipScopeKey: 'ip-a' };
-    const mcq = await revealQuestion(prisma, mcqCode(PLAIN[2] as number), caller);
-    expect(JSON.stringify(mcq)).toContain(MARK);
-    const cq = await revealQuestion(prisma, cqCode, caller);
-    expect(JSON.stringify(cq)).toContain(MARK);
+    for (const code of [mcqCode(PLAIN[2] as number), mcqCode(BLOCK[0] as number), cqCode]) {
+      const r = await revealQuestion(prisma, code, asUser(student));
+      expect(r.status, code).toBe(200);
+      expect(JSON.stringify(r), code).toContain(MARK);
+    }
   });
 
   it('draft, sample, examOnly, unknown and malformed codes are not pages (404)', async () => {
     const codes = [DRAFT, SAMPLE, EXAM_ONLY].map((n) => mcqCode(n));
     for (const code of [...codes, 'QZZZZZZ', 'not a code', '']) {
-      const page: QuestionPageDTO | null = await loadQuestionPage(prisma, code);
-      expect(page, code).toBeNull();
+      expect(await loadQuestionPage(prisma, code), code).toBeNull();
       if (code) expect(await loadQuestionDescription(prisma, code), code).toBeNull();
     }
+  });
+});
+
+/** Every HTML string of a reveal body: the exact answer content a leak would carry. */
+function answerStrings(body: unknown): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, key = '') => {
+    if (typeof v === 'string') {
+      if (/Html$/.test(key)) out.push(v);
+    } else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+    else if (v && typeof v === 'object')
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) walk(x, k);
+  };
+  walk(body);
+  return out;
+}
+
+describe('N.7 /q/[publicCode]: Golden Dataset', () => {
+  const set = loadGolden();
+
+  it('every public question page omits the answer HTML its reveal returns', async () => {
+    await resetWorld();
+    await goldenAcademicWorld(set);
+    // Published, non-sample copies of the set (test database only), so every record gets a public page; examOnly
+    // records keep their flag and must stay pageless.
+    const doc: GoldenDoc = structuredClone(set.doc);
+    for (const r of doc.records) Object.assign(r, { isSample: false, publish: true });
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'hsc-n7-'));
+    try {
+      const batch = await commit(await uploadGolden(set, dir, doc, 'golden-n7.zip'));
+      expect(batch.status).toBe('COMMITTED');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+    const student = await makeUser(prisma, { roles: ['STUDENT'] });
+    const keys = new Map(doc.records.map((r) => [r.importKey, r]));
+    const qs = await prisma.question.findMany({ select: { importKey: true, publicCode: true } });
+    expect(qs).toHaveLength(doc.records.length);
+
+    let pages = 0;
+    let searched = 0;
+    for (const q of qs) {
+      const rec = keys.get(q.importKey ?? '');
+      if (rec?.examOnly) {
+        expect(await loadQuestionPage(prisma, q.publicCode), q.publicCode).toBeNull();
+        continue;
+      }
+      const w = await wire(q.publicCode);
+      pages++;
+      expectNoAnswerShape(q.publicCode, w);
+      const r = await revealQuestion(prisma, q.publicCode, asUser(student));
+      expect(r.status, q.publicCode).toBe(200);
+      // An answer string that is also legitimately public (e.g. a note equal to an option) is not a leak.
+      const publicText = JSON.stringify(w.page);
+      const needles = answerStrings(r).filter((s) => s.length >= 12 && !publicText.includes(s));
+      for (const needle of needles) {
+        searched++;
+        for (const [part, text] of Object.entries(w.parts))
+          expect(text.includes(needle), `${q.publicCode} ${part}: ${needle.slice(0, 60)}`).toBe(
+            false,
+          );
+      }
+    }
+    expect(pages).toBeGreaterThan(0);
+    expect(searched).toBeGreaterThan(pages); // the control: real answer content was searched for
   });
 });
