@@ -589,6 +589,15 @@ export async function loadChapterQuestions(
 
 // ───────── Single question (/q/[publicCode]) ─────────
 
+/** The stem's markdown source, for the page description (OpenGraph). Null when not publicly visible. */
+export async function loadPublicStemSource(db: Db, publicCode: string): Promise<string | null> {
+  const q = await db.question.findFirst({
+    where: { publicCode, ...PUBLIC_QUESTION_WHERE },
+    select: { currentVersion: { select: { stemSource: true } } },
+  });
+  return q?.currentVersion?.stemSource ?? null;
+}
+
 /** Null when the question is unpublished, a sample, examOnly, teacher-private, or unknown. */
 export async function loadPublicQuestion(
   db: Db,

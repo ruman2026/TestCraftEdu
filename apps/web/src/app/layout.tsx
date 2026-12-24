@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
 import { bn } from '@/i18n/bn';
@@ -32,7 +33,19 @@ const inter = localFont({
   ],
 });
 
-export const metadata = { title: bn.app.name };
+/**
+ * Public origin for canonical and OpenGraph URLs (PRD K.7). Read leniently, not through getEnv(): the image build has
+ * no environment, and ISR regeneration at runtime picks up the real value.
+ */
+function siteOrigin(): URL | undefined {
+  try {
+    return new URL(process.env.BETTER_AUTH_URL ?? '');
+  } catch {
+    return undefined;
+  }
+}
+
+export const metadata: Metadata = { title: bn.app.name, metadataBase: siteOrigin() };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

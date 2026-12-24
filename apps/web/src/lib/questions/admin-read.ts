@@ -7,6 +7,7 @@ import type {
   QuestionListItemDTO,
   QuestionPreviewDTO,
 } from '@/dto/admin/questions';
+import { stemExcerpt } from './excerpt';
 
 // Read side of ADM-07 / ADM-08 (P1-S8). Admin only: the caller authorizes with `question.edit` BEFORE calling
 // (requirePageAccess). Every query lists its columns; teacher-private questions are never read here, and
@@ -15,18 +16,8 @@ import type {
 export const LIST_PAGE_DEFAULT = 50;
 /** PRD L.3: admin lists clamp at 100. */
 export const LIST_PAGE_MAX = 100;
-const EXCERPT_MAX = 200;
-
-/** Plain text for a list row: formulas and images become "…", markdown markers drop out. */
-export function stemExcerpt(source: string): string {
-  const flat = source
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' … ')
-    .replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g, ' … ')
-    .replace(/[*_|>#]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return flat.length > EXCERPT_MAX ? `${flat.slice(0, EXCERPT_MAX - 1)}…` : flat;
-}
+// Shared with the public page descriptions (lib/questions/excerpt.ts); re-exported for existing imports.
+export { stemExcerpt };
 
 const LIST_SELECT = {
   id: true,

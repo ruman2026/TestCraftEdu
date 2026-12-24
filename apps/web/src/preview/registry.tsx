@@ -39,6 +39,18 @@ import {
 } from '@/components/admin/questions/question-preview-view';
 import * as im from './import-mocks';
 import * as qm from './question-mocks';
+import * as sm from './student-mocks';
+import { StudentShell } from '@/components/layout/student-shell';
+import { byLang, studentCopyByLang } from '@/components/student/copy';
+import { HomeScreen } from '@/components/student/home-screen';
+import {
+  QuestionAside,
+  QuestionScreen,
+  type QuestionScreenPreview,
+} from '@/components/student/question-screen';
+import { toQuestionIslandProps, type QuestionPageDTO } from '@/dto/public/questions';
+import type { RevealView } from '@/lib/reveal/outcome';
+import { topBarTitle } from '@/lib/question-page';
 import {
   ErrorView,
   ForbiddenView,
@@ -248,6 +260,23 @@ function questionPreviewPage({ state, role, lang }: PreviewCtx) {
       initialWidth={state === 'width-390' ? '390' : state === 'cq' ? '360' : 'full'}
       referenceId={REFERENCE_ID}
     />
+  );
+}
+
+/** PUB-07 and its sheets (OV-09, OV-10): the real shell and screen with a fixed reveal state. */
+function questionPage(page: QuestionPageDTO, lang: Lang, preview: QuestionScreenPreview) {
+  const props = toQuestionIslandProps(page);
+  return (
+    <StudentShell
+      copy={studentCopyByLang()}
+      lang={lang}
+      pathname={`/q/${page.question.publicCode}`}
+      title={byLang((t) => topBarTitle(page, t))}
+      showBack
+      aside={<QuestionAside aside={props.aside} />}
+    >
+      <QuestionScreen page={props.screen} preview={preview} />
+    </StudentShell>
   );
 }
 
@@ -699,6 +728,78 @@ export const ENTRIES: readonly Entry[] = [
         },
       });
     },
+  },
+  {
+    id: 'pub-01',
+    title: 'PUB-01 Home',
+    route: '/',
+    states: ['guest', 'signed-in', 'no-boards'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/">
+        <HomeScreen
+          boards={state === 'no-boards' ? [] : sm.MOCK_BOARDS}
+          preview={{ signedIn: state === 'signed-in' }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'pub-07',
+    title: 'PUB-07 Question page',
+    route: '/q/[publicCode]',
+    states: [
+      'mcq',
+      'mcq-revealed',
+      'multiple-completion',
+      'passage',
+      'cq',
+      'cq-revealed',
+      'loading',
+      'in-exam',
+      'rate-limited',
+      'changed',
+      'error',
+      'offline',
+    ],
+    render: ({ state, lang }) => {
+      const cq = state.startsWith('cq');
+      const page =
+        state === 'passage'
+          ? sm.PAGE_PASSAGE
+          : state === 'multiple-completion'
+            ? sm.PAGE_MULTIPLE_COMPLETION
+            : cq
+              ? sm.PAGE_CQ
+              : sm.PAGE_MCQ;
+      const fixed: Record<string, RevealView> = {
+        'mcq-revealed': { kind: 'revealed', data: sm.REVEAL_MCQ },
+        'cq-revealed': { kind: 'revealed', data: sm.REVEAL_CQ },
+        loading: { kind: 'loading' },
+        'in-exam': { kind: 'in-exam' },
+        'rate-limited': { kind: 'rate-limited' },
+        changed: { kind: 'changed' },
+        error: { kind: 'error' },
+      };
+      return questionPage(page, lang, {
+        view: fixed[state] ?? { kind: 'idle' },
+        cqOpen: state === 'cq-revealed' ? ['KA', 'GA'] : [],
+        offline: state === 'offline',
+      });
+    },
+  },
+  {
+    id: 'ov-09',
+    title: 'OV-09 Guest limit reached',
+    route: '/q/[publicCode] (sheet)',
+    states: ['open'],
+    render: ({ lang }) => questionPage(sm.PAGE_MCQ, lang, { view: { kind: 'guest-limit' } }),
+  },
+  {
+    id: 'ov-10',
+    title: 'OV-10 Login prompt (CQ answer)',
+    route: '/q/[publicCode] (sheet)',
+    states: ['open'],
+    render: ({ lang }) => questionPage(sm.PAGE_CQ, lang, { view: { kind: 'login-required' } }),
   },
   {
     id: 'sys-01',

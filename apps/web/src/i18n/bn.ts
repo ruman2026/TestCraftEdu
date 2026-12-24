@@ -1,5 +1,6 @@
 // Bengali UI copy (PRD C.14, DESIGN_SYSTEM §6: তুমি form, short, no blame).
 //   // DOC    = taken verbatim from the PRD / UI_PAGE_INVENTORY / DESIGN_SYSTEM
+//   // DRAFT  = written in P2-S1b for the student shell, Home and question page; awaiting founder review
 //   Every other string was reviewed and approved by the founder at Gate 1 (P1-S2 and P1-S3).
 export const bn = {
   app: { name: 'TestCraftEdu', placeholder: 'শীঘ্রই আসছে' },
@@ -540,6 +541,75 @@ export const bn = {
         VERIFIED: 'যাচাই করা',
       },
       loadingLabel: 'প্রিভিউ আসছে…',
+    },
+  },
+  // Student shell, Home (PUB-01), question page (PUB-07), OV-09, OV-10. Keys avoid answer-field names on purpose:
+  // these labels are serialized into public pages, and the N.7 leak test scans page data for such names.
+  student: {
+    nav: {
+      label: 'মূল মেনু', // DRAFT (aria)
+      home: 'হোম', // DOC (K.1)
+      board: 'বোর্ড প্রশ্ন', // DOC (K.1)
+      practice: 'অনুশীলন', // DOC (K.1)
+      exams: 'পরীক্ষা', // DOC (K.1)
+      me: 'আমি', // DOC (K.1)
+    },
+    topBar: {
+      search: 'খুঁজো', // DRAFT (aria)
+      back: 'পিছনে যাও', // DRAFT (aria)
+      switchLang: 'ইংরেজিতে দেখো', // DRAFT (aria)
+      langBn: 'বাংলা', // DOC (§3.2)
+      langEn: 'EN', // DOC (§3.2)
+    },
+    home: {
+      tagline: 'তোমার এইচএসসি প্রস্তুতির প্রশ্ন, অনুশীলন আর পরীক্ষা এক জায়গায়।', // = login.valueLine (Gate 1)
+      boardsTitle: 'বোর্ড বেছে নাও', // DRAFT
+      allBoards: 'সব বোর্ড', // DRAFT
+      startTitle: 'কোথা থেকে শুরু করবে?', // DRAFT
+      board: 'বোর্ড প্রশ্ন', // DOC (PUB-01)
+      boardHint: 'বোর্ড আর সাল ধরে আগের বছরের প্রশ্ন', // DRAFT
+      chapter: 'অধ্যায়ভিত্তিক অনুশীলন', // DOC (PUB-01)
+      chapterHint: 'বিষয় আর অধ্যায় বেছে প্রশ্ন সমাধান করো', // DRAFT
+      exams: 'পরীক্ষা', // DOC (K.1)
+      examsHint: 'সময় ধরে MCQ পরীক্ষা দাও', // DRAFT
+      mistakes: 'আমার ভুলগুলো', // DOC (PUB-01)
+      mistakesHint: 'যেগুলো ভুল হয়েছিল, আবার ঝালিয়ে নাও', // DRAFT
+    },
+    question: {
+      title: 'প্রশ্ন {code}', // DRAFT
+      breadcrumb: 'তুমি এখানে', // DRAFT (aria)
+      boardYear: '{body} ’{yy}', // DOC (§4.3)
+      boardCount: '{n} বার বোর্ডে এসেছে', // DOC (§4.3)
+      whereTitle: 'কোথায় এসেছে', // DOC (§4.4.1)
+      whereRow: '{body} {year} · প্রশ্ন {n}', // DOC (PUB-07 mock)
+      siblingsTitle: 'একই উদ্দীপকের প্রশ্ন', // DRAFT
+      siblingRow: 'প্রশ্ন {n}', // DRAFT
+      thisOne: 'এই প্রশ্ন', // DRAFT
+      reveal: 'উত্তর দেখো', // DOC (§6.2)
+      tabsLabel: 'উত্তরের ব্যাখ্যা', // DRAFT (aria)
+      tabWhy: 'ব্যাখ্যা', // DOC (§4.4.1)
+      tabOthers: 'অন্যগুলো কেন ভুল', // DOC (§4.4.1)
+      tabWhere: 'কোথায় এসেছে', // DOC (§4.4.1)
+      whySoon: 'ব্যাখ্যা শীঘ্রই আসছে', // DOC (§6.2)
+      aiNote: 'এই ব্যাখ্যা AI-এর সাহায্যে লেখা, আমাদের টিম যাচাই করেছে।', // DRAFT (Q14)
+      inExam: 'এই প্রশ্নটা তোমার চলমান পরীক্ষায় আছে। আগে পরীক্ষাটা শেষ করো।', // DOC (§6.2)
+      backToExam: 'পরীক্ষায় ফিরে যাও', // DOC (§4.4.1)
+      needsNet: 'উত্তর দেখতে নেট লাগবে', // DOC (PUB-06)
+      changed: 'প্রশ্নটা এর মধ্যে হালনাগাদ হয়েছে। একটু পরে পাতাটা আবার খোলো।', // DRAFT
+      loading: 'উত্তর আসছে…', // DRAFT (screen readers)
+    },
+    guestLimit: {
+      title: 'আরও দেখতে ফ্রি অ্যাকাউন্ট খোলো', // DOC (§6.2)
+      body: 'ফ্রি অ্যাকাউন্ট খুললে সীমা ছাড়াই দেখো', // DOC (§6.2)
+    },
+    loginPrompt: {
+      title: 'সৃজনশীলের উত্তর দেখতে লগ ইন করো — ১০ সেকেন্ড লাগবে', // DRAFT (from §6.2 bookmark prompt)
+      body: 'সৃজনশীল প্রশ্নের উত্তর দেখতে একটা ফ্রি অ্যাকাউন্ট লাগে।', // DRAFT (K.3)
+    },
+    sheet: {
+      google: 'Google দিয়ে খোলো', // DOC (OV-09)
+      email: 'ইমেইল দিয়ে সাইন ইন করো', // DRAFT
+      later: 'পরে করব', // DOC (§4.2)
     },
   },
   system: {

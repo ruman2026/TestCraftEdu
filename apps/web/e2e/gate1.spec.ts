@@ -127,12 +127,32 @@ const SCREENS: Shot[] = [
       'offline',
     ],
   },
+  { entry: 'pub-01', states: ['guest', 'signed-in', 'no-boards'] },
+  {
+    entry: 'pub-07',
+    states: [
+      'mcq',
+      'mcq-revealed',
+      'multiple-completion',
+      'passage',
+      'cq',
+      'cq-revealed',
+      'loading',
+      'in-exam',
+      'rate-limited',
+      'changed',
+      'error',
+      'offline',
+    ],
+  },
+  { entry: 'ov-09', states: ['open'] },
+  { entry: 'ov-10', states: ['open'] },
   { entry: 'sys-01', states: ['student', 'staff'] },
   { entry: 'sys-02', states: ['with-reference', 'no-reference'] },
   { entry: 'sys-03', states: ['student', 'CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'STAFF'] },
 ];
 /** Overlay entries must actually open their dialog (a screenshot of a closed overlay proves nothing). */
-const OVERLAYS = new Set(['ov-01', 'ov-02', 'ov-03', 'ov-04', 'ov-05', 'ov-06']);
+const OVERLAYS = new Set(['ov-01', 'ov-02', 'ov-03', 'ov-04', 'ov-05', 'ov-06', 'ov-09', 'ov-10']);
 const VIEWPORTS = {
   '360': { width: 360, height: 740 },
   '1280': { width: 1280, height: 800 },
@@ -185,6 +205,8 @@ for (const entry of [
   'adm-06',
   'ov-04',
   'ov-05',
+  'pub-01',
+  'pub-07',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS['360']);
