@@ -98,6 +98,18 @@ describe('N.7 /q/[publicCode]: marker world', () => {
     expect(w.parts.html).toContain(t.student.question.reveal);
     expect(w.parts.jsonLd).toContain('"BreadcrumbList"');
     expect(w.parts.metadata).toContain(`/q/${code}`);
+    // The code lives in the URL and the small reference only: never in a heading, the top bar or a title.
+    const h1 = w.parts.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '';
+    expect(h1.length).toBeGreaterThan(0);
+    expect(h1).not.toContain(code);
+    const topBar = w.parts.html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? '';
+    expect(topBar.length).toBeGreaterThan(0);
+    expect(topBar).not.toContain(code);
+    const meta = JSON.parse(w.parts.metadata) as { title: string; openGraph: { title: string } };
+    expect(meta.title).not.toContain(code);
+    expect(meta.openGraph.title).not.toContain(code);
+    expect(w.parts.jsonLd).not.toMatch(new RegExp(`"name":"[^"]*${code}`));
+    expect(w.parts.html).toContain(`কোড: ${code}`);
   });
 
   it('stimulus block members: shared passage and siblings, no answer', async () => {

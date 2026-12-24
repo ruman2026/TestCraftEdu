@@ -570,7 +570,13 @@ export const en: Dict = {
       mistakesHint: 'Go over the ones you got wrong',
     },
     question: {
-      title: 'Question {code}',
+      titleChapter: '{paper} · {chapter}',
+      titleBoard: '{board} {year} · {paper}',
+      boardName: '{body} Board',
+      subjectPaper: '{subject} {paper}',
+      titleMcq: 'MCQ Question',
+      titleCq: 'Creative Question',
+      codeRef: 'Code: {code}',
       breadcrumb: 'You are here',
       boardYear: '{body} ’{yy}',
       boardCount: 'Appeared {n} times in board exams',
@@ -589,7 +595,7 @@ export const en: Dict = {
       inExam: 'This question is in your ongoing exam. Finish the exam first.',
       backToExam: 'Back to the exam',
       needsNet: 'You need internet to see the answer',
-      changed: 'This question was just updated. Open the page again in a little while.',
+      changed: 'This question was just updated. Refresh the page.',
       loading: 'Loading the answer…',
     },
     guestLimit: {

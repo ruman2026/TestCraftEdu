@@ -178,6 +178,14 @@ describe('PUB-07 reveal UI states', () => {
     expect(html).not.toContain('data-testid="revealed"');
   });
 
+  it('heading: board context instead of the raw code; the code only as a small reference', () => {
+    const html = view({ kind: 'idle' });
+    const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '';
+    expect(h1).toBe('ঢাকা বোর্ড ২০২৫ · পদার্থবিজ্ঞান প্রথম পত্র');
+    expect(h1).not.toContain('Q7K2M9P');
+    expect(html).toMatch(/data-testid="question-code"[^>]*>কোড: Q7K2M9P</);
+  });
+
   it('200 MCQ: the correct option marked with icon and text, the three tabs, the Q14 note', () => {
     const html = view({ kind: 'revealed', data: REVEAL_MCQ });
     expect(html.match(/data-correct="true"/g)).toHaveLength(1);

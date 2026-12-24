@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import type { PrismaClient, Prisma } from '@hsc/db';
-import { fmt, type Dict } from '@/i18n';
+import type { Dict } from '@/i18n';
 import { publicCodeInput, type QuestionPageDTO } from '@/dto/public/questions';
 import { authorize } from './auth/authorize';
+import { questionHeading, questionShortTitle, questionTypeLabel } from './question-heading';
 import { loadPublicQuestion, loadPublicStemSource } from './public-browse';
 import { stemExcerpt } from './questions/excerpt';
 
@@ -33,16 +34,9 @@ export async function loadQuestionDescription(db: Db, publicCode: string): Promi
 
 export const questionPath = (publicCode: string) => `/q/${publicCode}`;
 
-function pageTitle(page: QuestionPageDTO, t: Dict): string {
-  const base = fmt(t.student.question.title, { code: page.question.publicCode });
-  return page.chapter ? `${base} · ${page.chapter.chapterNameBn}` : base;
-}
-
-/** Title for the top bar: the chapter when known (more useful on a 360 px bar), else "প্রশ্ন Q7K2M9P". */
+/** Title for the top bar (one line at 360 px): chapter, else subject and paper, else the question type. */
 export function topBarTitle(page: QuestionPageDTO, t: Dict): string {
-  return (
-    page.chapter?.chapterNameBn ?? fmt(t.student.question.title, { code: page.question.publicCode })
-  );
+  return questionShortTitle(page, t.student.question);
 }
 
 /**
@@ -55,7 +49,8 @@ export function buildQuestionMetadata(
   origin: string | null,
   t: Dict,
 ): Metadata {
-  const title = `${pageTitle(page, t)} · ${t.app.name}`;
+  // Public metadata is Bengali (locale bn_BD), so years use Bengali digits. Never the raw publicCode.
+  const title = `${questionHeading(page, t.student.question, 'bn')} · ${t.app.name}`;
   const path = questionPath(page.question.publicCode);
   const desc = description ?? t.student.home.tagline;
   return {
@@ -98,7 +93,7 @@ export function buildQuestionJsonLd(
       { name: ch.chapterNameBn, path: `/hsc/${ch.subjectSlug}/${ch.paperSlug}/${ch.chapterSlug}` },
     );
   crumbs.push({
-    name: fmt(t.student.question.title, { code: page.question.publicCode }),
+    name: questionTypeLabel(page, t.student.question),
     path: questionPath(page.question.publicCode),
   });
   return jsonLdString({

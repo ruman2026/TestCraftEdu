@@ -625,6 +625,7 @@ export async function loadPublicQuestion(
               paper: {
                 select: {
                   slug: true,
+                  paperNo: true,
                   nameBn: true,
                   subject: { select: { slug: true, nameBn: true } },
                 },
@@ -661,7 +662,8 @@ export async function loadPublicQuestion(
       ? {
           subjectSlug: ch.paper.subject.slug,
           subjectNameBn: ch.paper.subject.nameBn,
-          paperSlug: ch.paper.slug,
+          // a one-paper subject (paperNo 0) uses `single` in URLs, as appearances do (PRD K.7)
+          paperSlug: ch.paper.paperNo === 0 ? SINGLE_PAPER_SLUG : ch.paper.slug,
           paperNameBn: ch.paper.nameBn,
           chapterSlug: ch.slug,
           chapterNameBn: ch.nameBn,

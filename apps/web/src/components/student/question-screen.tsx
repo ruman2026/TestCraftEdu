@@ -18,6 +18,7 @@ import { cn } from '@/components/ui/cn';
 import { ChevronDownIcon, InfoIcon, LockIcon, SpinnerIcon } from '@/components/ui/icons';
 import { DelayedSkeleton, Skeleton } from '@/components/ui/states';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
+import { questionHeading } from '@/lib/question-heading';
 import { useOnline } from '@/lib/use-online';
 import {
   REVEAL_PARAM,
@@ -405,7 +406,6 @@ export function QuestionScreen({ page, googleAction, preview }: QuestionScreenPr
   const loading = view.kind === 'loading';
   const next = `/q/${code}?${REVEAL_PARAM}=${lastPart ?? 'mcq'}`;
   const qc = c.student.question;
-  const [titlePre = '', titlePost = ''] = qc.title.split('{code}');
 
   const tapPart = (part: CqLabel) => {
     if (revealed) {
@@ -445,11 +445,7 @@ export function QuestionScreen({ page, googleAction, preview }: QuestionScreenPr
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <Breadcrumbs page={page} c={c} />
-        <h1 className="text-title text-ink">
-          {titlePre}
-          <span className="num">{code}</span>
-          {titlePost}
-        </h1>
+        <h1 className="text-title text-ink">{questionHeading(page, qc, lang)}</h1>
         <Badges appearances={page.appearances} c={c} lang={lang} />
       </div>
 
@@ -488,6 +484,11 @@ export function QuestionScreen({ page, googleAction, preview }: QuestionScreenPr
         {revealed?.data.aiAssisted && <AiNote c={c} />}
         <StatusNotice view={view} c={c} onRetry={() => void reveal(lastPart)} />
       </div>
+
+      {/* Reference for mistake reports and support only; the heading never shows the code. */}
+      <p className="text-caption text-ink-subtle" data-testid="question-code">
+        {fmt(qc.codeRef, { code })}
+      </p>
 
       {(view.kind === 'guest-limit' || view.kind === 'login-required') && (
         <SignInSheet

@@ -1,6 +1,7 @@
 // Bengali UI copy (PRD C.14, DESIGN_SYSTEM §6: তুমি form, short, no blame).
 //   // DOC    = taken verbatim from the PRD / UI_PAGE_INVENTORY / DESIGN_SYSTEM
 //   // DRAFT  = written in P2-S1b for the student shell, Home and question page; awaiting founder review
+//   // founder-approved = written in P2-S1b and approved by the founder in the PR #33 review
 //   Every other string was reviewed and approved by the founder at Gate 1 (P1-S2 and P1-S3).
 export const bn = {
   app: { name: 'TestCraftEdu', placeholder: 'শীঘ্রই আসছে' },
@@ -576,7 +577,13 @@ export const bn = {
       mistakesHint: 'যেগুলো ভুল হয়েছিল, আবার ঝালিয়ে নাও', // DRAFT
     },
     question: {
-      title: 'প্রশ্ন {code}', // DRAFT
+      titleChapter: '{paper} · {chapter}', // founder-approved (P2-S1b review)
+      titleBoard: '{board} {year} · {paper}', // founder-approved (P2-S1b review)
+      boardName: '{body} বোর্ড', // founder-approved (P2-S1b review)
+      subjectPaper: '{subject} {paper}', // founder-approved (P2-S1b review)
+      titleMcq: 'বহুনির্বাচনি প্রশ্ন', // founder-approved (P2-S1b review)
+      titleCq: 'সৃজনশীল প্রশ্ন', // founder-approved (P2-S1b review)
+      codeRef: 'কোড: {code}', // founder-approved (P2-S1b review)
       breadcrumb: 'তুমি এখানে', // DRAFT (aria)
       boardYear: '{body} ’{yy}', // DOC (§4.3)
       boardCount: '{n} বার বোর্ডে এসেছে', // DOC (§4.3)
@@ -591,11 +598,11 @@ export const bn = {
       tabOthers: 'অন্যগুলো কেন ভুল', // DOC (§4.4.1)
       tabWhere: 'কোথায় এসেছে', // DOC (§4.4.1)
       whySoon: 'ব্যাখ্যা শীঘ্রই আসছে', // DOC (§6.2)
-      aiNote: 'এই ব্যাখ্যা AI-এর সাহায্যে লেখা, আমাদের টিম যাচাই করেছে।', // DRAFT (Q14)
+      aiNote: 'এই ব্যাখ্যা AI-এর সাহায্যে লেখা, আমাদের টিম যাচাই করেছে।', // founder-approved (Q14)
       inExam: 'এই প্রশ্নটা তোমার চলমান পরীক্ষায় আছে। আগে পরীক্ষাটা শেষ করো।', // DOC (§6.2)
       backToExam: 'পরীক্ষায় ফিরে যাও', // DOC (§4.4.1)
       needsNet: 'উত্তর দেখতে নেট লাগবে', // DOC (PUB-06)
-      changed: 'প্রশ্নটা এর মধ্যে হালনাগাদ হয়েছে। একটু পরে পাতাটা আবার খোলো।', // DRAFT
+      changed: 'প্রশ্নটা এইমাত্র আপডেট হয়েছে। পেজটা একটু রিফ্রেশ করে নাও।', // founder-approved
       loading: 'উত্তর আসছে…', // DRAFT (screen readers)
     },
     guestLimit: {
@@ -603,12 +610,12 @@ export const bn = {
       body: 'ফ্রি অ্যাকাউন্ট খুললে সীমা ছাড়াই দেখো', // DOC (§6.2)
     },
     loginPrompt: {
-      title: 'সৃজনশীলের উত্তর দেখতে লগ ইন করো — ১০ সেকেন্ড লাগবে', // DRAFT (from §6.2 bookmark prompt)
-      body: 'সৃজনশীল প্রশ্নের উত্তর দেখতে একটা ফ্রি অ্যাকাউন্ট লাগে।', // DRAFT (K.3)
+      title: 'সৃজনশীলের উত্তর দেখতে লগ ইন করো — ১০ সেকেন্ড লাগবে', // founder-approved
+      body: 'সৃজনশীল প্রশ্নের উত্তর দেখতে একটা ফ্রি অ্যাকাউন্ট লাগে।', // founder-approved (K.3)
     },
     sheet: {
       google: 'Google দিয়ে খোলো', // DOC (OV-09)
-      email: 'ইমেইল দিয়ে সাইন ইন করো', // DRAFT
+      email: 'ইমেইল দিয়ে সাইন ইন করো', // founder-approved
       later: 'পরে করব', // DOC (§4.2)
     },
   },
