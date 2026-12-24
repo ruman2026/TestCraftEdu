@@ -60,6 +60,6 @@ describe('academicNeeds', () => {
     const n = academicNeeds(loadGolden('sample').doc);
     expect(n.subjects.map((s) => s.code)).toEqual(['CHEM', 'PHY']);
     expect(n.bodies).toEqual(['ALL_BOARDS', 'DHA', 'RAJ']);
-    expect(n.variants).toEqual([{ code: 'SHORT_2022', years: [2022] }]);
+    expect(n.variants).toEqual([]); // Full-Syllabus-Only: the sample names no short syllabus
   });
 });

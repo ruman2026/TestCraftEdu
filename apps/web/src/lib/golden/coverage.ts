@@ -192,12 +192,6 @@ export const N3_ITEMS: readonly N3Item[] = [
     find: (s) => pickDoc(s, (r) => (r.appearances ?? []).some((a) => a.body === 'ALL_BOARDS')),
   },
   {
-    id: 'short-syllabus-appearance',
-    need: 'a short-syllabus paper appearance',
-    min: 1,
-    find: (s) => pickDoc(s, (r) => (r.appearances ?? []).some((a) => Boolean(a.syllabusVariant))),
-  },
-  {
     id: 'family-different-answers',
     need: 'two family members with different correct answers',
     min: 2,
