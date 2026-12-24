@@ -199,6 +199,36 @@ export const questionPageSchema = z
   .strict();
 export type QuestionPageDTO = z.infer<typeof questionPageSchema>;
 
+/** The question page's side column ("কোথায় এসেছে", the rest of the passage): a strict subset of the page DTO. */
+export const questionAsideSchema = z
+  .object({
+    publicCode: z.string().regex(PUBLIC_CODE_PATTERN),
+    stimulusOrder: z.number().int().nullable(),
+    appearances: z.array(appearanceSchema).max(100),
+    stimulusSiblings: z.array(stimulusSiblingSchema).max(20),
+  })
+  .strict();
+export type QuestionAsideDTO = z.infer<typeof questionAsideSchema>;
+
+/**
+ * Everything the question page hands to its client components (PRD K.7, N.7). One function, two strict schemas:
+ * this is the boundary of what is serialized into the page, and the leak tests check exactly this.
+ */
+export function toQuestionIslandProps(page: QuestionPageDTO): {
+  screen: QuestionPageDTO;
+  aside: QuestionAsideDTO;
+} {
+  return {
+    screen: questionPageSchema.parse(page),
+    aside: questionAsideSchema.parse({
+      publicCode: page.question.publicCode,
+      stimulusOrder: page.question.stimulusOrder,
+      appearances: page.appearances,
+      stimulusSiblings: page.stimulusSiblings,
+    }),
+  };
+}
+
 // ───────── Browse lists ─────────
 
 const countSchema = z.number().int().nonnegative();

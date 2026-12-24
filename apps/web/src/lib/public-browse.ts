@@ -589,6 +589,15 @@ export async function loadChapterQuestions(
 
 // ───────── Single question (/q/[publicCode]) ─────────
 
+/** The stem's markdown source, for the page description (OpenGraph). Null when not publicly visible. */
+export async function loadPublicStemSource(db: Db, publicCode: string): Promise<string | null> {
+  const q = await db.question.findFirst({
+    where: { publicCode, ...PUBLIC_QUESTION_WHERE },
+    select: { currentVersion: { select: { stemSource: true } } },
+  });
+  return q?.currentVersion?.stemSource ?? null;
+}
+
 /** Null when the question is unpublished, a sample, examOnly, teacher-private, or unknown. */
 export async function loadPublicQuestion(
   db: Db,
@@ -616,6 +625,7 @@ export async function loadPublicQuestion(
               paper: {
                 select: {
                   slug: true,
+                  paperNo: true,
                   nameBn: true,
                   subject: { select: { slug: true, nameBn: true } },
                 },
@@ -652,7 +662,8 @@ export async function loadPublicQuestion(
       ? {
           subjectSlug: ch.paper.subject.slug,
           subjectNameBn: ch.paper.subject.nameBn,
-          paperSlug: ch.paper.slug,
+          // a one-paper subject (paperNo 0) uses `single` in URLs, as appearances do (PRD K.7)
+          paperSlug: ch.paper.paperNo === 0 ? SINGLE_PAPER_SLUG : ch.paper.slug,
           paperNameBn: ch.paper.nameBn,
           chapterSlug: ch.slug,
           chapterNameBn: ch.nameBn,
