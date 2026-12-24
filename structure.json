@@ -727,51 +727,156 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "fundamentals-cell-theory-types",
+                "cell-wall-plasma-membrane",
+                "ribosome-er-golgi-lysosome",
+                "mitochondria-plastid",
+                "centriole-cytoskeleton-vacuole",
+                "nucleus-chromosome-structure",
+                "dna-structure-replication",
+                "rna-types-structure",
+                "transcription-rna-processing",
+                "genetic-code-translation",
+                "gene-operon-central-dogma"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "fundamentals-amitosis-types",
+                "cell-cycle-interphase",
+                "mitosis-stages-cytokinesis",
+                "uncontrolled-mitosis-cell-death",
+                "meiosis-prophase-1-substages",
+                "crossing-over-mechanism",
+                "meiosis-completion-comparison"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "fundamentals-biomolecules",
+                "monosaccharides-derivatives",
+                "disaccharides-oligosaccharides",
+                "polysaccharides-starch-cellulose",
+                "amino-acids-peptide-bond",
+                "proteins-structure-classification",
+                "lipids-types-functions",
+                "enzymes-mechanism-properties"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "fundamentals-microorganisms-virus",
+                "virus-structure-classification",
+                "viral-multiplication-cycles",
+                "viral-diseases-importance",
+                "bacteria-structure-types",
+                "bacteria-reproduction-importance",
+                "bacterial-diseases-blight-cholera",
+                "malaria-parasite-liver-cycle",
+                "malaria-rbc-mosquito-cycle"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "algae-fundamentals-habitat-types",
+                "algae-structure-reproduction",
+                "ulothrix-structure-life-cycle",
+                "fungi-fundamentals-structure",
+                "fungi-reproduction-importance",
+                "agaricus-structure-importance",
+                "fungal-diseases-potato-ringworm",
+                "lichen-structure-types-importance"
+              ]
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "bryophyta-fundamentals-features",
+                "riccia-external-internal-structure",
+                "riccia-reproduction-life-cycle",
+                "pteridophyta-fundamentals-features",
+                "pteris-sporophyte-sorus",
+                "pteris-prothallus-alternation"
+              ]
             },
             {
               "chapterNo": 7,
-              "topics": []
+              "topics": [
+                "gymnosperms-fundamentals-features",
+                "cycas-structure-reproduction",
+                "angiosperms-fundamentals-groups",
+                "inflorescence-floral-morphology",
+                "aestivation-placentation-fruits",
+                "floral-formula-diagram",
+                "poaceae-family-traits-examples",
+                "malvaceae-family-traits-examples"
+              ]
             },
             {
               "chapterNo": 8,
-              "topics": []
+              "topics": [
+                "meristematic-tissue-types",
+                "permanent-tissue-simple-complex",
+                "epidermal-tissue-system",
+                "ground-tissue-system",
+                "vascular-bundle-types",
+                "monocot-root-stem-anatomy",
+                "dicot-anatomy-secondary-growth"
+              ]
             },
             {
               "chapterNo": 9,
-              "topics": []
+              "topics": [
+                "fundamentals-mineral-absorption",
+                "water-absorption-ascent-sap",
+                "transpiration-stomata-mechanism",
+                "photosynthesis-fundamentals-pigments",
+                "light-reaction-photophosphorylation",
+                "calvin-cycle-c3-pathway",
+                "hatch-slack-c4-photorespiration",
+                "respiration-glycolysis-acetyl-coa",
+                "krebs-cycle-etc-atp-balance",
+                "anaerobic-respiration-rq"
+              ]
             },
             {
               "chapterNo": 10,
-              "topics": []
+              "topics": [
+                "fundamentals-gametophyte-development",
+                "pollination-fertilization-double",
+                "asexual-vegetative-propagation",
+                "parthenogenesis-apomixis",
+                "artificial-hybridization-steps",
+                "seed-fruit-development-significance"
+              ]
             },
             {
               "chapterNo": 11,
-              "topics": []
+              "topics": [
+                "fundamentals-biotechnology-scope",
+                "plant-tissue-culture-steps",
+                "tissue-culture-applications",
+                "plasmid-restriction-enzymes",
+                "recombinant-dna-process",
+                "biotech-agriculture-medicine",
+                "genome-sequencing-biosafety"
+              ]
             },
             {
               "chapterNo": 12,
-              "topics": []
+              "topics": [
+                "ecology-ecosystem-trophic-flow",
+                "hydrophyte-xerophyte-adaptations",
+                "halophytes-sundarbans-mangrove",
+                "biomes-zoogeographical-regions",
+                "biodiversity-iucn-red-list",
+                "conservation-in-situ-ex-situ"
+              ]
             }
           ]
         },
