@@ -885,51 +885,158 @@
           "chapters": [
             {
               "chapterNo": 1,
-              "topics": []
+              "topics": [
+                "animal-diversity-taxonomy-basics",
+                "classification-bases-symmetry-coelom",
+                "porifera-cnidaria-platyhelminthes",
+                "nematoda-mollusca-annelida",
+                "arthropoda-echinodermata",
+                "chordata-urochordata-cephalochordata",
+                "vertebrata-agnatha-fishes",
+                "amphibia-reptilia",
+                "aves-mammalia"
+              ]
             },
             {
               "chapterNo": 2,
-              "topics": []
+              "topics": [
+                "hydra-morphology-body-wall-cells",
+                "hydra-cnidocyte-nematocyst",
+                "hydra-digestion-locomotion-reproduction",
+                "grasshopper-morphology-mouthparts",
+                "grasshopper-digestive-excretory",
+                "grasshopper-circulatory-respiratory",
+                "grasshopper-eye-vision-metamorphosis",
+                "rohu-morphology-scales-swim-bladder",
+                "rohu-circulatory-respiratory-system",
+                "rohu-reproduction-life-cycle"
+              ]
             },
             {
               "chapterNo": 3,
-              "topics": []
+              "topics": [
+                "digestion-basics-alimentary-canal",
+                "buccal-gastric-digestion",
+                "intestinal-digestion-enzymes",
+                "salivary-glands-pancreas",
+                "liver-structure-metabolic-functions",
+                "digestion-neural-hormonal-control",
+                "absorption-assimilation-large-intestine",
+                "obesity-bmi-digestive-disorders"
+              ]
             },
             {
               "chapterNo": 4,
-              "topics": []
+              "topics": [
+                "blood-composition-plasma",
+                "blood-corpuscles-rbc-wbc-platelets",
+                "blood-clotting-hemostasis",
+                "lymphatic-system-lymph",
+                "heart-anatomy-valves-layers",
+                "cardiac-cycle-conducting-system",
+                "blood-vessels-circulation-pathways",
+                "blood-pressure-heart-diseases",
+                "cardiac-diagnostics-treatments"
+              ]
             },
             {
               "chapterNo": 5,
-              "topics": []
+              "topics": [
+                "respiratory-tract-anatomy",
+                "lungs-alveoli-surfactant",
+                "breathing-mechanism-control",
+                "oxygen-co2-gas-transport",
+                "respiratory-pigments-volumes",
+                "respiratory-diseases-sinusitis-otitis",
+                "smoking-effects-artificial-respiration"
+              ]
             },
             {
               "chapterNo": 6,
-              "topics": []
+              "topics": [
+                "excretion-basics-kidney-anatomy",
+                "nephron-structure-types",
+                "urine-formation-composition",
+                "osmoregulation-adh-raas-hormones",
+                "urea-cycle-non-renal-excretion",
+                "kidney-failure-dialysis-transplant",
+                "urinary-disorders-hormonal-link"
+              ]
             },
             {
               "chapterNo": 7,
-              "topics": []
+              "topics": [
+                "skeleton-basics-axial-skull-spine",
+                "appendicular-skeleton-limbs-girdles",
+                "bone-cartilage-histology",
+                "muscle-tissue-types-structure",
+                "muscle-contraction-lever-system",
+                "joints-types-synovial",
+                "bone-fractures-joint-injuries",
+                "skeletal-muscular-disorders"
+              ]
             },
             {
               "chapterNo": 8,
-              "topics": []
+              "topics": [
+                "nervous-system-neuron-impulse",
+                "human-brain-structure-functions",
+                "spinal-cord-reflex-autonomic",
+                "cranial-nerves-twelve-pairs",
+                "eye-anatomy-vision-mechanism",
+                "ear-anatomy-hearing-balance",
+                "endocrine-pituitary-thyroid",
+                "adrenal-islets-gonads-other-glands",
+                "endocrine-hormone-disorders"
+              ]
             },
             {
               "chapterNo": 9,
-              "topics": []
+              "topics": [
+                "male-reproductive-system",
+                "female-reproductive-system-menstrual",
+                "gametogenesis-spermatogenesis-oogenesis",
+                "fertilization-implantation-embryology",
+                "placenta-extraembryonic-parturition",
+                "infertility-art-ivf-contraception",
+                "std-reproductive-health"
+              ]
             },
             {
               "chapterNo": 10,
-              "topics": []
+              "topics": [
+                "immunity-basics-first-line-defense",
+                "second-line-defense-phagocytes-fever",
+                "third-line-defense-b-t-lymphocytes",
+                "antibody-structure-classes",
+                "active-passive-immunity-vaccines",
+                "immune-disorders-allergy-autoimmune"
+              ]
             },
             {
               "chapterNo": 11,
-              "topics": []
+              "topics": [
+                "genetics-terminology-mendel-laws",
+                "first-law-exceptions-lethal-genes",
+                "second-law-exceptions-epistasis",
+                "polygenic-inheritance-sex-determination",
+                "sex-linked-disorders-inheritance",
+                "abo-blood-group-rh-factor",
+                "evolution-theories-lamarck-darwin",
+                "evidences-of-evolution-fossils",
+                "speciation-adaptive-radiation"
+              ]
             },
             {
               "chapterNo": 12,
-              "topics": []
+              "topics": [
+                "animal-behavior-basics-ethology",
+                "taxes-types-mechanisms",
+                "reflexes-instincts-fap",
+                "migration-parental-care-instincts",
+                "learning-pavlov-imprinting-habituation",
+                "social-behavior-honeybee-altruism"
+              ]
             }
           ]
         }
