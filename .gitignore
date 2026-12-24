@@ -15,9 +15,6 @@ apps/web/.next-gallery/
 apps/web/.next-flows/
 apps/web/AGENTS.md
 
-# Real hand-checked Golden Dataset (PRD N.3): kept out of git, loaded by tests when present
-fixtures/golden/real/
-
 # content-cli working files at the repo root (generated; real exam material stays out of git)
 /template.xlsx
 /draft.xlsx

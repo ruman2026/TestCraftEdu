@@ -9,3 +9,6 @@ CLAUDE.md
 **/.next-*
 **/e2e/.results
 apps/web/gate1
+
+# exact bytes written by content-cli export (manifest.json recordsSha256 covers them)
+fixtures/golden/real/records.json

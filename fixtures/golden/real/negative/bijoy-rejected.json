@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "mode": "CREATE_ONLY",
+  "batchLabel": "golden-real negative: Bijoy",
+  "records": [
+    {
+      "importKey": "golden-real-neg-bijoy",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "stem": "wbDUb‡bi MwZi cÖ_g m~Î Kx?",
+      "options": [
+        { "text": "RoZvi m~Î" },
+        { "text": "eji m~Î" },
+        { "text": "AvKl©‡Yi m~Î" },
+        { "text": "`ªæwZi m~Î" }
+      ],
+      "answer": { "correctOption": 1, "keySource": "TEAM" }
+    }
+  ]
+}

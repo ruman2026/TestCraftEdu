@@ -128,13 +128,15 @@ describe('question preview (ADM-08)', () => {
   });
 
   it('CQ carries all four sub-questions with marks and answers', async () => {
-    const r = set.doc.records.find((x) => x.type === 'CQ' && x.subQuestions?.length === 4);
+    const r = set.doc.records.find(
+      (x) => x.type === 'CQ' && x.subQuestions?.length === 4 && x.stem.includes('asset:'),
+    );
     if (!r) throw new Error('no CQ');
     const dto = await loadQuestionPreview(prisma, codeOf[r.importKey] as string);
     expect(dto?.subQuestions.map((s) => s.label)).toEqual(['KA', 'KHA', 'GA', 'GHA']);
     expect(dto?.subQuestions.every((s) => s.answerHtml)).toBe(true);
     expect(dto?.stemHtml).toContain('<img');
-    expect(dto?.stemHtml).toContain('katex');
+    if (r.stem.includes('$')) expect(dto?.stemHtml).toContain('katex'); // math only when the stem has some
   });
 
   it('passage members know their block, in order', async () => {

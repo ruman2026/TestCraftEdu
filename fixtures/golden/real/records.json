@@ -1,0 +1,3431 @@
+{
+  "schemaVersion": "1.0",
+  "batchLabel": "golden-real",
+  "mode": "UPSERT",
+  "stimuli": [
+    {
+      "stimulusKey": "golden-real-stim-series-circuit",
+      "titleBn": "শ্রেণি সমবায় বর্তনী",
+      "body": "নিচের চিত্রে $12\\,\\text{V}$ emf-এর একটি ব্যাটারির সাথে $R_1 = 4\\,\\Omega$ ও $R_2 = 2\\,\\Omega$ রোধ শ্রেণিতে যুক্ত করা হয়েছে। ব্যাটারির অভ্যন্তরীণ রোধ নগণ্য।\n\n![ব্যাটারির সাথে R১ ও R২ রোধ শ্রেণিতে যুক্ত সরল বর্তনী](asset:file:assets/web/series-circuit.svg)",
+      "assets": [
+        {
+          "ref": "file:assets/web/series-circuit.svg",
+          "file": "assets/original/series-circuit.svg",
+          "altBn": "ব্যাটারির সাথে R১ ও R২ রোধ শ্রেণিতে যুক্ত সরল বর্তনী",
+          "webFile": "assets/web/series-circuit.svg"
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "importKey": "hsc-phy2-cum2023-cq-03",
+      "type": "CQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "CUM",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "CQ",
+          "set": null,
+          "questionNumber": "3",
+          "sortKey": 3
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 3,
+          "primary": true
+        }
+      ],
+      "difficulty": "HARD",
+      "assets": [
+        {
+          "ref": "file:assets/web/phy2-cum2023-cq-03-stim.svg",
+          "file": "assets/original/phy2-cum2023-cq-03-stim.svg",
+          "altBn": "সমান্তরাল সমবায়ে E1=12V ও E2=14V কোষ এবং 15Ω রোধযুক্ত বর্তনী",
+          "webFile": "assets/web/phy2-cum2023-cq-03-stim.svg"
+        },
+        {
+          "ref": "file:assets/web/phy2-cum2023-cq-03-gha.svg",
+          "file": "assets/original/phy2-cum2023-cq-03-gha.svg",
+          "altBn": "শ্রেণি সমবায়ে E1=12V ও E2=14V কোষ এবং 15Ω রোধযুক্ত বর্তনী",
+          "webFile": "assets/web/phy2-cum2023-cq-03-gha.svg"
+        }
+      ],
+      "stem": "![সমান্তরাল সমবায়ে যুক্ত দুটি কোষ E1=12V, r1=4Ω ও E2=14V, r2=4Ω এবং বহিঃরোধ R=15Ω বিশিষ্ট তড়িৎ বর্তনী](asset:file:assets/web/phy2-cum2023-cq-03-stim.svg)",
+      "subQuestions": [
+        {
+          "label": "KA",
+          "prompt": "কির্শফের দ্বিতীয় সূত্রটি বিবৃত কর।",
+          "marks": 1,
+          "cognitiveLevel": "KNOWLEDGE",
+          "answer": {
+            "text": "কোনো বদ্ধ বর্তনীর অন্তর্গত মোট তড়িচ্চালক শক্তি ঐ বর্তনীর বিভিন্ন শাখাগুলোর রোধ এবং তাদের মধ্য দিয়ে প্রবাহিত সংশ্লিষ্ট তড়িৎ প্রবাহমাত্রার গুণফলের বীজগাণিতিক যোগফলের সমান ($\\Sigma IR = \\Sigma E$)।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "KHA",
+          "prompt": "ম্যাঙ্গানিনের রোধের উষ্ণতা সহগ $3 \\times 10^{-5}\\,\\text{K}^{-1}$ বলতে কী বোঝায়?",
+          "marks": 2,
+          "cognitiveLevel": "COMPREHENSION",
+          "answer": {
+            "text": "প্রতি $1\\,\\text{K}$ তাপমাত্রা বৃদ্ধিতে একক রোধের কোনো পরিবাহীর রোধের যে পরিবর্তন হয় তাকে ঐ রোধের উষ্ণতা সহগ বলে। ম্যাঙ্গানিনের রোধের উষ্ণতা সহগ $3 \\times 10^{-5}\\,\\text{K}^{-1}$ বলতে বোঝায়, $1\\,\\Omega$ রোধবিশিষ্ট ম্যাঙ্গানিন পরিবাহীর তাপমাত্রা $1\\,\\text{K}$ বৃদ্ধি পেলে এর রোধ $3 \\times 10^{-5}\\,\\Omega$ বৃদ্ধি পায়।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GA",
+          "prompt": "উদ্দীপকে বর্তনীর $I_1$ নির্ণয় কর।",
+          "marks": 3,
+          "cognitiveLevel": "APPLICATION",
+          "answer": {
+            "text": "কির্শফের ১ম সূত্রানুসারে, $I = I_1 + I_2$।\n\nউপরের বদ্ধ লুপ ($15\\,\\Omega$ ও $E_1$ শাখা) থেকে:\n$15(I_1 + I_2) + 4 I_1 = 12 \\Rightarrow 19 I_1 + 15 I_2 = 12$ ...(i)\n\nনিচের দুটি কোষের বদ্ধ লুপ থেকে:\n$4 I_2 - 4 I_1 = 14 - 12 \\Rightarrow -4 I_1 + 4 I_2 = 2 \\Rightarrow I_2 = I_1 + 0.5$ ...(ii)\n\n(ii) হতে $I_2$-এর মান (i)-এ বসিয়ে:\n$19 I_1 + 15(I_1 + 0.5) = 12 \\Rightarrow 34 I_1 = 4.5 \\Rightarrow I_1 = 0.132\\,\\text{A}$।\n\nঅতএব, বর্তনীর $I_1$-এর মান $0.132\\,\\text{A}$।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GHA",
+          "prompt": "উদ্দীপকের কোষ দুটিকে কীভাবে যুক্ত করলে বহিঃরোধে অধিক তাপ উৎপন্ন হবে? গাণিতিকভাবে বিশ্লেষণ কর।",
+          "marks": 4,
+          "cognitiveLevel": "HIGHER_ABILITY",
+          "answer": {
+            "text": "১) **সমান্তরাল সমবায়ে:** 'গ' হতে $I_1 = 0.132\\,\\text{A}$ এবং $I_2 = 0.632\\,\\text{A}$। মূল প্রবাহ $I = I_1 + I_2 = 0.764\\,\\text{A}$।\n$15\\,\\Omega$ রোধে উৎপন্ন তাপ, $H_1 = I^2 R t = (0.764)^2 \\times 15 t$\n\n২) **শ্রেণি সমবায়ে:**\n\n![শ্রেণি সমবায়ে যুক্ত E1=12V, r1=4Ω ও E2=14V, r2=4Ω কোষ এবং 15Ω বহিঃরোধ](asset:file:assets/web/phy2-cum2023-cq-03-gha.svg)\n\nমোট তড়িচ্চালক শক্তি $E' = 12 + 14 = 26\\,\\text{V}$ এবং মোট রোধ $R_{\\text{total}} = 15 + 4 + 4 = 23\\,\\Omega$।\nপ্রবাহ, $I' = \\frac{26}{23} = 1.13\\,\\text{A}$।\nউৎপন্ন তাপ, $H_2 = (I')^2 R t = (1.13)^2 \\times 15 t$\n\nতুলনা: $\\frac{H_2}{H_1} = \\frac{(1.13)^2}{(0.764)^2} \\approx 2.19 \\Rightarrow H_2 > H_1$।\nঅতএব, কোষ দুটিকে শ্রেণি সমবায়ে যুক্ত করলে বহিঃরোধে অধিক তাপ উৎপন্ন হবে।",
+            "origin": "HUMAN"
+          }
+        }
+      ],
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem1-cum2023-cq-06",
+      "type": "CQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "CUM",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "CHEM",
+          "paper": 1,
+          "section": "CQ",
+          "set": null,
+          "questionNumber": "6",
+          "sortKey": 6
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 1,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "MEDIUM",
+      "assets": [
+        {
+          "ref": "file:assets/web/chem1-cum2023-cq-06-stim.svg",
+          "file": "assets/original/chem1-cum2023-cq-06-stim.svg",
+          "altBn": "পাত্র-A (25 mL, 0.3 M Ba2+, NO3- সম্পৃক্ত দ্রবণ) ও পাত্র-B (45 mL, 0.06 M Na+, SO4 2- দ্রবণ)",
+          "webFile": "assets/web/chem1-cum2023-cq-06-stim.svg"
+        }
+      ],
+      "stem": "নিচের দুটি পাত্রের দ্রবণ লক্ষ কর:\n\n![পাত্র-A (25 mL, 0.3 M Ba2+, NO3- সম্পৃক্ত দ্রবণ) ও পাত্র-B (45 mL, 0.06 M Na+, SO4 2- দ্রবণ)](asset:file:assets/web/chem1-cum2023-cq-06-stim.svg)\n\n$25^\\circ\\text{C}$ তাপমাত্রায় $\\ce{Ba(NO3)2}$ এর $K_{sp} = 4.64 \\times 10^{-3}$ এবং $\\ce{BaSO4}$ এর $K_{sp} = 1.08 \\times 10^{-10}$।",
+      "subQuestions": [
+        {
+          "label": "KA",
+          "prompt": "অন্তঃআণবিক হাইড্রোজেন বন্ধন কাকে বলে?",
+          "marks": 1,
+          "cognitiveLevel": "KNOWLEDGE",
+          "answer": {
+            "text": "একই অণুর দুটি ভিন্ন কার্যকরী মূলকের মধ্যে যে হাইড্রোজেন বন্ধন গঠিত হয়, তাকে অন্তঃআণবিক হাইড্রোজেন বন্ধন বলে।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "KHA",
+          "prompt": "$\\ce{HF}$ ও $\\ce{HCl}$ এর মধ্যে কোনটি তীব্র অ্যাসিড? ব্যাখ্যা কর।",
+          "marks": 2,
+          "cognitiveLevel": "COMPREHENSION",
+          "answer": {
+            "text": "$\\ce{HF}$ ও $\\ce{HCl}$-এর মধ্যে $\\ce{HCl}$ অধিক তীব্র অ্যাসিড। হাইড্রাসিডের তীব্রতা ঋণাত্মক আয়নের আকারের ওপর নির্ভরশীল। ফ্লোরিনের ($\\ce{F}$) আকার ক্লোরিন ($\\ce{Cl}$) অপেক্ষা ছোট হওয়ায় $\\ce{H-F}$ বন্ধন দৃঢ় ও শক্তিশালী। অন্যদিকে $\\ce{H-Cl}$ বন্ধন তুলনামূলক দীর্ঘ ও দুর্বল হওয়ায় জলীয় দ্রবণে সহজেই ভেঙে $\\ce{H+}$ আয়ন দান করে। তাই $\\ce{HCl}$ তীব্র অ্যাসিড।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GA",
+          "prompt": "B পাত্রের অম্লীয় মূলকের শনাক্তকারী পরীক্ষা লেখ।",
+          "marks": 3,
+          "cognitiveLevel": "APPLICATION",
+          "answer": {
+            "text": "B পাত্রে উপস্থিত অম্লীয় মূলকটি হলো সালফেট আয়ন ($\\ce{SO4^{2-}}$)।\n\n**$\\ce{SO4^{2-}}$ আয়ন শনাক্তকরণ পরীক্ষা:**\nএকটি টেস্টটিউবে $2\\text{--}3\\,\\text{mL}$ নমুনা দ্রবণ ($\\ce{Na2SO4}$) নিয়ে এতে কয়েক ফোঁটা বেরিয়াম নাইট্রেট ($\\ce{Ba(NO3)2}$) দ্রবণ যোগ করলে $\\ce{BaSO4}$-এর সাদা অধঃক্ষেপ পড়ে। এই সাদা অধঃক্ষেপ লঘু $\\ce{HCl}$-এ অদ্রবণীয় থাকে, যা $\\ce{SO4^{2-}}$ মূলকের উপস্থিতি নিশ্চিত করে।\n$$\\ce{Na2SO4(aq) + Ba(NO3)2(aq) -> BaSO4(s)\\downarrow + 2NaNO3(aq)}$$\n$$\\ce{BaSO4(s) + HCl(aq) -> \\text{অদ্রবণীয় (}\\ce{SO4^{2-}}\\text{ উপস্থিত)}}$$",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GHA",
+          "prompt": "B পাত্রের দ্রবণ সম্পূর্ণভাবে A পাত্রে মিশ্রিত করলে কোনো অধঃক্ষেপ পড়বে কিনা? গাণিতিকভাবে বিশ্লেষণ কর।",
+          "marks": 4,
+          "cognitiveLevel": "HIGHER_ABILITY",
+          "answer": {
+            "text": "A ও B পাত্রের দ্রবণ মেশালে মোট আয়তন, $V = (25 + 45)\\,\\text{mL} = 70\\,\\text{mL}$।\nবিক্রিয়া: $\\ce{Ba(NO3)2 + Na2SO4 -> BaSO4\\downarrow + 2NaNO3}$\n\nমিশ্রণে আয়নগুলোর ঘনমাত্রা:\n- $[\\ce{Ba^{2+}}] = \\frac{0.3 \\times 25}{70} = 0.107\\,\\text{M}$\n- $[\\ce{SO4^{2-}}] = \\frac{0.06 \\times 45}{70} = 0.039\\,\\text{M}$\n\nসুতরাং $\\ce{BaSO4}$-এর আয়নিক গুণফল:\n$$K_{ip} = [\\ce{Ba^{2+}}][\\ce{SO4^{2-}}] = 0.107 \\times 0.039 = 4.17 \\times 10^{-3}$$\n\nএখানে $K_{ip} (4.17 \\times 10^{-3}) > K_{sp} (1.08 \\times 10^{-10})$। যেহেতু আয়নিক গুণফল দ্রাব্যতা গুণফলের চেয়ে অনেক বড়, তাই মিশ্রণে $\\ce{BaSO4}$-এর সাদা অধঃক্ষেপ পড়বে।",
+            "origin": "HUMAN"
+          }
+        }
+      ],
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem1-jes2023-cq-07",
+      "type": "CQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "JES",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "CHEM",
+          "paper": 1,
+          "section": "CQ",
+          "set": null,
+          "questionNumber": "7",
+          "sortKey": 7
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 1,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "MEDIUM",
+      "assets": [
+        {
+          "ref": "file:assets/web/chem1-jes2023-cq-07-stim.svg",
+          "file": "assets/original/chem1-jes2023-cq-07-stim.svg",
+          "altBn": "হাইড্রোজেন (Z=1) পরমাণুর বোর মডেল: n=1 থেকে n=3 শক্তিস্তরে ইলেকট্রন ধাপান্তর",
+          "webFile": "assets/web/chem1-jes2023-cq-07-stim.svg"
+        }
+      ],
+      "stem": "নিচের চিত্রটি লক্ষ কর:\n\n![হাইড্রোজেন (Z=1) পরমাণুর বোর মডেল: n=1 থেকে n=3 শক্তিস্তরে ইলেকট্রন ধাপান্তর](asset:file:assets/web/chem1-jes2023-cq-07-stim.svg)",
+      "subQuestions": [
+        {
+          "label": "KA",
+          "prompt": "কম্পাঙ্ক কাকে বলে?",
+          "marks": 1,
+          "cognitiveLevel": "KNOWLEDGE",
+          "answer": {
+            "text": "প্রতি সেকেন্ডে কোনো নির্দিষ্ট বিন্দুর মধ্য দিয়ে যতগুলো পূর্ণ তরঙ্গ অতিক্রম করে, তার সংখ্যাকে ওই তরঙ্গের কম্পাঙ্ক বলে।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "KHA",
+          "prompt": "পাসপোর্টে কীভাবে অনুপ্রভা সৃষ্টি হয়? ব্যাখ্যা কর।",
+          "marks": 2,
+          "cognitiveLevel": "COMPREHENSION",
+          "answer": {
+            "text": "আসল পাসপোর্টের নিরাপত্তার জন্য বিশেষ ফ্লুরোসেন্ট বা ফসফোর কালি ব্যবহার করা হয়। UV-রশ্মির সংস্পর্শে এলে এই কালির অণুর ইলেকট্রনগুলো উচ্চশক্তির UV-রশ্মি শোষণ করে উত্তেজিত অবস্থায় (triplet excited state) যায়। পরবর্তীতে কয়েক সেকেন্ড বা মিনিট পর ইলেকট্রনগুলো নিম্নশক্তিস্তরে ফিরে আসার সময় দৃশ্যমান পরিসরের ফোটন বিকিরণ করে—এভাবেই পাসপোর্টে অনুপ্রভা সৃষ্টি হয়।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GA",
+          "prompt": "উদ্দীপকের ইলেকট্রনের স্থানান্তরের জন্য শোষিত শক্তির পরিমাণ হিসাব কর।",
+          "marks": 3,
+          "cognitiveLevel": "APPLICATION",
+          "answer": {
+            "text": "চিত্রে ইলেকট্রনটি $n_1 = 1$ শক্তিস্তর থেকে $n_2 = 3$ শক্তিস্তরে ধাপান্তরিত হয়েছে। এখানে $R_H = 1.09678 \\times 10^7\\,\\text{m}^{-1}$, $h = 6.626 \\times 10^{-34}\\,\\text{J}\\cdot\\text{s}$, $c = 3 \\times 10^8\\,\\text{m s}^{-1}$।\n\nআমরা জানি,\n$$\\frac{1}{\\lambda} = R_H \\left(\\frac{1}{1^2} - \\frac{1}{3^2}\\right) = 1.09678 \\times 10^7 \\times \\frac{8}{9} \\Rightarrow \\lambda = 1.026 \\times 10^{-7}\\,\\text{m}$$\n\nসুতরাং শোষিত শক্তির পরিমাণ:\n$$E = \\frac{hc}{\\lambda} = \\frac{6.626 \\times 10^{-34} \\times 3 \\times 10^8}{1.026 \\times 10^{-7}} = 1.94 \\times 10^{-18}\\,\\text{J}$$",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GHA",
+          "prompt": "উদ্দীপকের ইলেকট্রনটির জন্য ৩য় কক্ষপথের তরঙ্গদৈর্ঘ্য ৪র্থ কক্ষপথের তরঙ্গদৈর্ঘ্য অপেক্ষা কম না বেশি তা গাণিতিকভাবে বিশ্লেষণ কর।",
+          "marks": 4,
+          "cognitiveLevel": "HIGHER_ABILITY",
+          "answer": {
+            "text": "গ' হতে প্রাপ্ত, $n_1 = 1$ থেকে ৩য় কক্ষপথে ($n_2 = 3$) ধাপান্তরের তরঙ্গদৈর্ঘ্য, $\\lambda_1 = 1.026 \\times 10^{-7}\\,\\text{m} = 102.6\\,\\text{nm}$।\n\nএখন ইলেকট্রনটি $n_1 = 1$ থেকে ৪র্থ কক্ষপথে ($n_2 = 4$) গেলে তরঙ্গদৈর্ঘ্য $\\lambda_2$ হলে:\n$$\\frac{1}{\\lambda_2} = 1.09678 \\times 10^7 \\left(\\frac{1}{1^2} - \\frac{1}{4^2}\\right) = 1.09678 \\times 10^7 \\times \\frac{15}{16}$$\n$$\\Rightarrow \\lambda_2 = 9.725 \\times 10^{-8}\\,\\text{m} = 97.25\\,\\text{nm}$$\n\nযেহেতু $\\lambda_1 (102.6\\,\\text{nm}) > \\lambda_2 (97.25\\,\\text{nm})$, তাই ৩য় কক্ষপথের তরঙ্গদৈর্ঘ্য ৪র্থ কক্ষপথের তরঙ্গদৈর্ঘ্য অপেক্ষা বেশি।",
+            "origin": "HUMAN"
+          }
+        }
+      ],
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-raj2023-mcq-03",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "3",
+          "sortKey": 3
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "সমোষ্ণ প্রসারণের ক্ষেত্রে—\ni. অভ্যন্তরীণ শক্তি স্থির থাকে\nii. ইহা দ্রুত প্রক্রিয়া\niii. পাত্রের উপাদান সুপরিবাহী\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i ও ii"
+        },
+        {
+          "text": "ii ও iii"
+        },
+        {
+          "text": "i ও iii"
+        },
+        {
+          "text": "i, ii ও iii"
+        }
+      ],
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "সমোষ্ণ (Isothermal) = তাপমাত্রা ধ্রুব ($dT = 0$), তাই অভ্যন্তরীণ শক্তিও ধ্রুব ($dU = 0$)।",
+        "reasoning": "তাপমাত্রা স্থির রাখতে পরিবেশের সাথে তাপ আদান-প্রদান হতে হয়, তাই পাত্র সুপরিবাহী আর প্রক্রিয়াটা খুব ধীর হতে হয়। ii-তে দ্রুত বলা আছে, যেটা রুদ্ধতাপীয়র শর্ত! তাই সঠিক i ও iii।",
+        "misconception": "সমোষ্ণ (ধীর, সুপরিবাহী) আর রুদ্ধতাপীয় (দ্রুত, কুপরিবাহী)—পরীক্ষার হলে এই দুটো উল্টাপাল্টা হয়, শুধু মনে রাখো: তাপ বের হতে সময় লাগে (ধীর = সমোষ্ণ)।",
+        "optionNotes": [
+          "ii ভুল, সমোষ্ণ ধীর প্রক্রিয়া।",
+          "ii ভুল।",
+          "সঠিক: i ও iii দুটোই সমোষ্ণ প্রসারণের শর্ত।",
+          "ii ভুল হওয়ায় সবগুলো সঠিক নয়।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-hmath2-ch1-frb27-mcq-01",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "SYL",
+          "examKind": "HSC_BOARD",
+          "year": 2017,
+          "subject": "HMATH",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "1",
+          "sortKey": 1
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "i. $\\mathbb{N} = \\{1, 2, 3, 4, \\dots\\}$\nii. $\\mathbb{Z} = \\{\\dots, -3, -2, -1, 0, 1, 2, 3, \\dots\\}$\niii. $\\mathbb{Q} = \\{\\pi, 1, e, \\dots\\}$\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i ও ii"
+        },
+        {
+          "text": "i ও iii"
+        },
+        {
+          "text": "ii ও iii"
+        },
+        {
+          "text": "i, ii ও iii"
+        }
+      ],
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "answer": {
+        "correctOption": 1,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "সংখ্যার সেটের সংজ্ঞা: স্বাভাবিক সংখ্যা $\\mathbb{N}$, পূর্ণসংখ্যা $\\mathbb{Z}$ এবং মূলদ সংখ্যা $\\mathbb{Q}$।",
+        "reasoning": "দেখো, $\\mathbb{N} = \\{1, 2, 3, \\dots\\}$ আর $\\mathbb{Z} = \\{\\dots, -2, -1, 0, 1, 2, \\dots\\}$ একদম ঠিক আছে। কিন্তু (iii)-তে $\\mathbb{Q}$ (মূলদ সংখ্যার সেট)-এ $\\pi$ আর $e$ ঢুকিয়ে দিয়েছে—যেগুলো অমূলদ! তাই (iii) বাদ, উত্তর i ও ii।",
+        "misconception": "অনেকেই $\\mathbb{Q}$ আর $\\mathbb{Q}'$ (অমূলদ সেট) গুলিয়ে ফেলে, বা $\\pi, e$-কে মূলদ ভেবে বসে।",
+        "optionNotes": [
+          "সঠিক: $\\mathbb{N}$ এবং $\\mathbb{Z}$ এর সেট একদম ঠিক দেওয়া আছে।",
+          "$\\pi$ ও $e$ অমূলদ, তাই $\\mathbb{Q}$ তে থাকতে পারে না।",
+          "(iii) ভুল হওয়ায় এই অপশন বাদ।",
+          "তিনটাই ঠিক নয়, (iii) ভুল।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-027",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2022,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "27",
+          "sortKey": 27
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "$\\ce{-CN}$ মূলকের নাম—\ni. সায়ানাইড মূলক\nii. নাইট্রাইল মূলক\niii. নাইট্রো মূলক\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i ও ii"
+        },
+        {
+          "text": "i ও iii"
+        },
+        {
+          "text": "ii ও iii"
+        },
+        {
+          "text": "i, ii ও iii"
+        }
+      ],
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "answer": {
+        "correctOption": 1,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "সাধারণ নামে $\\ce{-CN}$ কে সায়ানাইড এবং IUPAC নিয়মে নাইট্রাইল মূলক বলা হয়।",
+        "reasoning": "তাই i ও ii উভয়ই সঠিক; কিন্তু নাইট্রো মূলক হলো $\\ce{-NO2}$ (iii ভুল)।",
+        "misconception": "নাইট্রাইল আর নাইট্রো শুনতে একরকম বলে গুলিয়ে ফেলার ঝুঁকি থাকে।",
+        "optionNotes": [
+          "সঠিক! $\\ce{-CN}$ এর নাম সায়ানাইড ও নাইট্রাইল মূলক।",
+          "নাইট্রো হলো $\\ce{-NO2}$, তাই iii ভুল।",
+          "iii ভুল।",
+          "iii ভুল।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-raj2023-mcq-12",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "12",
+          "sortKey": 12
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 7,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "গঠনমূলক ব্যতিচারের শর্ত হলো—",
+      "options": [
+        {
+          "text": "$(2n - 1)\\frac{\\lambda}{2}$"
+        },
+        {
+          "text": "$(2n + 1)\\frac{\\lambda}{2}$"
+        },
+        {
+          "text": "$\\frac{n\\lambda}{2}$"
+        },
+        {
+          "text": "$n\\lambda$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 4,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "গঠনমূলক ব্যতিচারে দুটি তরঙ্গের পথ পার্থক্য $\\Delta x = n\\lambda$ (বা $\\frac{\\lambda}{2}$-এর জোড় গুণিতক)।",
+        "reasoning": "তরঙ্গ দুটি সমদশায় মিলিত হতে হলে পথ পার্থক্য $0, \\lambda, 2\\lambda, \\dots = n\\lambda$ হতে হয়। তাই ঘ সঠিক।",
+        "misconception": "$(2n+1)\\frac{\\lambda}{2}$ বা $(2n-1)\\frac{\\lambda}{2}$ হলো ধ্বংসাত্মক ব্যতিচারের (অন্ধকার ডোরা) শর্ত—দুটো গুলিয়ে ফেলো না!",
+        "optionNotes": [
+          "এটি ধ্বংসাত্মক ব্যতিচারের শর্ত।",
+          "এটিও ধ্বংসাত্মক ব্যতিচারের শর্ত।",
+          "$n$ বিজোড় হলে এটা ধ্বংসাত্মক হয়ে যাবে।",
+          "সঠিক: গঠনমূলক ব্যতিচারের পথ পার্থক্য $n\\lambda$।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-hmath2-ch1-frb27-mcq-08",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "CTG",
+          "examKind": "HSC_BOARD",
+          "year": 2017,
+          "subject": "HMATH",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "8",
+          "sortKey": 8
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "নিচের কোনটি মূলদ সংখ্যা?",
+      "options": [
+        {
+          "text": "$\\pi$"
+        },
+        {
+          "text": "$e$"
+        },
+        {
+          "text": "$\\frac{1}{\\sqrt{5}}$"
+        },
+        {
+          "text": "$\\frac{\\sqrt{5}}{\\sqrt{125}}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 4,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "দুটি অমূলদ সংখ্যার ভাগফল রুট কাটাকাটি হয়ে মূলদ সংখ্যা হতে পারে।",
+        "reasoning": "ঘ অপশনটা একটু সিম্প্লিফাই করো: $\\frac{\\sqrt{5}}{\\sqrt{125}} = \\frac{\\sqrt{5}}{\\sqrt{25 \\times 5}} = \\frac{\\sqrt{5}}{5\\sqrt{5}} = \\frac{1}{5}$। রুট গায়েব! $\\frac{1}{5}$ খাঁটি মূলদ সংখ্যা।",
+        "misconception": "লব ও হরে রুট দেখেই অনেকে ঘ-কে অমূলদ ভেবে বাদ দিয়ে দেয়, সিম্প্লিফাই করে না।",
+        "optionNotes": [
+          "$\\pi$ অমূলদ সংখ্যা।",
+          "$e$ (অয়লারের ধ্রুবক) অমূলদ সংখ্যা।",
+          "$\\frac{1}{\\sqrt{5}}$ অমূলদ কারণ $\\sqrt{5}$ কাটাকাটি যায় না।",
+          "সঠিক: সরল করলে $\\frac{1}{5}$ হয়, যা মূলদ।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-raj2023-mcq-21",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "21",
+          "sortKey": 21
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 9,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "হাইড্রোজেন পরমাণুর ৩য় বোর কক্ষে ইলেকট্রনের কৌণিক ভরবেগ হলো—",
+      "options": [
+        {
+          "text": "$\\frac{h}{\\pi}$"
+        },
+        {
+          "text": "$\\frac{3h}{2\\pi}$"
+        },
+        {
+          "text": "$\\frac{2h}{\\pi}$"
+        },
+        {
+          "text": "$\\frac{3h}{\\pi}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 2,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "বোরের কৌণিক ভরবেগ স্বীকার্য: $L = \\frac{nh}{2\\pi}$।",
+        "reasoning": "৩য় কক্ষপথ মানে $n = 3$। সরাসরি সূত্রে বসিয়ে দাও: $L = \\frac{3h}{2\\pi}$। ব্যাস, ২ সেকেন্ডের অঙ্ক!",
+        "misconception": "নিচে $2\\pi$-এর $2$ ভুলে গেলে $\\frac{3h}{\\pi}$ দাগিয়ে ফেলবে—সাবধান।",
+        "optionNotes": [
+          "এটা ২য় কক্ষপথের ($n=2$) মান।",
+          "সঠিক: $n=3$ বসালে $\\frac{3h}{2\\pi}$।",
+          "এটা ৪র্থ কক্ষপথের ($n=4$) মান।",
+          "নিচে $2$ বাদ পড়েছে।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-raj2023-mcq-15",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "15",
+          "sortKey": 15
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 7,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "তড়িৎচৌম্বক তরঙ্গ প্রবাহের দিক—\ni. পয়েন্টিং ভেক্টরের দিকে\nii. $\\vec{E} \\times \\vec{B}$ এর দিকে\niii. $\\vec{E}$ ও $\\vec{B}$ উভয়ের সাথে লম্ব বরাবর\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i ও ii"
+        },
+        {
+          "text": "i ও iii"
+        },
+        {
+          "text": "ii ও iii"
+        },
+        {
+          "text": "i, ii ও iii"
+        }
+      ],
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "answer": {
+        "correctOption": 4,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "পয়েন্টিং ভেক্টর $\\vec{S} = \\frac{1}{\\mu_0}(\\vec{E} \\times \\vec{B})$ তড়িৎচৌম্বক তরঙ্গের শক্তি প্রবাহের দিক নির্দেশ করে।",
+        "reasoning": "যেহেতু $\\vec{S} \\propto \\vec{E} \\times \\vec{B}$, তাই তরঙ্গ প্রবাহের দিক পয়েন্টিং ভেক্টরের দিকে (i), $\\vec{E} \\times \\vec{B}$-এর দিকে (ii), এবং ক্রস গুণনের নিয়ম অনুযায়ী $\\vec{E}$ ও $\\vec{B}$ উভয়ের লম্ব বরাবর (iii)। তিনটাই ঠিক!",
+        "misconception": "$\\vec{E} \\times \\vec{B}$ আর $\\vec{B} \\times \\vec{E}$ কিন্তু বিপরীত—মনে রাখো অ্যালফাবেট অর্ডারে: আগে E, পরে B!",
+        "optionNotes": [
+          "iii-ও সঠিক।",
+          "ii-ও সঠিক।",
+          "i-ও সঠিক।",
+          "সঠিক: i, ii ও iii তিনটিই সত্য।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-jes2023-mcq-10",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "JES",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "10",
+          "sortKey": 10
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "MEDIUM",
+      "assets": [
+        {
+          "ref": "file:assets/web/phy2-jes2023-mcq-10-stem.svg",
+          "file": "assets/original/phy2-jes2023-mcq-10-stem.svg",
+          "altBn": "X, Y, Z অক্ষ এবং ZX তলে স্থাপিত ক্ষেত্রফল",
+          "webFile": "assets/web/phy2-jes2023-mcq-10-stem.svg"
+        }
+      ],
+      "stem": "চিত্রে একটি সুষম তড়িৎক্ষেত্র $\\vec{E} = (2\\hat{i} + 5\\hat{j} + 6\\hat{k})\\,\\text{N C}^{-1}$। তড়িৎক্ষেত্রের $ZX$ তলে স্থাপিত $40\\,\\text{m}^2$ ক্ষেত্রফল বিশিষ্ট তলে তড়িৎ ফ্লাক্স কত?\n\n![X, Y, Z অক্ষ এবং ZX তলে স্থাপিত ক্ষেত্রফল](asset:file:assets/web/phy2-jes2023-mcq-10-stem.svg)",
+      "options": [
+        {
+          "text": "$0\\,\\text{N m}^2\\text{C}^{-1}$"
+        },
+        {
+          "text": "$80\\,\\text{N m}^2\\text{C}^{-1}$"
+        },
+        {
+          "text": "$200\\,\\text{N m}^2\\text{C}^{-1}$"
+        },
+        {
+          "text": "$240\\,\\text{N m}^2\\text{C}^{-1}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "তড়িৎ ফ্লাক্স $\\Phi = \\vec{E} \\cdot \\vec{A}$, যেখানে ক্ষেত্রফল ভেক্টর $\\vec{A}$-এর দিক তলের সাথে লম্ব!",
+        "reasoning": "সুপার ট্রিক: তলটা $ZX$ তলে আছে, মানে কোন অক্ষটা অনুপস্থিত? $Y$-অক্ষ ($\\hat{j}$)! তাই $\\vec{A} = 40\\hat{j}$। ডট গুণন করো: $\\Phi = (2\\hat{i} + 5\\hat{j} + 6\\hat{k}) \\cdot (40\\hat{j}) = 5 \\times 40 = 200\\,\\text{N m}^2\\text{C}^{-1}$!",
+        "misconception": "যে অক্ষ তলে নেই, ঠিক সেই সহগের সাথেই ক্ষেত্রফল গুণ করতে হয়—XY তল হলে $\\hat{k}$, YZ হলে $\\hat{i}$, আর ZX হলে $\\hat{j}$!",
+        "optionNotes": [
+          "তড়িৎক্ষেত্র তলের সমান্তরাল নয়।",
+          "এটা $YZ$ তলের ($2 \\times 40$) জন্য।",
+          "সঠিক: $ZX$ তলের লম্ব $\\hat{j}$, তাই $5 \\times 40 = 200\\,\\text{N m}^2\\text{C}^{-1}$।",
+          "এটা $XY$ তলের ($6 \\times 40$) জন্য।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-116",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "DIN",
+          "examKind": "HSC_BOARD",
+          "year": 2021,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "116",
+          "sortKey": 116
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "$\\ce{R-CH2Br + KOH(aq) -> \\text{উৎপাদ}}$; বিক্রিয়াটির কৌশল কী?",
+      "options": [
+        {
+          "text": "ইলেকট্রোফিলিক প্রতিস্থাপন"
+        },
+        {
+          "text": "অপসারণ"
+        },
+        {
+          "text": "কেন্দ্রাকর্ষী প্রতিস্থাপন"
+        },
+        {
+          "text": "কেন্দ্রাকর্ষী সংযোজন"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "জলীয় (`aq`) KOH দিলে $\\ce{OH-}$ নিউক্লিওফাইল হিসেবে $\\ce{Br-}$ কে প্রতিস্থাপিত করে অ্যালকোহল তৈরি করে।",
+        "reasoning": "তাই এটি একটি কেন্দ্রাকর্ষী (নিউক্লিওফিলিক) প্রতিস্থাপন বিক্রিয়া। (অনুরূপ প্রশ্ন সি. বো. ২০২৫-এও এসেছে।)",
+        "misconception": "`KOH(aq)` আর `KOH(alc)` গুলিয়ে ফেলে অনেকেই অপসারণ দাগিয়ে দেয়!",
+        "optionNotes": [
+          "বেনজিনের মতো অ্যারোমেটিক যৌগে ইলেকট্রোফিলিক প্রতিস্থাপন হয়।",
+          "অপসারণ হয় `KOH(alc)` ব্যবহার করলে।",
+          "সঠিক! জলীয় KOH-এ কেন্দ্রাকর্ষী প্রতিস্থাপন ($\\text{S}_\\text{N}2$) ঘটে।",
+          "অ্যালকাইল হ্যালাইডে কোনো দ্বিবন্ধন নেই, তাই সংযোজন হয় না।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-120",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "JES",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "120",
+          "sortKey": 120
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "$\\ce{CH3CH2Cl ->[Na, \\text{শুষ্ক ইথার}] B}$ এবং $\\ce{CH3CH2Cl ->[KOH(aq)] C}$; B ও C উৎপাদদ্বয়ের সংকেত হলো—",
+      "options": [
+        {
+          "text": "$\\ce{CH3(CH2)2CH3}$ ও $\\ce{CH3CH2OH}$"
+        },
+        {
+          "text": "$\\ce{CH3CH2CH3}$ ও $\\ce{CH2=CH2}$"
+        },
+        {
+          "text": "$\\ce{CH3-CH3}$ ও $\\ce{CH3CH2OH}$"
+        },
+        {
+          "text": "$\\ce{CH3CH2CH3}$ ও $\\ce{CH3CH2OH}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 1,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "`Na/শুষ্ক ইথার` হলো উর্টজ বিক্রিয়া (কার্বন সংখ্যা দ্বিগুণ হয়!), আর `KOH(aq)` হলো প্রতিস্থাপন বিক্রিয়া (অ্যালকোহল হয়)।",
+        "reasoning": "২ কার্বনের $\\ce{CH3CH2Cl}$ থেকে উর্টজ বিক্রিয়ায় ৪ কার্বনের বিউটেন $\\ce{CH3(CH2)2CH3}$ (B) এবং জলীয় KOH-এ ইথানল $\\ce{CH3CH2OH}$ (C) উৎপন্ন হয়।",
+        "misconception": "উর্টজ বিক্রিয়ায় কার্বন সংখ্যা দ্বিগুণ ($2 \\times 2 = 4$) করতে ভুলে গেলে বিউটেনের জায়গায় ইথেন বা প্রোপেন মনে হতে পারে।",
+        "optionNotes": [
+          "সঠিক! বিউটেন (B) ও ইথানল (C)।",
+          "প্রোপেন ও ইথিন উভয়ই ভুল।",
+          "ইথেন নয়, কার্বন সংখ্যা দ্বিগুণ হয়ে বিউটেন হবে।",
+          "প্রোপেন নয়, বিউটেন হবে।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-085",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2015,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "85",
+          "sortKey": 85
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "$\\ce{C6H6 + R-X ->[\\text{অনার্দ্র } AlCl3] \\text{উৎপাদ}}$ — উপরোক্ত বিক্রিয়াটিতে কোন ধরনের বিক্রিয়া ঘটে?",
+      "options": [
+        {
+          "text": "কেন্দ্রাকর্ষী প্রতিস্থাপন বিক্রিয়া"
+        },
+        {
+          "text": "কেন্দ্রাকর্ষী যুত বিক্রিয়া"
+        },
+        {
+          "text": "ইলেকট্রনাকর্ষী প্রতিস্থাপন বিক্রিয়া"
+        },
+        {
+          "text": "ইলেকট্রনাকর্ষী যুত বিক্রিয়া"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "বেনজিন বলয় ইলেকট্রন-সমৃদ্ধ ($\\pi$-ইলেকট্রন মেঘ), তাই বেনজিনের প্রধান বিক্রিয়া হলো ইলেকট্রনাকর্ষী (ইলেকট্রোফিলিক) প্রতিস্থাপন।",
+        "reasoning": "অনার্দ্র $\\ce{AlCl3}$ এর উপস্থিতিতে $\\ce{R-X}$ থেকে ইলেকট্রোফাইল $\\ce{R+}$ তৈরি হয়ে বেনজিনের একটি H-কে প্রতিস্থাপন করে (ফ্রিডেল-ক্রাফট অ্যালকাইলেশন)।",
+        "misconception": "বেনজিনের অ্যারোমেটিসিটি নষ্ট না করার জন্য এটি যুত বিক্রিয়ার বদলে প্রতিস্থাপন বিক্রিয়া দেয়।",
+        "optionNotes": [
+          "বেনজিন কেন্দ্রাকর্ষী প্রতিস্থাপন সহজে দেয় না।",
+          "বেনজিন কেন্দ্রাকর্ষী যুত বিক্রিয়া দেয় না।",
+          "সঠিক! ফ্রিডেল-ক্রাফট অ্যালকাইলেশন হলো ইলেকট্রনাকর্ষী প্রতিস্থাপন বিক্রিয়া।",
+          "এখানে অ্যারোমেটিক বলয় অক্ষুণ্ণ থাকে, তাই যুত নয়।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-106",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2021,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "106",
+          "sortKey": 106
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "$\\ce{CH3CH=CH2 + HBr ->[R2O2] A\\text{ (প্রধান)} + B\\text{ (গৌণ)}}$ — A যৌগটি:\ni. 2 ব্রোমো প্রোপেন\nii. 1 ব্রোমো প্রোপেন\niii. ফ্রি রেডিক্যাল কৌশলে তৈরি হয়\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i ও ii"
+        },
+        {
+          "text": "ii ও iii"
+        },
+        {
+          "text": "i ও iii"
+        },
+        {
+          "text": "i, ii ও iii"
+        }
+      ],
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "answer": {
+        "correctOption": 2,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "$\\ce{R2O2}$ (জৈব পার-অক্সাইড) থাকায় বিক্রিয়াটি বিপরীত মারকনিকভ নিয়মে ফ্রি-রেডিক্যাল কৌশলে ঘটে।",
+        "reasoning": "প্রোপিনে Br যুক্ত হয় প্রান্তীয় C1 কার্বনে, ফলে প্রধান উৎপাদ A হলো 1-ব্রোমো প্রোপেন (ii সঠিক) এবং কৌশলটি ফ্রি-রেডিক্যাল (iii সঠিক)।",
+        "misconception": "2-ব্রোমো প্রোপেন এখানে গৌণ উৎপাদ (B), প্রধান নয়!",
+        "optionNotes": [
+          "i ভুল।",
+          "সঠিক! ii ও iii সত্য।",
+          "i ভুল।",
+          "i ভুল।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-024",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "24",
+          "sortKey": 24
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "অ্যামাইডের কার্যকরী মূলক কোনটি?",
+      "options": [
+        {
+          "text": "$\\ce{-CNS}$"
+        },
+        {
+          "text": "$\\ce{-CO-NH-}$"
+        },
+        {
+          "text": "$\\ce{-NH2}$"
+        },
+        {
+          "text": "$\\ce{-CO-NH2}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 4,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "কার্বক্সিলিক এসিডের $\\ce{-OH}$ মূলককে $\\ce{-NH2}$ দিয়ে প্রতিস্থাপিত করলেই অ্যামাইড পাওয়া যায়।",
+        "reasoning": "অ্যামাইড মূলকের গাঠনিক রূপ হলো $\\ce{-CONH2}$ (বা $\\ce{-C(=O)-NH2}$)। (একই প্রশ্ন ঢা. বো. ২০১৮-তেও এসেছে।)",
+        "misconception": "`−CO−NH−` হলো পেপটাইড বা প্রতিস্থাপিত (সেকেন্ডারি) অ্যামাইড বন্ধন, কিন্তু সাধারণ প্রাইমারি অ্যামাইডের মূল কার্যকরী মূলক হলো `−CO−NH2`।",
+        "optionNotes": [
+          "এটি থায়োসায়ানেট বা আইসোথায়োসায়ানেট সংশ্লিষ্ট মূলক।",
+          "এটি পেপটাইড/সেকেন্ডারি অ্যামাইড বন্ধন।",
+          "এটি অ্যামিনো (অ্যামিন) মূলক।",
+          "সঠিক! এসিড অ্যামাইডের কার্যকরী মূলক $\\ce{-CONH2}$।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-ict0-cum2017-mcq-67",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "CUM",
+          "examKind": "HSC_BOARD",
+          "year": 2017,
+          "subject": "ICT",
+          "paper": 0,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "67",
+          "sortKey": 67
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "ICT",
+          "paper": 0,
+          "chapter": 3,
+          "primary": true
+        }
+      ],
+      "difficulty": "HARD",
+      "assets": [
+        {
+          "ref": "file:assets/web/ict0-cum2017-mcq-67-stem.svg",
+          "file": "assets/original/ict0-cum2017-mcq-67-stem.svg",
+          "altBn": "তিনটি NOR গেইটের বর্তনী, আউটপুট X",
+          "webFile": "assets/web/ict0-cum2017-mcq-67-stem.svg"
+        },
+        {
+          "ref": "file:assets/web/ict0-cum2017-mcq-67-st1.svg",
+          "file": "assets/original/ict0-cum2017-mcq-67-st1.svg",
+          "altBn": "OR গেইট আউটপুট A+B",
+          "webFile": "assets/web/ict0-cum2017-mcq-67-st1.svg"
+        },
+        {
+          "ref": "file:assets/web/ict0-cum2017-mcq-67-st2.svg",
+          "file": "assets/original/ict0-cum2017-mcq-67-st2.svg",
+          "altBn": "একক ইনপুট A যুক্ত NOR গেইট",
+          "webFile": "assets/web/ict0-cum2017-mcq-67-st2.svg"
+        },
+        {
+          "ref": "file:assets/web/ict0-cum2017-mcq-67-st3.svg",
+          "file": "assets/original/ict0-cum2017-mcq-67-st3.svg",
+          "altBn": "একক ইনপুট A যুক্ত NAND গেইট",
+          "webFile": "assets/web/ict0-cum2017-mcq-67-st3.svg"
+        }
+      ],
+      "stem": "![A ও B ইনপুটবিশিষ্ট তিনটি NOR গেইটের বর্তনী, আউটপুট X](asset:file:assets/web/ict0-cum2017-mcq-67-stem.svg)\nউদ্দীপকের বর্তনীর আউটপুটের সরলীকৃত মানের বর্তনী হতে পারে—\ni. ![A ও B ইনপুটবিশিষ্ট OR গেইট, আউটপুট A+B](asset:file:assets/web/ict0-cum2017-mcq-67-st1.svg)\nii. ![একক ইনপুট A যুক্ত NOR গেইট](asset:file:assets/web/ict0-cum2017-mcq-67-st2.svg)\niii. ![একক ইনপুট A যুক্ত NAND গেইট](asset:file:assets/web/ict0-cum2017-mcq-67-st3.svg)\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i, ii"
+        },
+        {
+          "text": "i, iii"
+        },
+        {
+          "text": "ii, iii"
+        },
+        {
+          "text": "i, ii, iii"
+        }
+      ],
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "NOR ও NAND গেইটের সব ইনপুট একত্রিত করলে তা NOT গেইট হিসেবে কাজ করে ($\\overline{A+A} = \\overline{A}$ এবং $\\overline{A\\cdot A} = \\overline{A}$)।",
+        "reasoning": "উদ্দীপকের তিনটি NOR গেইটের আউটপুট সরলীকরণ করলে $\\overline{A}$ পাওয়া যায়। বিবৃতি ii-তে শর্ট-ইনপুট NOR গেইটের আউটপুট $\\overline{A}$ এবং বিবৃতি iii-তে শর্ট-ইনপুট NAND গেইটের আউটপুটও $\\overline{A}$। তাই ii ও iii সঠিক।",
+        "misconception": "বর্তনীটির সরলীকরণে ডাবল বার বা ডি-মরগান প্রয়োগে ভুল করলে অনেকে আউটপুট $A+B$ (বিবৃতি i) ভেবে বসে।",
+        "optionNotes": [
+          "ভুল; বিবৃতি i ($A+B$) সরলীকৃত মান $\\overline{A}$-এর সমান নয়।",
+          "ভুল; বিবৃতি i সঠিক নয়।",
+          "সঠিক; বিবৃতি ii ও iii উভয়ই NOT গেইট ($\\overline{A}$) নির্দেশ করে।",
+          "ভুল; বিবৃতি i সঠিক নয়।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-cum2023-mcq-07",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "CUM",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "7",
+          "sortKey": 7
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 10,
+          "primary": true
+        }
+      ],
+      "difficulty": "MEDIUM",
+      "assets": [
+        {
+          "ref": "file:assets/web/phy2-cum2023-mcq-07-stem.svg",
+          "file": "assets/original/phy2-cum2023-mcq-07-stem.svg",
+          "altBn": "ডায়োড D ও লোড রোধ R_L যুক্ত অর্ধ-তরঙ্গ রেক্টিফায়ার বর্তনী",
+          "webFile": "assets/web/phy2-cum2023-mcq-07-stem.svg"
+        },
+        {
+          "ref": "file:assets/web/phy2-cum2023-mcq-07-opt1.svg",
+          "file": "assets/original/phy2-cum2023-mcq-07-opt1.svg",
+          "altBn": "উল্টানো সাইন তরঙ্গ আউটপুট",
+          "webFile": "assets/web/phy2-cum2023-mcq-07-opt1.svg"
+        },
+        {
+          "ref": "file:assets/web/phy2-cum2023-mcq-07-opt2.svg",
+          "file": "assets/original/phy2-cum2023-mcq-07-opt2.svg",
+          "altBn": "পূর্ণ-তরঙ্গ একমুখীকৃত আউটপুট",
+          "webFile": "assets/web/phy2-cum2023-mcq-07-opt2.svg"
+        },
+        {
+          "ref": "file:assets/web/phy2-cum2023-mcq-07-opt3.svg",
+          "file": "assets/original/phy2-cum2023-mcq-07-opt3.svg",
+          "altBn": "অপরিবর্তিত সাইন তরঙ্গ আউটপুট",
+          "webFile": "assets/web/phy2-cum2023-mcq-07-opt3.svg"
+        },
+        {
+          "ref": "file:assets/web/phy2-cum2023-mcq-07-opt4.svg",
+          "file": "assets/original/phy2-cum2023-mcq-07-opt4.svg",
+          "altBn": "অর্ধ-তরঙ্গ একমুখীকৃত আউটপুট",
+          "webFile": "assets/web/phy2-cum2023-mcq-07-opt4.svg"
+        }
+      ],
+      "stem": "নিম্নের বর্তনীর আউটপুট কোনটি?\n\n![একটি ডায়োড D ও লোড রোধ R_L যুক্ত অর্ধ-তরঙ্গ একমুখীকারক বর্তনী ও সাইন তরঙ্গ ইনপুট V_in](asset:file:assets/web/phy2-cum2023-mcq-07-stem.svg)",
+      "options": [
+        {
+          "text": "![উল্টানো সাইন তরঙ্গ](asset:file:assets/web/phy2-cum2023-mcq-07-opt1.svg)"
+        },
+        {
+          "text": "![পূর্ণ-তরঙ্গ একমুখীকৃত আউটপুট](asset:file:assets/web/phy2-cum2023-mcq-07-opt2.svg)"
+        },
+        {
+          "text": "![অপরিবর্তিত সাইন তরঙ্গ](asset:file:assets/web/phy2-cum2023-mcq-07-opt3.svg)"
+        },
+        {
+          "text": "![অর্ধ-তরঙ্গ একমুখীকৃত আউটপুট](asset:file:assets/web/phy2-cum2023-mcq-07-opt4.svg)"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 4,
+        "keySource": "TEAM"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "একটি মাত্র ডায়োড যুক্ত বর্তনী অর্ধ-তরঙ্গ একমুখীকারক (Half-Wave Rectifier) হিসেবে কাজ করে।",
+        "reasoning": "ডায়োড শুধু ধনাত্মক অর্ধচক্রে (সম্মুখ বায়াস) কারেন্ট যেতে দেয়, আর ঋণাত্মক অর্ধচক্রে (বিমুখ বায়াস) কারেন্ট আটকে শূন্য করে দেয়। তাই আউটপুটে শুধু একদিকের অর্ধ-তরঙ্গ (মাঝে ফাঁকা শূন্য অংশসহ) পাওয়া যায়—যা ঘ চিত্রে আছে। (বইয়ের উত্তরমালায় (*) চিহ্ন থাকায় উত্তরটি স্বাধীনভাবে যাচাই করে দেওয়া হলো।)",
+        "misconception": "খ চিত্রটি পূর্ণ-তরঙ্গ রেক্টিফায়ারের (যেখানে ২ বা ৪টি ডায়োড লাগে)—একটি ডায়োড কখনো পূর্ণ-তরঙ্গ দিতে পারে না।",
+        "optionNotes": [
+          "এটি AC তরঙ্গ, একমুখীকরণ হয়নি।",
+          "এটি পূর্ণ-তরঙ্গ একমুখীকরণ (একটি ডায়োডে হয় না)।",
+          "এটি ইনপুট AC তরঙ্গের মতোই।",
+          "সঠিক: একটি ডায়োডের অর্ধ-তরঙ্গ একমুখীকৃত আউটপুট।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-hmath2-ch1-frb27-mcq-47",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "BAR",
+          "examKind": "HSC_BOARD",
+          "year": 2019,
+          "subject": "HMATH",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "47",
+          "sortKey": 47
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "MEDIUM",
+      "assets": [
+        {
+          "ref": "file:assets/web/hmath2-ch1-mcq-47.svg",
+          "file": "assets/original/hmath2-ch1-mcq-47.svg",
+          "altBn": "সংখ্যারেখায় −1 থেকে 4 পর্যন্ত খোলা ব্যবধি (−1, 4)-এর চিত্র",
+          "webFile": "assets/web/hmath2-ch1-mcq-47.svg"
+        }
+      ],
+      "stem": "![সংখ্যারেখায় −1 থেকে 4 পর্যন্ত খোলা ব্যবধি](asset:file:assets/web/hmath2-ch1-mcq-47.svg)\nউপরোক্ত সংখ্যারেখার পরমমানে প্রকাশ কোনটি?",
+      "options": [
+        {
+          "text": "$|x - 1| < 4$"
+        },
+        {
+          "text": "$|x + 4| < -1$"
+        },
+        {
+          "text": "$\\left|x - \\frac{3}{2}\\right| < \\frac{5}{2}$"
+        },
+        {
+          "text": "$\\left|x - \\frac{3}{2}\\right| > \\frac{5}{2}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "সংখ্যারেখায় খোলা বৃত্তযুক্ত ব্যবধি $(a, b)$ এর পরমমান রূপ $\\left|x - \\frac{a+b}{2}\\right| < \\frac{b-a}{2}$।",
+        "reasoning": "চিত্র দেখে আগে ব্যবধি পড়ো: $-1$ আর $4$-এ ফাঁকা গোল্লা আছে, আর মাঝখানটা গাঢ়—মানে $-1 < x < 4$। এবার গড় (মধ্যবিন্দু) $= \\frac{-1 + 4}{2} = \\frac{3}{2}$, আর দূরত্ব (ব্যাসার্ধ) $= 4 - \\frac{3}{2} = \\frac{5}{2}$। মাঝের অংশ নেওয়া হয়েছে বলে `$<$` হবে, অর্থাৎ $\\left|x - \\frac{3}{2}\\right| < \\frac{5}{2}$!",
+        "misconception": "মাঝের অংশ হলে `$<$` আর দুই বাইরের অংশ হলে `>`—এই চিহ্নটা উল্টে অনেকে ঘ দাগিয়ে ফেলে।",
+        "optionNotes": [
+          "$|x - 1| < 4 \\iff -3 < x < 5$, চিত্রের সাথে মেলে না।",
+          "পরমমান কখনো $-1$-এর চেয়ে ছোট হতে পারে না।",
+          "সঠিক: $-1 < x < 4$-এর মধ্যবিন্দু $\\frac{3}{2}$ ও ব্যাসার্ধ $\\frac{5}{2}$।",
+          "`>` চিহ্ন দিলে দুই বাইরের অংশ ($x < -1$ বা $x > 4$) বোঝায়।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem1-bar2017-cq-104",
+      "type": "CQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "BAR",
+          "examKind": "HSC_BOARD",
+          "year": 2017,
+          "subject": "CHEM",
+          "paper": 1,
+          "section": "CQ",
+          "set": null,
+          "questionNumber": "104",
+          "sortKey": 104
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 1,
+          "chapter": 3,
+          "primary": true
+        }
+      ],
+      "difficulty": "MEDIUM",
+      "stem": "| পারমাণবিক সংখ্যা | 3 | 4 | 5 | 6 | 7 | 8 | 9 |\n|---|---|---|---|---|---|---|---|\n| আয়নীকরণ বিভব ($\\text{kJ/mol}$) | 520 | 899 | 801 | 1080 | 1402 | 1314 | 1680 |",
+      "subQuestions": [
+        {
+          "label": "KA",
+          "prompt": "সমসত্ত্ব প্রভাবন কী?",
+          "marks": 1,
+          "cognitiveLevel": "KNOWLEDGE",
+          "answer": {
+            "text": "যে প্রভাবন প্রক্রিয়ায় বিক্রিয়ক, উৎপাদ এবং প্রভাবক সবই একই ভৌত অবস্থায় বা ফেজে (যেমন—সবই গ্যাসীয় বা একই দ্রবণে) থাকে, তাকে সমসত্ত্ব প্রভাবন বলে।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "KHA",
+          "prompt": "$675\\,\\text{nm}$ তরঙ্গদৈর্ঘ্য বিশিষ্ট বর্ণালির শক্তি নির্ণয় কর।",
+          "marks": 2,
+          "cognitiveLevel": "COMPREHENSION",
+          "answer": {
+            "text": "এখানে, প্লাঙ্কের ধ্রুবক $h = 6.626 \\times 10^{-34}\\,\\text{J}\\cdot\\text{s}$, আলোর বেগ $c = 3 \\times 10^8\\,\\text{m s}^{-1}$ এবং তরঙ্গদৈর্ঘ্য $\\lambda = 675\\,\\text{nm} = 675 \\times 10^{-9}\\,\\text{m}$।\n\nআমরা জানি,\n$$E = h\\nu = \\frac{hc}{\\lambda} = \\frac{6.626 \\times 10^{-34} \\times 3 \\times 10^8}{675 \\times 10^{-9}} = 2.945 \\times 10^{-19}\\,\\text{J}$$\n\nসুতরাং, নির্ণেয় বর্ণালির শক্তি $2.945 \\times 10^{-19}\\,\\text{J}$।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GA",
+          "prompt": "উদ্দীপকের মৌলসমূহের আকার কীভাবে পরিবর্তিত হয়? ব্যাখ্যা কর।",
+          "marks": 3,
+          "cognitiveLevel": "APPLICATION",
+          "answer": {
+            "text": "উদ্দীপকের পারমাণবিক সংখ্যা 3 থেকে 9 পর্যন্ত মৌলগুলো হলো পর্যায় সারণির ২য় পর্যায়ের মৌল ($\\ce{Li, Be, B, C, N, O, F}$)।\n\nএকই পর্যায়ে বাম থেকে ডানে গেলে পারমাণবিক সংখ্যা বৃদ্ধির সাথে সাথে নতুন কোনো শক্তিস্তর যুক্ত হয় না—ইলেকট্রনগুলো একই ২য় শক্তিস্তরে ($2s$ ও $2p$) প্রবেশ করে। কিন্তু নিউক্লিয়াসে প্রোটন সংখ্যা বা ধনাত্মক চার্জ ক্রমাগত বাড়তে থাকে। ফলে নিউক্লিয়াস ও বহিঃস্থ ইলেকট্রন স্তরের মধ্যে আকর্ষণ বল বৃদ্ধি পায় এবং ইলেকট্রন স্তর নিউক্লিয়াসের কাছাকাছি সংকুচিত হয়। তাই উদ্দীপকের মৌলগুলোর পারমাণবিক আকার বাম থেকে ডানে ($\\ce{Li}$ থেকে $\\ce{F}$) ক্রমান্বয়ে হ্রাস পায়।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GHA",
+          "prompt": "উদ্দীপক অনুসারে আয়নীকরণ বিভবের ক্রম পরিবর্তনের ব্যতিক্রম পরিলক্ষিত হয়—বিশ্লেষণ কর।",
+          "marks": 4,
+          "cognitiveLevel": "HIGHER_ABILITY",
+          "answer": {
+            "text": "একই পর্যায়ে বাম থেকে ডানে পারমাণবিক আকার কমার সাথে সাথে আয়নীকরণ শক্তি বাড়ার কথা। কিন্তু উদ্দীপকে দুটি ব্যতিক্রম দেখা যায়: $\\ce{Be (4) > B (5)}$ এবং $\\ce{N (7) > O (8)}$। এর কারণ হলো পূর্ণ ও অর্ধপূর্ণ অরবিটালের অতিরিক্ত স্থিতিশীলতা:\n\n১. **$\\ce{Be}$ ও $\\ce{B}$-এর ব্যতিক্রম ($899 > 801\\,\\text{kJ/mol}$):**\n- $\\ce{Be(4)}: 1s^2 2s^2$ (পূর্ণ $2s$ অরবিটাল — অধিক স্থিতিশীল)\n- $\\ce{B(5)}: 1s^2 2s^2 2p_x^1$\n$\\ce{Be}$-এর স্থিতিশীল পূর্ণ $2s^2$ থেকে ইলেকট্রন সরাতে বেশি শক্তি লাগে, কিন্তু $\\ce{B}$-এর $2p_x^1$ থেকে একটি ইলেকট্রন সহজেই সরানো যায়। তাই $\\ce{Be}$-এর আয়নীকরণ বিভব $\\ce{B}$ অপেক্ষা বেশি।\n\n২. **$\\ce{N}$ ও $\\ce{O}$-এর ব্যতিক্রম ($1402 > 1314\\,\\text{kJ/mol}$):**\n- $\\ce{N(7)}: 1s^2 2s^2 2p_x^1 2p_y^1 2p_z^1$ (অর্ধপূর্ণ $2p^3$ — অধিক স্থিতিশীল)\n- $\\ce{O(8)}: 1s^2 2s^2 2p_x^2 2p_y^1 2p_z^1$\n$\\ce{N}$-এর সুস্থিত অর্ধপূর্ণ $2p^3$ বিন্যাস ভাঙতে বেশি শক্তি প্রয়োজন, অথচ $\\ce{O}$-এর $2p_x^2$-এর যুগল ইলেকট্রনের বিকর্ষণের কারণে একটি ইলেকট্রন সহজেই সরে যায়। ফলে $\\ce{N}$-এর প্রথম আয়নীকরণ বিভব $\\ce{O}$ অপেক্ষা বেশি হয়।",
+            "origin": "HUMAN"
+          }
+        }
+      ],
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem1-syl2017-cq-106",
+      "type": "CQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "SYL",
+          "examKind": "HSC_BOARD",
+          "year": 2017,
+          "subject": "CHEM",
+          "paper": 1,
+          "section": "CQ",
+          "set": null,
+          "questionNumber": "106",
+          "sortKey": 106
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 1,
+          "chapter": 3,
+          "primary": true
+        }
+      ],
+      "difficulty": "MEDIUM",
+      "assets": [
+        {
+          "ref": "file:assets/web/chem1-syl2017-cq-106-ga.svg",
+          "file": "assets/original/chem1-syl2017-cq-106-ga.svg",
+          "altBn": "পানির অণুসমূহের মধ্যে হাইড্রোজেন বন্ধন",
+          "webFile": "assets/web/chem1-syl2017-cq-106-ga.svg"
+        },
+        {
+          "ref": "file:assets/web/chem1-syl2017-cq-106-gha.svg",
+          "file": "assets/original/chem1-syl2017-cq-106-gha.svg",
+          "altBn": "CH4, NH3 ও H2O অণুর গঠন ও বন্ধন কোণ",
+          "webFile": "assets/web/chem1-syl2017-cq-106-gha.svg"
+        }
+      ],
+      "stem": "| পারমাণবিক সংখ্যা | মৌল |\n|---|---|\n| 6 | X |\n| 7 | Y |\n| 8 | Z |\n| 16 | R |",
+      "subQuestions": [
+        {
+          "label": "KA",
+          "prompt": "দ্রাব্যতা কী?",
+          "marks": 1,
+          "cognitiveLevel": "KNOWLEDGE",
+          "answer": {
+            "text": "নির্দিষ্ট তাপমাত্রায় প্রতি $100\\,\\text{g}$ দ্রাবকে সর্বাধিক যত গ্রাম দ্রব দ্রবীভূত হয়ে সম্পৃক্ত দ্রবণ তৈরি করে, সেই সংখ্যাকে ওই তাপমাত্রায় ওই দ্রাবকে দ্রবটির দ্রাব্যতা বলে।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "KHA",
+          "prompt": "পলির বর্জন নীতি ব্যাখ্যা কর।",
+          "marks": 2,
+          "cognitiveLevel": "COMPREHENSION",
+          "answer": {
+            "text": "পলির বর্জন নীতি অনুযায়ী, একই পরমাণুতে যেকোনো দুটি ইলেকট্রনের চারটি কোয়ান্টাম সংখ্যার মান কখনোই একই হতে পারে না। অন্তত চতুর্থ কোয়ান্টাম সংখ্যা (স্পিন, $s$) ভিন্ন হবে।\nযেমন, $1s^2$-এর দুটি ইলেকট্রনের জন্য $n=1, l=0, m=0$ একই হলেও একটির $s = +\\frac{1}{2}$ এবং অন্যটির $s = -\\frac{1}{2}$। অর্থাৎ একটি অরবিটালে বিপরীত স্পিনযুক্ত সর্বাধিক ২টি ইলেকট্রন থাকতে পারে।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GA",
+          "prompt": "সাধারণ তাপে $Z$ এর হাইড্রাইড তরল কিন্তু $R$ এর হাইড্রাইড গ্যাস—ব্যাখ্যা কর।",
+          "marks": 3,
+          "cognitiveLevel": "APPLICATION",
+          "answer": {
+            "text": "উদ্দীপকের $Z(8) = \\ce{O}$ এবং $R(16) = \\ce{S}$, তাই এদের হাইড্রাইড যথাক্রমে $\\ce{H2O}$ এবং $\\ce{H2S}$।\n\nঅক্সিজেনের তড়িৎ ঋণাত্মকতা ($3.5$) অনেক বেশি হওয়ায় $\\ce{H2O}$ তীব্র পোলার অণু। ফলে একটি $\\ce{H2O}$ অণুর আংশিক ধনাত্মক $\\ce{H}^{\\delta+}$ অপর অণুর আংশিক ঋণাত্মক $\\ce{O}^{\\delta-}$-এর সাথে শক্তিশালী আন্তঃআণবিক হাইড্রোজেন বন্ধন গঠন করে। এতে $\\ce{H2O}$ অণুগুলো কাছাকাছি গুচ্ছাকারে থাকে এবং সাধারণ তাপমাত্রায় তরল হয়।\nঅন্যদিকে সালফারের তড়িৎ ঋণাত্মকতা ($2.5$) কম হওয়ায় $\\ce{H2S}$ অণুতে হাইড্রোজেন বন্ধন গঠিত হয় না; এদের মধ্যে কেবল দুর্বল ভ্যানডার ওয়ালস আকর্ষণ বল কাজ করে। তাই অণুগুলো বিচ্ছিন্ন থাকে এবং $\\ce{H2S}$ সাধারণ তাপমাত্রায় গ্যাসীয়।\n\n![পানির অণুসমূহের মধ্যে হাইড্রোজেন বন্ধন](asset:file:assets/web/chem1-syl2017-cq-106-ga.svg)",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GHA",
+          "prompt": "$X$, $Y$ এবং $Z$ এর হাইড্রাইডগুলো অভিন্ন সংকরণের মাধ্যমে তৈরি হলেও ইহাদের আকৃতি ভিন্ন ভিন্ন—বিশ্লেষণ কর।",
+          "marks": 4,
+          "cognitiveLevel": "HIGHER_ABILITY",
+          "answer": {
+            "text": "উদ্দীপকের $X(6)=\\ce{C}$, $Y(7)=\\ce{N}$ এবং $Z(8)=\\ce{O}$-এর হাইড্রাইডগুলো যথাক্রমে $\\ce{CH4}$, $\\ce{NH3}$ ও $\\ce{H2O}$। তিনটি অণুর কেন্দ্রীয় পরমাণুতেই $sp^3$ সংকরণ ঘটে, কিন্তু মুক্তজোড় (lp) ও বন্ধনজোড় (bp) ইলেকট্রনের বিকর্ষণের ক্রম ($lp\\text{-}lp > lp\\text{-}bp > bp\\text{-}bp$) অনুযায়ী এদের আকৃতি ও বন্ধন কোণ ভিন্ন হয়:\n\n১. **$\\ce{CH4}$ (০টি মুক্তজোড়, ৪টি বন্ধনজোড়):** কোনো মুক্তজোড় না থাকায় বিকর্ষণ সুষম হয়। ফলে আকৃতি **সুষম চতুস্তলকীয়** এবং বন্ধন কোণ আদর্শ **$109^\\circ 28'$**।\n২. **$\\ce{NH3}$ (১টি মুক্তজোড়, ৩টি বন্ধনজোড়):** ১ জোড়া মুক্তজোড় ইলেকট্রন বন্ধনজোড়গুলোকে বেশি বিকর্ষণ করে চেপে দেয়। ফলে আকৃতি হয় **ত্রিকোণীয় পিরামিডীয়** এবং বন্ধন কোণ কমে **$107^\\circ$** হয়।\n৩. **$\\ce{H2O}$ (২টি মুক্তজোড়, ২টি বন্ধনজোড়):** ২ জোড়া মুক্তজোড়ের প্রবল $lp\\text{-}lp$ ও $lp\\text{-}bp$ বিকর্ষণে $\\ce{O-H}$ বন্ধন দুটি আরও কাছে চলে আসে। ফলে আকৃতি হয় **কৌণিক (V-আকৃতি)** এবং বন্ধন কোণ আরও কমে **$104.5^\\circ$** হয়।\n\n![CH4, NH3 ও H2O অণুর গঠন ও বন্ধন কোণ](asset:file:assets/web/chem1-syl2017-cq-106-gha.svg)",
+            "origin": "HUMAN"
+          }
+        }
+      ],
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-hmath2-ch1-frb27-mcq-09",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "SYL",
+          "examKind": "HSC_BOARD",
+          "year": 2017,
+          "subject": "HMATH",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "9",
+          "sortKey": 9
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "নিচের কোন সম্পর্কটি সঠিক?",
+      "options": [
+        {
+          "text": "$\\mathbb{Z} \\subset \\mathbb{N}$"
+        },
+        {
+          "text": "$\\mathbb{Q} \\subset \\mathbb{N}$"
+        },
+        {
+          "text": "$\\mathbb{Q} \\subset \\mathbb{Z}$"
+        },
+        {
+          "text": "$\\mathbb{Q} \\subset \\mathbb{R}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 4,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "সংখ্যার সেটের উপসেট ক্রম: $\\mathbb{N} \\subset \\mathbb{Z} \\subset \\mathbb{Q} \\subset \\mathbb{R} \\subset \\mathbb{C}$।",
+        "reasoning": "ছোট থেকে বড় সেটের চেইনটা মাথায় গেঁথে নাও: $\\mathbb{N} \\subset \\mathbb{Z} \\subset \\mathbb{Q} \\subset \\mathbb{R} \\subset \\mathbb{C}$। প্রতিটি মূলদ সংখ্যাই বাস্তব সংখ্যা, তাই $\\mathbb{Q} \\subset \\mathbb{R}$ একদম সঠিক!",
+        "misconception": "$\\subset$ চিহ্নের মুখ কোন দিকে থাকবে তা অনেকে গুলিয়ে ফেলে—মনে রেখো, যেদিকে মুখ খোলা সেদিকে বড় সেট!",
+        "optionNotes": [
+          "$\\mathbb{Z}$-এ ঋণাত্মক সংখ্যা ও $0$ আছে, যা $\\mathbb{N}$-এ নেই।",
+          "ভগ্নাংশ $\\mathbb{Q}$-তে আছে, $\\mathbb{N}$-এ নেই।",
+          "ভগ্নাংশ $\\mathbb{Q}$-তে আছে, $\\mathbb{Z}$-এ নেই।",
+          "সঠিক: সকল মূলদ সংখ্যাই বাস্তব সংখ্যার উপসেট ($\\mathbb{Q} \\subset \\mathbb{R}$)।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-raj2023-mcq-02",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "2",
+          "sortKey": 2
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "MEDIUM",
+      "stem": "$0^\\circ\\text{C}$ তাপমাত্রায় $40\\,\\text{g}$ বরফকে $0^\\circ\\text{C}$ তাপমাত্রায় $40\\,\\text{g}$ পানিতে পরিণত করতে এন্ট্রপির পরিবর্তন কত?",
+      "options": [
+        {
+          "text": "$49.2\\,\\text{J K}^{-1}$"
+        },
+        {
+          "text": "$49.2 \\times 10^2\\,\\text{J K}^{-1}$"
+        },
+        {
+          "text": "$49.2 \\times 10^3\\,\\text{J K}^{-1}$"
+        },
+        {
+          "text": "$49.2 \\times 10^3\\,\\text{K J K}^{-1}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 1,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "তাপমাত্রা স্থির থেকে অবস্থা (বরফ → পানি) বদলালে এন্ট্রপি পরিবর্তন $\\Delta S = \\frac{m L_f}{T}$।",
+        "reasoning": "এখানে $m = 40\\,\\text{g} = 0.04\\,\\text{kg}$, $L_f = 3.36 \\times 10^5\\,\\text{J kg}^{-1}$, $T = 273\\,\\text{K}$। বসিয়ে দাও: $\\Delta S = \\frac{0.04 \\times 3.36 \\times 10^5}{273} = 49.23\\,\\text{J K}^{-1} \\approx 49.2\\,\\text{J K}^{-1}$।",
+        "misconception": "গ্রামকে $\\text{kg}$-এ না নিলে উত্তর ১০০০ গুণ বড় হয়ে গ চলে আসে—সবসময় SI এককে হিসাব করবে!",
+        "optionNotes": [
+          "সঠিক: SI এককে $\\frac{0.04 \\times 3.36\\times 10^5}{273} \\approx 49.2\\,\\text{J K}^{-1}$।",
+          "$10^2$ গুণ বেশি।",
+          "$40\\,\\text{g}$-কে $\\text{kg}$ না করে বসালে এই ভুল মান আসে।",
+          "একক ও মান দুটোই ভুল।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-ict0-dha2017-mcq-58",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2017,
+          "subject": "ICT",
+          "paper": 0,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "58",
+          "sortKey": 58
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "ICT",
+          "paper": 0,
+          "chapter": 3,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "$F = \\overline{\\overline{AB}} \\cdot \\overline{\\overline{BC}}$ এর সরলীকৃত মান কোনটি?",
+      "options": [
+        {
+          "text": "$AB \\cdot BC$"
+        },
+        {
+          "text": "$ABC$"
+        },
+        {
+          "text": "$AB + AC$"
+        },
+        {
+          "text": "$\\overline{ABC}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 2,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "বুলিয়ান দ্বৈত পূরক উপপাদ্য ($\\overline{\\overline{X}} = X$) এবং $B \\cdot B = B$।",
+        "reasoning": "$\\overline{\\overline{AB}} \\cdot \\overline{\\overline{BC}} = AB \\cdot BC = A \\cdot (B \\cdot B) \\cdot C = ABC$।",
+        "misconception": "$B \\cdot B = B$ প্রয়োগ না করে $AB \\cdot BC$ রেখে দেওয়া।",
+        "optionNotes": [
+          "এটি অসরলীকৃত রূপ; $B \\cdot B = B$ বসালে আরও সরল হয়।",
+          "সঠিক: $AB \\cdot BC = ABC$।",
+          "এটি গুণফলের বদলে যোগফল দেখায়, যা ভুল।",
+          "দ্বৈত পূরক কাটাকাটি হয়ে যাওয়ায় ওপরে বার থাকবে না।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-ict0-all2018-mcq-54",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "ALL_BOARDS",
+          "examKind": "HSC_BOARD",
+          "year": 2018,
+          "subject": "ICT",
+          "paper": 0,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "54",
+          "sortKey": 54
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "ICT",
+          "paper": 0,
+          "chapter": 3,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "কোন গেইটের সকল ইনপুট 0 হলে আউটপুট 1 হবে?\ni. NAND\nii. NOR\niii. X-NOR\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i, ii"
+        },
+        {
+          "text": "i, iii"
+        },
+        {
+          "text": "ii, iii"
+        },
+        {
+          "text": "i, ii, iii"
+        }
+      ],
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "answer": {
+        "correctOption": 4,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "NAND, NOR এবং X-NOR গেইটে সকল ইনপুট 0 হলে আউটপুট 1 হয়।",
+        "reasoning": "$0,0$ ইনপুটে $\\text{NAND} = \\overline{0 \\cdot 0} = 1$, $\\text{NOR} = \\overline{0 + 0} = 1$, এবং $\\text{X-NOR} = \\overline{0 \\oplus 0} = 1$। তাই তিনটিই সঠিক।",
+        "misconception": "X-NOR-এ দুটি ইনপুটই 0 হলে আউটপুট 0 হয় ভেবে ভুল করা।",
+        "optionNotes": [
+          "iii বাদ পড়েছে।",
+          "ii বাদ পড়েছে।",
+          "i বাদ পড়েছে।",
+          "সঠিক: NAND, NOR ও X-NOR তিনটিতেই আউটপুট 1 হয়।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-hmath2-ch1-frb27-mcq-16",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "ALL_BOARDS",
+          "examKind": "HSC_BOARD",
+          "year": 2026,
+          "subject": "HMATH",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "16",
+          "sortKey": 16
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "বাস্তব সংখ্যার স্বীকার্যের ক্ষেত্রে কোনটি সংযোজন বিধি?",
+      "options": [
+        {
+          "text": "$4 + 5 = 5 + 4$"
+        },
+        {
+          "text": "$4 + (5 + 6) = (4 + 5) + 6$"
+        },
+        {
+          "text": "$4 + 0 = 4$"
+        },
+        {
+          "text": "$2(3 + 4) = 2 \\cdot 3 + 2 \\cdot 4$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 2,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "যোগের সংযোজন বিধি (Associative Law): $a + (b + c) = (a + b) + c$—অর্থাৎ ব্র্যাকেট সরালেও যোগফল বদলায় না।",
+        "reasoning": "\"সংযোজন\" মানে গ্রুপিং বা ব্র্যাকেট বদলানো! খ-তে দেখো: $4 + (5 + 6) = (4 + 5) + 6$—সংখ্যাগুলোর সিরিয়াল ঠিক আছে, শুধু ব্র্যাকেট সরে গেছে। এটাই খাঁটি সংযোজন বিধি।",
+        "misconception": "অনেকে বিনিময় বিধি ($4+5=5+4$) আর সংযোজন বিধি গুলিয়ে ফেলে। ট্রিক: ২টা সংখ্যা অদলবদল = বিনিময়, ৩টা সংখ্যায় ব্র্যাকেট বদল = সংযোজন!",
+        "optionNotes": [
+          "এটি বিনিময় বিধি (Commutative law)।",
+          "সঠিক: এটি যোগের সংযোজন বিধি (Associative law)।",
+          "এটি যোগাত্মক অভেদক (Additive identity)।",
+          "এটি বণ্টন বিধি (Distributive law)।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-352",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "ALL_BOARDS",
+          "examKind": "HSC_BOARD",
+          "year": 2026,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "352",
+          "sortKey": 352
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "নিম্নের কোন বিক্রিয়ায় কার্বন শিকল হ্রাস পায়?",
+      "options": [
+        {
+          "text": "উর্টজ বিক্রিয়া"
+        },
+        {
+          "text": "স্যান্ডমেয়ার বিক্রিয়া"
+        },
+        {
+          "text": "ফ্রিডেল ক্রাফট বিক্রিয়া"
+        },
+        {
+          "text": "হফম্যান ক্ষুদ্রাংশকরণ বিক্রিয়া"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 4,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 1,
+        "concept": "কার্বন শিকল হ্রাসের নামীয় বিক্রিয়া",
+        "reasoning": "হফম্যান ক্ষুদ্রাংশকরণ (ডিগ্রেডেশন) বিক্রিয়ায় অ্যামাইড ($\\ce{RCONH2}$) থেকে ১ কার্বন কম বিশিষ্ট ১° অ্যামিন ($\\ce{RNH2}$) পাওয়া যায়। বাকিগুলোতে কার্বন সংখ্যা বৃদ্ধি পায় বা সমান থাকে।",
+        "misconception": "উর্টজ বিক্রিয়ায় শিকল কমে মনে করা (আসলে দ্বিগুণ হয়)।",
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-jes2023-mcq-18",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "JES",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "18",
+          "sortKey": 18
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "assets": [
+        {
+          "ref": "file:assets/web/phy2-jes2023-mcq-18-opt1.svg",
+          "file": "assets/original/phy2-jes2023-mcq-18-opt1.svg",
+          "altBn": "E ও S সূক্ষ্মকোণে অবস্থিত",
+          "webFile": "assets/web/phy2-jes2023-mcq-18-opt1.svg"
+        },
+        {
+          "ref": "file:assets/web/phy2-jes2023-mcq-18-opt2.svg",
+          "file": "assets/original/phy2-jes2023-mcq-18-opt2.svg",
+          "altBn": "E ও S পরস্পর লম্ব",
+          "webFile": "assets/web/phy2-jes2023-mcq-18-opt2.svg"
+        },
+        {
+          "ref": "file:assets/web/phy2-jes2023-mcq-18-opt3.svg",
+          "file": "assets/original/phy2-jes2023-mcq-18-opt3.svg",
+          "altBn": "E ও S একই দিকে সমান্তরাল",
+          "webFile": "assets/web/phy2-jes2023-mcq-18-opt3.svg"
+        },
+        {
+          "ref": "file:assets/web/phy2-jes2023-mcq-18-opt4.svg",
+          "file": "assets/original/phy2-jes2023-mcq-18-opt4.svg",
+          "altBn": "E ও S পরস্পর বিপরীত দিকে",
+          "webFile": "assets/web/phy2-jes2023-mcq-18-opt4.svg"
+        }
+      ],
+      "stem": "নিচের কোন চিত্রে তড়িৎফ্লাক্স সর্বোচ্চ হবে?",
+      "options": [
+        {
+          "text": "![E ও S সূক্ষ্মকোণে অবস্থিত](asset:file:assets/web/phy2-jes2023-mcq-18-opt1.svg)"
+        },
+        {
+          "text": "![E ও S পরস্পর লম্ব অর্থাৎ ৯০ ডিগ্রি কোণে](asset:file:assets/web/phy2-jes2023-mcq-18-opt2.svg)"
+        },
+        {
+          "text": "![E ও S একই দিকে অর্থাৎ ০ ডিগ্রি কোণে](asset:file:assets/web/phy2-jes2023-mcq-18-opt3.svg)"
+        },
+        {
+          "text": "![E ও S বিপরীত দিকে অর্থাৎ ১৮০ ডিগ্রি কোণে](asset:file:assets/web/phy2-jes2023-mcq-18-opt4.svg)"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "তড়িৎ ফ্লাক্স $\\Phi = E S \\cos\\theta$, যেখানে $\\theta$ হলো তড়িৎক্ষেত্র $\\vec{E}$ ও ক্ষেত্রফল ভেক্টর $\\vec{S}$-এর মধ্যবর্তী কোণ।",
+        "reasoning": "$\\cos\\theta$-এর সর্বোচ্চ মান $+1$ হয় যখন $\\theta = 0^\\circ$, অর্থাৎ $\\vec{E}$ এবং $\\vec{S}$ একই দিকে (সমান্তরাল) থাকে। গ চিত্রে দুটোই একই দিকে উপরের দিকে নির্দেশ করছে—তাই এখানেই ফ্লাক্স সর্বোচ্চ!",
+        "misconception": "তলের সাথে লম্ব মানে $\\vec{S}$-এর সাথে $0^\\circ$! খ চিত্রে $\\vec{E}$ ও $\\vec{S}$ লম্ব ($90^\\circ$), তাই ওখানে ফ্লাক্স শূন্য।",
+        "optionNotes": [
+          "$0^\\circ < \\theta < 90^\\circ$, সর্বোচ্চ নয়।",
+          "$\\theta = 90^\\circ$, ফ্লাক্স শূন্য।",
+          "সঠিক: $\\theta = 0^\\circ$ হওয়ায় $\\Phi = ES$ (সর্বোচ্চ)।",
+          "$\\theta = 180^\\circ$, ফ্লাক্স ঋণাত্মক সর্বোচ্চ ($-ES$)।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-060",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "SYL",
+          "examKind": "HSC_BOARD",
+          "year": 2015,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "60",
+          "sortKey": 60
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "$\\ce{C6H4(CH3)(Cl)}$ যৌগটির কতটি সমাণু সম্ভব?",
+      "options": [
+        {
+          "text": "২"
+        },
+        {
+          "text": "৩"
+        },
+        {
+          "text": "৪"
+        },
+        {
+          "text": "৬"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 2,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "দ্বি-প্রতিস্থাপিত বেনজিন ($\\ce{C6H4XY}$) যৌগের সবসময় ঠিক ৩টি অবস্থান সমাণু হয়: অর্থো (1,2), মেটা (1,3) ও প্যারা (1,4)।",
+        "reasoning": "ক্লোরোটলুইনের ৩টি সমাণু: অর্থো-, মেটা-, ও প্যারা-ক্লোরোটলুইন।",
+        "misconception": "প্রতিস্থাপক দুটি ঘুরিয়ে (1,5 বা 1,6) নতুন সমাণু ভেবে গুনলে ভুল হবে — 1,5 হলো 1,3 (মেটা) এবং 1,6 হলো 1,2 (অর্থো)।",
+        "optionNotes": [
+          "প্যারা বাদ পড়লে ২ মনে হতে পারে।",
+          "সঠিক! অর্থো, মেটা ও প্যারা — মোট ৩টি।",
+          "দ্বি-প্রতিস্থাপিত বেনজিনে ৪টি অবস্থান নেই।",
+          "বেনজিনের প্রতিসাম্যের জন্য ৬টি নয়, ৩টি।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-hmath2-ch1-frb27-mcq-10",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "CTG",
+          "examKind": "HSC_BOARD",
+          "year": 2017,
+          "subject": "HMATH",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "10",
+          "sortKey": 10
+        }
+      ],
+      "mappings": [],
+      "difficulty": "EASY",
+      "stem": "নিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "$\\mathbb{N} \\subset \\mathbb{Z} \\subset \\mathbb{Q} \\subset \\mathbb{C} \\subset \\mathbb{R}$"
+        },
+        {
+          "text": "$\\mathbb{N} \\subset \\mathbb{Q} \\subset \\mathbb{Z} \\subset \\mathbb{R} \\subset \\mathbb{C}$"
+        },
+        {
+          "text": "$\\mathbb{N} \\subset \\mathbb{Z} \\subset \\mathbb{Q} \\subset \\mathbb{R} \\subset \\mathbb{C}$"
+        },
+        {
+          "text": "$\\mathbb{N} \\subset \\mathbb{Q} \\subset \\mathbb{Z} \\subset \\mathbb{C} \\subset \\mathbb{R}$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "সংখ্যাজগতের সম্পূর্ণ উপসেট শৃঙ্খল: স্বাভাবিক $\\to$ পূর্ণ $\\to$ মূলদ $\\to$ বাস্তব $\\to$ জটিল।",
+        "reasoning": "সবচেয়ে ছোট হলো স্বাভাবিক সংখ্যা ($\\mathbb{N}$), তার ভেতর $0$ আর ঋণাত্মক যোগ করলে পূর্ণসংখ্যা ($\\mathbb{Z}$), ভগ্নাংশ যোগ করলে মূলদ ($\\mathbb{Q}$), অমূলদ যোগ করলে বাস্তব ($\\mathbb{R}$), আর সবার বস হলো জটিল সংখ্যা ($\\mathbb{C}$)। তাই $\\mathbb{N} \\subset \\mathbb{Z} \\subset \\mathbb{Q} \\subset \\mathbb{R} \\subset \\mathbb{C}$।",
+        "misconception": "তাড়াহুড়ো করে পড়তে গিয়ে $\\mathbb{Z}$ আর $\\mathbb{Q}$ বা $\\mathbb{R}$ আর $\\mathbb{C}$-এর অবস্থান উল্টে ফেলা।",
+        "optionNotes": [
+          "এখানে $\\mathbb{C} \\subset \\mathbb{R}$ উল্টো দেওয়া আছে।",
+          "এখানে $\\mathbb{Q} \\subset \\mathbb{Z}$ ভুল—পূর্ণসংখ্যা মূলদের উপসেট, উল্টো নয়।",
+          "সঠিক: ছোট থেকে বড় সেটের নির্ভুল ক্রম।",
+          "এখানে $\\mathbb{Q} \\subset \\mathbb{Z}$ এবং $\\mathbb{C} \\subset \\mathbb{R}$ দুটোই ভুল।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-ict0-jes2019-mcq-48",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "JES",
+          "examKind": "HSC_BOARD",
+          "year": 2019,
+          "subject": "ICT",
+          "paper": 0,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "48",
+          "sortKey": 48
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "ICT",
+          "paper": 0,
+          "chapter": 3,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "উভয় ইনপুট 1 হলে আউটপুট 0 হয় কোন গেইটে?\ni. NAND\nii. NOR\niii. XNOR\nনিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "i, ii"
+        },
+        {
+          "text": "i, iii"
+        },
+        {
+          "text": "ii, iii"
+        },
+        {
+          "text": "i, ii, iii"
+        }
+      ],
+      "mcqFormat": "MULTIPLE_COMPLETION",
+      "answer": {
+        "correctOption": 1,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "যৌগিক গেইটের সত্যক সারণি: NAND, NOR ও XNOR গেইটে উভয় ইনপুট 1 হলে আউটপুট।",
+        "reasoning": "$A=1, B=1$ হলে $\\text{NAND} = \\overline{1 \\cdot 1} = 0$, $\\text{NOR} = \\overline{1 + 1} = 0$, কিন্তু $\\text{XNOR} = \\overline{1 \\oplus 1} = \\overline{0} = 1$। তাই i ও ii সঠিক।",
+        "misconception": "অনেকে XNOR-কে XOR ভেবে উভয় ইনপুট 1 হলে আউটপুট 0 ধরে নেয়।",
+        "optionNotes": [
+          "সঠিক: NAND ও NOR উভয়ের আউটপুট 0 হয়।",
+          "XNOR-এর আউটপুট 1 হয়, 0 নয়।",
+          "XNOR ভুল হওয়ায় এই জোড়া সঠিক নয়।",
+          "তিনটির সবকটি 0 দেয় না।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-phy2-raj2023-mcq-01",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2023,
+          "subject": "PHY",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "1",
+          "sortKey": 1
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "নিচের কোন পদ্ধতিতে কাজের পরিমাণ শূন্য?",
+      "options": [
+        {
+          "text": "স্থির আয়তন"
+        },
+        {
+          "text": "স্থির চাপ"
+        },
+        {
+          "text": "সমোষ্ণ"
+        },
+        {
+          "text": "রুদ্ধতাপীয়"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 1,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "তাপগতিবিদ্যায় কৃতকাজের মূল সূত্র হলো $dW = P\\,dV$।",
+        "reasoning": "আয়তন না বদলালে $dV = 0$, তাই $dW = P \\times 0 = 0$। মানে স্থির আয়তন (সমআয়তন) প্রক্রিয়ায় পিস্টন নড়েই না, তাই কোনো কাজ হয় না!",
+        "misconception": "অনেকেই রুদ্ধতাপীয় ($dQ = 0$) দেখে কাজ শূন্য ভেবে বসে—ওখানে তাপ শূন্য, কাজ না!",
+        "optionNotes": [
+          "সঠিক: $dV = 0$ বলে কাজ শূন্য।",
+          "স্থির চাপে $W = P\\Delta V \\neq 0$।",
+          "সমোষ্ণ প্রক্রিয়ায় $W = nRT\\ln(V_2/V_1) \\neq 0$।",
+          "রুদ্ধতাপীয় প্রক্রিয়ায় $dQ = 0$, কিন্তু $dW = -dU \\neq 0$।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-chem2-ch02-frb27-mcq-005",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2019,
+          "subject": "CHEM",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "5",
+          "sortKey": 5
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 2,
+          "chapter": 2,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "কোন জৈব যৌগের মধ্যে হাইড্রোজেন নাই?",
+      "options": [
+        {
+          "text": "ডাইক্লোরোমিথেন"
+        },
+        {
+          "text": "আয়োডোফর্ম"
+        },
+        {
+          "text": "হেক্সাক্লোরোবেনজিন"
+        },
+        {
+          "text": "সাইক্লোহেক্সেন"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 3,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "সংকেত লিখে নিলেই সাথে সাথে বোঝা যাবে কোনটিতে H পরমাণু শূন্য।",
+        "reasoning": "হেক্সাক্লোরোবেনজিন ($\\ce{C6Cl6}$)-এ বেনজিনের ৬টি হাইড্রোজেনের সবকটিই ক্লোরিন দিয়ে প্রতিস্থাপিত, তাই এতে কোনো হাইড্রোজেন নেই।",
+        "misconception": "হেক্সাক্লোরোবেনজিন ($\\ce{C6Cl6}$) আর গ্যামাক্সিন/বেনজিন হেক্সাক্লোরাইড ($\\ce{C6H6Cl6}$)-কে গুলিয়ে ফেলো না! গ্যামাক্সিনে ৬টি H আছে।",
+        "optionNotes": [
+          "$\\ce{CH2Cl2}$ — এতে ২টি H আছে।",
+          "$\\ce{CHI3}$ — এতে ১টি H আছে।",
+          "সঠিক! $\\ce{C6Cl6}$ — কোনো H নেই।",
+          "$\\ce{C6H12}$ — এতে ১২টি H আছে।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "hsc-hmath2-ch1-frb27-mcq-12",
+      "type": "MCQ",
+      "isSample": false,
+      "language": "BN",
+      "appearances": [
+        {
+          "body": "BAR",
+          "examKind": "HSC_BOARD",
+          "year": 2019,
+          "subject": "HMATH",
+          "paper": 2,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "12",
+          "sortKey": 12
+        }
+      ],
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 2,
+          "chapter": 1,
+          "primary": true
+        }
+      ],
+      "difficulty": "EASY",
+      "stem": "নিচের কোনটি সঠিক?",
+      "options": [
+        {
+          "text": "$\\mathbb{Z} \\subset \\mathbb{N}$"
+        },
+        {
+          "text": "$\\mathbb{N} \\subset \\mathbb{R}$"
+        },
+        {
+          "text": "$\\mathbb{Q} \\cap \\mathbb{Q}' = \\mathbb{R}$"
+        },
+        {
+          "text": "$\\mathbb{Q} \\cap \\mathbb{Q}' \\neq \\emptyset$"
+        }
+      ],
+      "mcqFormat": "STANDARD",
+      "answer": {
+        "correctOption": 2,
+        "keySource": "BOOK_KEY"
+      },
+      "explanation": {
+        "tier": 2,
+        "concept": "প্রতিটি স্বাভাবিক সংখ্যাই বাস্তব সংখ্যা ($\\mathbb{N} \\subset \\mathbb{R}$), আর মূলদ ও অমূলদের ছেদ সেট ফাঁকা ($\\mathbb{Q} \\cap \\mathbb{Q}' = \\emptyset$)।",
+        "reasoning": "যেহেতু $\\mathbb{N} \\subset \\mathbb{Z} \\subset \\mathbb{Q} \\subset \\mathbb{R}$, তাই নিঃসন্দেহে $\\mathbb{N} \\subset \\mathbb{R}$ সত্য! আর কোনো সংখ্যা একই সাথে মূলদ ও অমূলদ হতে পারে না, তাই $\\mathbb{Q} \\cap \\mathbb{Q}' = \\emptyset$।",
+        "misconception": "$\\cup$ আর $\\cap$ চিহ্ন ভালো করে না দেখে অনেকে গ দাগিয়ে দেয়।",
+        "optionNotes": [
+          "পূর্ণসংখ্যা $\\mathbb{Z}$ বড় সেট, $\\mathbb{N}$-এর উপসেট নয়।",
+          "সঠিক: সকল স্বাভাবিক সংখ্যাই বাস্তব সংখ্যার উপসেট।",
+          "$\\mathbb{Q} \\cup \\mathbb{Q}' = \\mathbb{R}$, কিন্তু $\\mathbb{Q} \\cap \\mathbb{Q}' = \\emptyset$।",
+          "মূলদ ও অমূলদে কোনো কমন উপাদান নেই, তাই $\\mathbb{Q} \\cap \\mathbb{Q}' = \\emptyset$ হবে।"
+        ],
+        "origin": "HUMAN"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a01-radar-zwj-zwnj",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "র‍্যাডারে ইলেক্‌ট্রনিক সংকেত পাঠানোর জন্য প্রধানত কোন ধরনের তড়িৎচুম্বকীয় তরঙ্গ ব্যবহৃত হয়?",
+      "options": [
+        {
+          "text": "গামা রশ্মি"
+        },
+        {
+          "text": "মাইক্রোওয়েভ"
+        },
+        {
+          "text": "অতিবেগুনি রশ্মি"
+        },
+        {
+          "text": "এক্স-রশ্মি"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "র‍্যাডার মাইক্রোওয়েভ (অতি ক্ষুদ্র তরঙ্গদৈর্ঘ্যের বেতার তরঙ্গ) ব্যবহার করে বস্তুর অবস্থান নির্ণয় করে।",
+        "reasoning": "মাইক্রোওয়েভ সহজে নির্দিষ্ট দিকে পাঠানো যায় এবং বস্তু থেকে প্রতিফলিত হয়ে ফিরে আসে; গামা, অতিবেগুনি ও এক্স-রশ্মি এ কাজে ব্যবহৃত হয় না।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 7,
+          "topic": "fundamentals-em-waves-poynting",
+          "primary": true
+        }
+      ],
+      "answer": {
+        "correctOption": 2,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a02-sound-temperature-composed-yrh",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "সমান আর্দ্রতায় তাপমাত্রা বাড়লে বায়ুতে শব্দের বেগ কীভাবে পরিবর্তিত হয়?",
+      "options": [
+        {
+          "text": "বাড়ে"
+        },
+        {
+          "text": "কমে"
+        },
+        {
+          "text": "অপরিবর্তিত থাকে"
+        },
+        {
+          "text": "শূন্য হয়ে যায়"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "বায়ুতে শব্দের বেগ পরম তাপমাত্রার বর্গমূলের সমানুপাতিক ($v \\propto \\sqrt{T}$)।",
+        "reasoning": "তাপমাত্রা বাড়লে অণুগুলোর গতিশক্তি বাড়ে, ফলে শব্দের বেগও বাড়ে।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 9,
+          "topic": "fundamentals-wave-types",
+          "primary": true
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a03-integral-display",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "মান নির্ণয় করো:\n\n$$\\int_0^1 x^2\\,dx$$",
+      "options": [
+        {
+          "text": "$\\frac{1}{3}$"
+        },
+        {
+          "text": "$\\frac{1}{2}$"
+        },
+        {
+          "text": "$1$"
+        },
+        {
+          "text": "$\\frac{2}{3}$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "$\\int x^n\\,dx = \\frac{x^{n+1}}{n+1}$ সূত্র ব্যবহার করে নির্দিষ্ট সমাকলন নির্ণয়।",
+        "reasoning": "$\\int_0^1 x^2\\,dx = \\left[\\frac{x^3}{3}\\right]_0^1 = \\frac{1}{3} - 0 = \\frac{1}{3}$।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 1,
+          "chapter": 10,
+          "topic": "definite-integrals-evaluation",
+          "primary": true
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a04-matrix-determinant",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "$A = \\begin{bmatrix} 2 & 1 \\\\ 3 & 4 \\end{bmatrix}$ হলে $|A|$ এর মান কত?",
+      "options": [
+        {
+          "text": "$5$"
+        },
+        {
+          "text": "$8$"
+        },
+        {
+          "text": "$11$"
+        },
+        {
+          "text": "$-5$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "$2 \\times 2$ ম্যাট্রিক্সের নির্ণায়ক: $\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix} = ad - bc$।",
+        "reasoning": "$|A| = 2 \\times 4 - 1 \\times 3 = 8 - 3 = 5$।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 1,
+          "chapter": 1,
+          "topic": "determinant-evaluation-properties",
+          "primary": true
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a05-lens-2f-raster",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "চিত্রে একটি উত্তল লেন্সের প্রধান অক্ষ, ফোকাস বিন্দু $F$ ও বক্রতা কেন্দ্র $2F$ এবং $2F$ বিন্দুতে রাখা একটি বস্তু দেখানো হয়েছে। প্রতিবিম্বের বৈশিষ্ট্য কী হবে?\n\n![উত্তল লেন্সের প্রধান অক্ষে F ও 2F বিন্দু এবং 2F বিন্দুতে রাখা বস্তু](asset:file:assets/web/lens-2f.webp)",
+      "options": [
+        {
+          "text": "বাস্তব, উল্টো ও বস্তুর সমান আকারের"
+        },
+        {
+          "text": "অবাস্তব, সোজা ও বড়"
+        },
+        {
+          "text": "বাস্তব, উল্টো ও ছোট"
+        },
+        {
+          "text": "অবাস্তব, উল্টো ও সমান আকারের"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "উত্তল লেন্সে বস্তু $2F$ বিন্দুতে থাকলে প্রতিবিম্বও লেন্সের অপর পাশে $2F$ বিন্দুতে গঠিত হয়।",
+        "reasoning": "এ অবস্থানে লেন্সের সমীকরণে $u = v = 2f$ হয়, তাই বিবর্ধন $m = -1$: প্রতিবিম্ব বাস্তব, উল্টো ও সমান আকারের।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 6,
+          "topic": "thin-lens-magnification",
+          "primary": true
+        }
+      ],
+      "assets": [
+        {
+          "ref": "file:assets/web/lens-2f.webp",
+          "file": "assets/original/lens-2f.png",
+          "altBn": "উত্তল লেন্সের প্রধান অক্ষে F ও 2F বিন্দু এবং 2F বিন্দুতে রাখা বস্তু",
+          "webFile": "assets/web/lens-2f.webp"
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a06-halogen-six-options",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "নিচের কোনটি হ্যালোজেন গ্রুপের মৌল নয়?",
+      "options": [
+        {
+          "text": "ফ্লোরিন"
+        },
+        {
+          "text": "ক্লোরিন"
+        },
+        {
+          "text": "ব্রোমিন"
+        },
+        {
+          "text": "আয়োডিন"
+        },
+        {
+          "text": "অ্যাস্টাটিন"
+        },
+        {
+          "text": "নিয়ন"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "পর্যায় সারণির ১৭ নম্বর গ্রুপের মৌলগুলো হ্যালোজেন: F, Cl, Br, I ও At।",
+        "reasoning": "নিয়ন (Ne) ১৮ নম্বর গ্রুপের নিষ্ক্রিয় গ্যাস, তাই এটি হ্যালোজেন নয়।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 1,
+          "chapter": 3,
+          "topic": "fundamentals-periodic-blocks",
+          "primary": true
+        }
+      ],
+      "answer": {
+        "correctOption": 6,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a07-cq-energy-nonstandard-marks",
+      "type": "CQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "MEDIUM",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 5,
+          "topic": "potential-energy-conservation",
+          "primary": true
+        }
+      ],
+      "stem": "$2\\,\\text{kg}$ ভরের একটি বস্তুকে ভূমি থেকে $5\\,\\text{m}$ উচ্চতায় স্থির অবস্থায় ধরে রাখা হলো। এরপর বস্তুটিকে ছেড়ে দেওয়া হলো। ($g = 9.8\\,\\text{m s}^{-2}$ ধরো)",
+      "subQuestions": [
+        {
+          "label": "KA",
+          "prompt": "কাজ-শক্তি উপপাদ্যটি বিবৃত করো।",
+          "marks": 2,
+          "cognitiveLevel": "KNOWLEDGE",
+          "answer": {
+            "text": "কোনো বস্তুর ওপর ক্রিয়াশীল লব্ধি বলের সম্পাদিত কাজ বস্তুটির গতিশক্তির পরিবর্তনের সমান।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "KHA",
+          "prompt": "ছেড়ে দেওয়ার আগে বস্তুটির বিভব শক্তি নির্ণয় করো।",
+          "marks": 2,
+          "cognitiveLevel": "COMPREHENSION",
+          "answer": {
+            "text": "বিভব শক্তি $U = mgh = 2 \\times 9.8 \\times 5 = 98\\,\\text{J}$।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GA",
+          "prompt": "ভূমিতে পৌঁছানোর মুহূর্তে বস্তুটির বেগ নির্ণয় করো।",
+          "marks": 3,
+          "cognitiveLevel": "APPLICATION",
+          "answer": {
+            "text": "শক্তির সংরক্ষণ সূত্রে, $\\frac{1}{2}mv^2 = mgh$। সুতরাং $v = \\sqrt{2gh} = \\sqrt{2 \\times 9.8 \\times 5} = \\sqrt{98} \\approx 9.9\\,\\text{m s}^{-1}$।",
+            "origin": "HUMAN"
+          }
+        },
+        {
+          "label": "GHA",
+          "prompt": "ছেড়ে দেওয়ার পর বস্তুটি $2.5\\,\\text{m}$ নিচে নামলে সেই মুহূর্তে বিভব শক্তি ও গতিশক্তির তুলনা করো।",
+          "marks": 3,
+          "cognitiveLevel": "HIGHER_ABILITY",
+          "answer": {
+            "text": "$2.5\\,\\text{m}$ নামার পর উচ্চতা $2.5\\,\\text{m}$, তাই $U = 2 \\times 9.8 \\times 2.5 = 49\\,\\text{J}$। গতিশক্তি $K = mg \\times 2.5 = 49\\,\\text{J}$। অর্থাৎ বিভব শক্তি ও গতিশক্তি সমান; মোট যান্ত্রিক শক্তি $49 + 49 = 98\\,\\text{J}$ অপরিবর্তিত থাকে।",
+            "origin": "HUMAN"
+          }
+        }
+      ],
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "LINT_WARNING",
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a08-circuit-1",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stimulus": {
+        "stimulusKey": "golden-real-stim-series-circuit",
+        "order": 1
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 3,
+          "topic": "resistor-combinations-circuits",
+          "primary": true
+        }
+      ],
+      "stem": "বর্তনীর তুল্য রোধ কত?",
+      "options": [
+        {
+          "text": "$6\\,\\Omega$"
+        },
+        {
+          "text": "$8\\,\\Omega$"
+        },
+        {
+          "text": "$2\\,\\Omega$"
+        },
+        {
+          "text": "$\\frac{4}{3}\\,\\Omega$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "শ্রেণি সমবায়ে তুল্য রোধ রোধগুলোর যোগফল।",
+        "reasoning": "$R = R_1 + R_2 = 4 + 2 = 6\\,\\Omega$।",
+        "origin": "HUMAN"
+      },
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a08-circuit-2",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stimulus": {
+        "stimulusKey": "golden-real-stim-series-circuit",
+        "order": 2
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 3,
+          "topic": "resistor-combinations-circuits",
+          "primary": true
+        }
+      ],
+      "stem": "বর্তনীতে প্রবাহিত তড়িৎ প্রবাহ কত?",
+      "options": [
+        {
+          "text": "$1\\,\\text{A}$"
+        },
+        {
+          "text": "$2\\,\\text{A}$"
+        },
+        {
+          "text": "$3\\,\\text{A}$"
+        },
+        {
+          "text": "$6\\,\\text{A}$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "ওহমের সূত্র: $I = V/R$।",
+        "reasoning": "$I = \\frac{12}{6} = 2\\,\\text{A}$। শ্রেণি সমবায়ে সব রোধে প্রবাহ সমান।",
+        "origin": "HUMAN"
+      },
+      "answer": {
+        "correctOption": 2,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a08-circuit-3",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stimulus": {
+        "stimulusKey": "golden-real-stim-series-circuit",
+        "order": 3
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 2,
+          "chapter": 3,
+          "topic": "resistor-combinations-circuits",
+          "primary": true
+        }
+      ],
+      "stem": "$R_2$ রোধের দুই প্রান্তের বিভব পার্থক্য কত?",
+      "options": [
+        {
+          "text": "$2\\,\\text{V}$"
+        },
+        {
+          "text": "$4\\,\\text{V}$"
+        },
+        {
+          "text": "$8\\,\\text{V}$"
+        },
+        {
+          "text": "$12\\,\\text{V}$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "রোধের বিভব পার্থক্য $V = IR$।",
+        "reasoning": "$V_2 = I R_2 = 2 \\times 2 = 4\\,\\text{V}$।",
+        "origin": "HUMAN"
+      },
+      "answer": {
+        "correctOption": 2,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a09-exam-only-quadratic",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "examOnly": true,
+      "stem": "$x^2 - 5x + 6 = 0$ সমীকরণের মূলদ্বয়ের যোগফল কত?",
+      "options": [
+        {
+          "text": "$5$"
+        },
+        {
+          "text": "$6$"
+        },
+        {
+          "text": "$-5$"
+        },
+        {
+          "text": "$1$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "দ্বিঘাত সমীকরণ $ax^2 + bx + c = 0$ এর মূলদ্বয়ের যোগফল $-\\frac{b}{a}$।",
+        "reasoning": "এখানে $a = 1,\\ b = -5$, তাই যোগফল $= -\\frac{-5}{1} = 5$।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "HMATH",
+          "paper": 2,
+          "chapter": 4,
+          "topic": "quadratic-roots-coefficients-symmetric",
+          "primary": true
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a10-family-a",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "একটি বস্তু স্থির অবস্থা থেকে $2\\,\\text{m s}^{-2}$ সমত্বরণে চলা শুরু করল। $5\\,\\text{s}$ পরে এর বেগ কত?",
+      "options": [
+        {
+          "text": "$5\\,\\text{m s}^{-1}$"
+        },
+        {
+          "text": "$10\\,\\text{m s}^{-1}$"
+        },
+        {
+          "text": "$15\\,\\text{m s}^{-1}$"
+        },
+        {
+          "text": "$20\\,\\text{m s}^{-1}$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "সমত্বরণে গতির সমীকরণ $v = u + at$।",
+        "reasoning": "$u = 0$ হওয়ায় $v = at = 2 \\times 5 = 10\\,\\text{m s}^{-1}$।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 3,
+          "topic": "linear-motion-equations",
+          "primary": true
+        }
+      ],
+      "family": {
+        "familyKey": "golden-real-family-constant-acceleration",
+        "variantType": "CONCEPT_SAME"
+      },
+      "answer": {
+        "correctOption": 2,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a10-family-b",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "একটি বস্তু স্থির অবস্থা থেকে $3\\,\\text{m s}^{-2}$ সমত্বরণে চলা শুরু করল। $5\\,\\text{s}$ পরে এর বেগ কত?",
+      "options": [
+        {
+          "text": "$5\\,\\text{m s}^{-1}$"
+        },
+        {
+          "text": "$10\\,\\text{m s}^{-1}$"
+        },
+        {
+          "text": "$15\\,\\text{m s}^{-1}$"
+        },
+        {
+          "text": "$20\\,\\text{m s}^{-1}$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "সমত্বরণে গতির সমীকরণ $v = u + at$।",
+        "reasoning": "$u = 0$ হওয়ায় $v = at = 3 \\times 5 = 15\\,\\text{m s}^{-1}$।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 3,
+          "topic": "linear-motion-equations",
+          "primary": true
+        }
+      ],
+      "family": {
+        "familyKey": "golden-real-family-constant-acceleration",
+        "variantType": "NUMBERS_CHANGED"
+      },
+      "answer": {
+        "correctOption": 3,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a11-electron-three-appearances",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [
+        {
+          "body": "DHA",
+          "examKind": "HSC_BOARD",
+          "year": 2019,
+          "subject": "CHEM",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "7",
+          "sortKey": 7,
+          "citation": "Golden Dataset test appearance: not a verified board citation"
+        },
+        {
+          "body": "RAJ",
+          "examKind": "HSC_BOARD",
+          "year": 2021,
+          "subject": "CHEM",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "12",
+          "sortKey": 12,
+          "citation": "Golden Dataset test appearance: not a verified board citation"
+        },
+        {
+          "body": "CUM",
+          "examKind": "HSC_BOARD",
+          "year": 2022,
+          "subject": "CHEM",
+          "paper": 1,
+          "section": "MCQ",
+          "set": null,
+          "questionNumber": "5",
+          "sortKey": 5,
+          "citation": "Golden Dataset test appearance: not a verified board citation"
+        }
+      ],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "নিচের কোন কণিকাটির ভর সবচেয়ে কম?",
+      "options": [
+        {
+          "text": "প্রোটন"
+        },
+        {
+          "text": "নিউট্রন"
+        },
+        {
+          "text": "ইলেকট্রন"
+        },
+        {
+          "text": "আলফা কণা"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "ইলেকট্রনের ভর প্রায় $9.11 \\times 10^{-31}\\,\\text{kg}$, যা প্রোটন বা নিউট্রনের ভরের প্রায় $\\frac{1}{1836}$ অংশ।",
+        "reasoning": "আলফা কণা দুটি প্রোটন ও দুটি নিউট্রনের সমষ্টি, তাই সবচেয়ে ভারী; ইলেকট্রনের ভর সবচেয়ে কম।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "CHEM",
+          "paper": 1,
+          "chapter": 2,
+          "topic": "fundamentals-atomic-particles-isotopes",
+          "primary": true
+        }
+      ],
+      "answer": {
+        "correctOption": 3,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a12-english-scalar",
+      "type": "MCQ",
+      "language": "EN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "Which of the following is a scalar quantity?",
+      "options": [
+        {
+          "text": "Velocity"
+        },
+        {
+          "text": "Force"
+        },
+        {
+          "text": "Speed"
+        },
+        {
+          "text": "Displacement"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "A scalar has magnitude only; a vector has magnitude and direction.",
+        "reasoning": "Speed has no direction, so it is a scalar. Velocity, force and displacement are vectors.",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 2,
+          "topic": "fundamentals-vector-types",
+          "primary": true
+        }
+      ],
+      "answer": {
+        "correctOption": 3,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    },
+    {
+      "importKey": "golden-real-a13-dot-product-two-mappings",
+      "type": "MCQ",
+      "language": "BN",
+      "isSample": false,
+      "difficulty": "EASY",
+      "appearances": [],
+      "rights": {
+        "rightsStatus": "ORIGINAL",
+        "sourceType": "TEAM_ORIGINAL",
+        "sourceNote": "Golden Dataset: authored for the Golden Dataset, awaiting founder spot-check"
+      },
+      "stem": "$\\vec{A} = 2\\hat{i} + 3\\hat{j}$ এবং $\\vec{B} = \\hat{i} - \\hat{j}$ হলে $\\vec{A} \\cdot \\vec{B}$ এর মান কত?",
+      "options": [
+        {
+          "text": "$-1$"
+        },
+        {
+          "text": "$1$"
+        },
+        {
+          "text": "$5$"
+        },
+        {
+          "text": "$-5$"
+        }
+      ],
+      "explanation": {
+        "tier": 1,
+        "concept": "দুটি ভেক্টরের ডট গুণফল = অনুরূপ উপাংশগুলোর গুণফলের সমষ্টি।",
+        "reasoning": "$\\vec{A} \\cdot \\vec{B} = (2)(1) + (3)(-1) = 2 - 3 = -1$।",
+        "origin": "HUMAN"
+      },
+      "mappings": [
+        {
+          "subject": "PHY",
+          "paper": 1,
+          "chapter": 2,
+          "topic": "dot-product-projection",
+          "primary": true
+        },
+        {
+          "subject": "HMATH",
+          "paper": 1,
+          "chapter": 2,
+          "topic": "dot-product-angle-orthogonality",
+          "primary": false
+        }
+      ],
+      "answer": {
+        "correctOption": 1,
+        "keySource": "TEAM"
+      },
+      "triage": {
+        "status": "NOT_RUN",
+        "codes": [
+          "NOT_SOLVED"
+        ]
+      }
+    }
+  ],
+  "cli": {
+    "version": "0.2.0",
+    "katexVersion": "0.19.1"
+  }
+}

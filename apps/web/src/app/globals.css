@@ -183,6 +183,13 @@ html:has(dialog[open]) {
   .rich .katex {
     white-space: nowrap;
   }
+  /* A paragraph or list item that holds a long inline formula (decorateRich marks it) scrolls sideways inside itself instead of widening a 360 px page. */
+  .rich .math-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+  }
   /* Right fade only while there is more to scroll: the `local` cover (--rich-bg = the surface behind the text) hides the `scroll` shade at the end. */
   .rich .katex-display,
   .rich .table-scroll {
