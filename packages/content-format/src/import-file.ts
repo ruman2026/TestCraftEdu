@@ -468,7 +468,7 @@ function staticChecks(r: ImportRecord): ImportMessage[] {
     const n = r.options.length;
     const seen = new Map<string, number>();
     r.options.forEach((o, i) => {
-      const key = normalizeForHash(stripFlags(o.text));
+      const key = normalizeForHash(stripFlags(o.text), { keepDelimiters: true });
       const first = seen.get(key);
       if (first !== undefined)
         m.push(err('OPTION_DUPLICATE', `options[${i}].text`, `is the same as option ${first + 1}`));

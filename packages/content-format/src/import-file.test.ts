@@ -156,6 +156,24 @@ describe('validateImportDocument', () => {
     expect(dupOpt.messages.find((m) => m.code === 'OPTION_DUPLICATE')?.field).toBe(
       'options[1].text',
     );
+    const dupFields = (texts: string[]) =>
+      first(doc([mcq({ options: texts.map((text) => ({ text })) })])).messages.filter(
+        (m) => m.code === 'OPTION_DUPLICATE',
+      );
+    // intervals that differ only in bracket type are different options (Golden Dataset, frb27)
+    expect(dupFields(['$(-3, 3)$', '$[-3, 3]$', '$(-3, 3]$', '$[-3, 3)$'])).toEqual([]);
+    expect(dupFields(['$[-1, 1]$', '$[0, 2]$', '$(0, 2]$', '$(-1, 1)$'])).toEqual([]);
+    expect(
+      dupFields([
+        '$\\left(-\\infty, -\\frac{3}{5}\\right] \\cup \\left[\\frac{1}{3}, \\infty\\right)$',
+        '$\\left(-\\infty, -\\frac{3}{5}\\right) \\cup \\left[\\frac{1}{3}, \\infty\\right)$',
+        '$\\left(-\\infty, -\\frac{3}{5}\\right) \\cup \\left(\\frac{1}{3}, \\infty\\right)$',
+      ]),
+    ).toEqual([]);
+    // a genuine duplicate (same brackets, different spacing and label) is still caught
+    expect(dupFields(['$[0, 2]$', '$(0, 2]$', 'ক) $[0,  2]$']).map((m) => m.field)).toEqual([
+      'options[2].text',
+    ]);
     const range = first(doc([mcq({ answer: { correctOption: 5, keySource: 'BOOK_KEY' } })]));
     expect(codes(range.messages)).toContain('ERROR:ANSWER_OUT_OF_RANGE');
     const notes = first(
