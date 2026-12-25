@@ -52,6 +52,9 @@ import type { LivePreview } from '@/components/exam/live/live-exam';
 import * as rm from './report-mocks';
 import { ReportButton } from '@/components/student/report-button';
 import { MyReportsView } from '@/components/student/my-reports-view';
+import { MeView, ProgressView } from '@/components/student/me-views';
+import { NoticesView } from '@/components/student/notices-view';
+import * as dm from './me-mocks';
 import {
   ReportsQueueView,
   type ReportsQueueStatus,
@@ -1636,6 +1639,61 @@ export const ENTRIES: readonly Entry[] = [
           key={state}
           values={{ displayName: 'রহিম উদ্দিন', hscYear: 2026, dailyGoal: 30, uiLanguage: 'BN' }}
           preview={{ deleteOpen: true, deleteFailed: state === 'failed' }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-09',
+    title: 'STU-09 Me hub / dashboard',
+    route: '/me',
+    states: ['populated', 'new-student', 'loading', 'offline', 'error'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me">
+        <MeView
+          key={state}
+          data={state === 'new-student' ? dm.MOCK_ME_EMPTY : dm.MOCK_ME}
+          preview={{
+            state:
+              state === 'loading' || state === 'offline' || state === 'error' ? state : undefined,
+          }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-10',
+    title: 'STU-10 Subject progress',
+    route: '/me/progress/[subject]',
+    states: ['populated', 'empty', 'loading', 'offline', 'error'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me/progress/physics">
+        <ProgressView
+          key={state}
+          data={state === 'empty' ? dm.MOCK_PROGRESS_EMPTY : dm.MOCK_PROGRESS}
+          preview={{
+            state:
+              state === 'loading' || state === 'offline' || state === 'error' ? state : undefined,
+          }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-14',
+    title: 'STU-14 Notices',
+    route: '/me/notices',
+    states: ['populated', 'expanded', 'empty', 'loading', 'offline', 'error'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me/notices">
+        <NoticesView
+          key={state}
+          data={state === 'empty' ? { items: [], unread: 0 } : dm.MOCK_NOTICES}
+          preview={{
+            state:
+              state === 'loading' || state === 'offline' || state === 'error' ? state : undefined,
+            open: state === 'expanded' ? [dm.MOCK_NOTICES.items[0]?.id ?? ''] : [],
+          }}
         />
       </StudentShell>
     ),

@@ -250,6 +250,12 @@ const SCREENS: Shot[] = [
   { entry: 'stu-15', states: ['idle', 'saved', 'invalid', 'error', 'offline'] },
   { entry: 'ov-20', states: ['open', 'failed'] },
   { entry: 'stu-13', states: ['populated', 'loading', 'empty', 'offline', 'error'] },
+  { entry: 'stu-09', states: ['populated', 'new-student', 'loading', 'offline', 'error'] },
+  { entry: 'stu-10', states: ['populated', 'empty', 'loading', 'offline', 'error'] },
+  {
+    entry: 'stu-14',
+    states: ['populated', 'expanded', 'empty', 'loading', 'offline', 'error'],
+  },
   { entry: 'adm-14', states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'] },
   {
     entry: 'ov-11',
@@ -386,6 +392,9 @@ for (const entry of [
   'stu-12',
   'stu-15',
   'stu-13',
+  'stu-09',
+  'stu-10',
+  'stu-14',
   'adm-14',
   'adm-23',
   'adm-24',
@@ -546,4 +555,29 @@ test('kitchen sink contrast table has no failures', async ({ page }) => {
   await page.goto('/_preview/kitchen');
   await expect(page.getByText('FAIL')).toHaveCount(0);
   await page.screenshot({ path: path.join(OUT, 'kitchen-1280.png'), fullPage: true });
+});
+
+// P2-S7 carry-over (PR #42): OV-15 "জমা দাও" must hand over to OV-16 and STAY open. The grid <dialog>'s native close
+// event fires after the next render; it used to reset the sheet state and shut OV-16 a frame after it opened. Only a
+// real browser fires that event, so this is checked here, after a wait that outlasts it (not with a retrying matcher,
+// which could pass in the instant OV-16 is open).
+test('stu-06 grid: "জমা দাও" opens OV-16 and it stays open', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/stu-06?state=grid&lang=bn');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByTestId('exam-grid')).toBeVisible();
+  await page
+    .locator('dialog:has([data-testid="exam-grid"])')
+    .getByRole('button', { name: 'জমা দাও' })
+    .click();
+  await page.waitForTimeout(400);
+  const sheets = await page.evaluate(() =>
+    [...document.querySelectorAll('dialog')].map((d) => ({
+      open: d.open,
+      confirm: !!d.querySelector('[data-testid="submit-counts"]'),
+      grid: !!d.querySelector('[data-testid="exam-grid"]'),
+    })),
+  );
+  expect(sheets.find((d) => d.confirm)?.open, 'OV-16 is open').toBe(true);
+  expect(sheets.find((d) => d.grid)?.open, 'OV-15 is closed').toBe(false);
 });

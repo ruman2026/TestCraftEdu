@@ -20,6 +20,10 @@ export const STUDENT_ROUTES = {
   bookmarks: '/me/bookmarks', // STU-12 (P2-S4)
   settings: '/me/settings', // STU-15 (P2-S4)
   reports: '/me/reports', // STU-13 (P2-S5)
+  notices: '/me/notices', // STU-14 (P2-S7)
+  me: '/me', // STU-09 (P2-S7)
+  practice: '/practice', // STU-01
+  progress: (subjectSlug: string) => `/me/progress/${encodeURIComponent(subjectSlug)}`, // STU-10 (P2-S7)
   devices: '/me/devices', // AUTH-06
   board: (bodySlug: string) => `/board/${encodeURIComponent(bodySlug)}`, // PUB-03 (P2-S1c)
   question: (publicCode: string) => `/q/${publicCode}`, // PUB-07

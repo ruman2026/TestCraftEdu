@@ -778,10 +778,6 @@ export const bn = {
       examsHint: 'সময় ধরে MCQ পরীক্ষা দাও', // DRAFT
       mistakes: 'আমার ভুলগুলো', // DOC (PUB-01)
       mistakesHint: 'যেগুলো ভুল হয়েছিল, আবার ঝালিয়ে নাও', // DRAFT
-      bookmarks: 'বুকমার্ক', // DRAFT (STU-12)
-      bookmarksHint: 'যেগুলো পরে দেখবে বলে রেখেছ', // DRAFT
-      settings: 'সেটিংস', // DRAFT (STU-15)
-      settingsHint: 'নাম, লক্ষ্য আর ভাষা বদলাও', // DRAFT
     },
     question: {
       titleChapter: '{paper} · {chapter}', // founder-approved (P2-S1b review)
@@ -1187,6 +1183,61 @@ export const bn = {
         IN_EXAM: 'আগে পরীক্ষাটা শেষ করো', // DOC (G.9)
         RATE_LIMITED: 'একটু পরে আবার চেষ্টা করো', // DOC
       },
+    },
+    me: {
+      title: 'আমি', // DRAFT (STU-09)
+      planFree: 'ফ্রি প্ল্যান', // DRAFT
+      hscYear: 'এইচএসসি {year}', // DRAFT
+      subjectsTitle: 'বিষয়ের অগ্রগতি', // DRAFT
+      subjectsEmpty: 'প্রশ্ন যোগ হলে বিষয়ের অগ্রগতি এখানে দেখাবে', // DRAFT
+      subjectCount: '{answered}/{total} প্রশ্ন', // DRAFT
+      subjectBar: '{name}: {percent}% সম্পন্ন', // DRAFT (aria)
+      weakTitle: 'দুর্বল অধ্যায়', // DOC (C.10)
+      weakEmpty: '১০টা প্রশ্ন করলেই দুর্বল অধ্যায় দেখাবে', // DOC (STU-09)
+      weakBadge: 'দুর্বল', // DRAFT
+      weakAccuracy: 'নির্ভুলতা {n}% · {answers}টি উত্তর', // DRAFT
+      practice: 'অনুশীলন করো', // DOC (STU-09)
+      examsTitle: 'শেষ তিনটি পরীক্ষা', // DRAFT
+      examsEmpty: 'এখনো কোনো পরীক্ষা দাওনি', // DRAFT
+      examsAction: 'পরীক্ষা দাও', // DRAFT
+      score: '{n}/{max}', // DRAFT
+      scoreHeld: 'ফল পরে আসবে', // DRAFT
+      examNoScore: 'জমা হয়নি', // DRAFT
+      noticeTitle: 'নোটিশ', // DRAFT
+      noticeNew: 'নতুন', // DRAFT (STU-14)
+      linksTitle: 'আমার জিনিসপত্র', // DRAFT
+      bookmarks: 'বুকমার্ক', // DRAFT
+      mistakes: 'আমার ভুলগুলো', // DRAFT
+      reports: 'আমার রিপোর্ট', // DRAFT
+      notices: 'নোটিশ', // DRAFT
+      settings: 'সেটিংস', // DRAFT
+      devices: 'ডিভাইস', // DRAFT
+      loading: 'তোমার পাতা আসছে', // DRAFT
+      failed: 'পাতাটা আনা যায়নি।', // DRAFT
+      offline: 'নেট নেই। আগে যা এসেছিল তা দেখানো হচ্ছে।', // DRAFT
+      progressTitle: '{subject} · অগ্রগতি', // DRAFT (STU-10)
+      progressBack: 'আমি', // DRAFT
+      progressEmpty: 'এই বিষয়ে এখনো কিছু করোনি', // DOC (STU-10)
+      progressEmptyAction: 'অনুশীলন শুরু করো', // DRAFT
+      noQuestions: 'এই অধ্যায়ে এখনো প্রশ্ন যোগ হয়নি', // DRAFT
+      chapterDone: '{answered}/{total} প্রশ্ন · {percent}%', // DRAFT
+      accuracy: 'নির্ভুলতা {n}%', // DRAFT
+      accuracyNone: 'এখনো উত্তর দাওনি', // DRAFT
+      reference: 'রেফারেন্স', // DRAFT
+    },
+    notices: {
+      title: 'নোটিশ', // DOC (STU-14)
+      empty: 'কোনো নোটিশ নেই', // DOC (STU-14)
+      unread: 'নতুন', // DOC (STU-14)
+      read: 'পড়া হয়েছে', // DRAFT
+      pinned: 'পিন করা', // DRAFT
+      expand: 'পুরোটা পড়ো', // DRAFT
+      collapse: 'গুটিয়ে নাও', // DRAFT
+      loading: 'নোটিশ আসছে', // DRAFT
+      failed: 'নোটিশ আনা যায়নি।', // DRAFT
+      offline: 'নেট নেই। আগে যা এসেছিল তা দেখানো হচ্ছে।', // DRAFT
+      dismiss: 'নোটিশটা সরিয়ে দাও', // DRAFT (Home line)
+      openAll: 'সব নোটিশ', // DRAFT
     },
     reports: {
       title: 'আমার রিপোর্ট', // DRAFT

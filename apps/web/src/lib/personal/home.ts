@@ -3,7 +3,29 @@ import { PUBLIC_QUESTION_WHERE, SINGLE_PAPER_SLUG } from '@/dto/public/questions
 import { practiceHref } from '@/dto/student/practice-session';
 import { homeStripsSchema, type HomeStrips } from '@/dto/student/personal';
 import { authorize, type AuthUser } from '../auth/authorize';
-import { addDays, computeStreak, dhakaKey, STREAK_WINDOW_DAYS } from './streak';
+import { latestPinnedNotice } from '../notices/notices';
+import { addDays, computeStreak, dhakaKey, STREAK_WINDOW_DAYS, type Streak } from './streak';
+
+/** How far back the goal and streak read (the streak walk is bounded by this). */
+export const activitySince = (today: string) =>
+  new Date(`${addDays(today, -STREAK_WINDOW_DAYS)}T00:00:00Z`);
+
+/** Today's goal figures and the streak from the student's DailyActivity rows (Asia/Dhaka days; PRD C.10). */
+export function goalAndStreak(
+  dailyGoal: number,
+  days: ReadonlyArray<{ day: Date; answered: number; goalMet: boolean }>,
+  today: string,
+): { goal: number; answered: number; met: boolean; streak: Streak } {
+  const key = (day: Date) => day.toISOString().slice(0, 10);
+  const todayRow = days.find((r) => key(r.day) === today);
+  const answered = todayRow?.answered ?? 0;
+  return {
+    goal: dailyGoal,
+    answered,
+    met: todayRow?.goalMet === true || answered >= dailyGoal,
+    streak: computeStreak(new Set(days.filter((r) => r.goalMet).map((r) => key(r.day))), today),
+  };
+}
 
 // Home strips for a signed-in student (PRD C.10; PUB-01): where they stopped, today's goal, the streak. Read after
 // hydration through a no-store API; the ISR page never has any of it. Deterministic and server-computed (C.10).
@@ -22,7 +44,7 @@ export async function loadHomeStrips(
     return unauth ? { status: 401, code: 'LOGIN_REQUIRED' } : { status: 403, code: 'FORBIDDEN' };
   }
   const today = dhakaKey(now);
-  const since = new Date(`${addDays(today, -STREAK_WINDOW_DAYS)}T00:00:00Z`);
+  const since = activitySince(today);
 
   const [me, days, last] = await Promise.all([
     prisma.user.findUnique({ where: { id: user.id }, select: { dailyGoal: true } }),
@@ -74,14 +96,8 @@ export async function loadHomeStrips(
     }),
   ]);
 
-  const goal = me?.dailyGoal ?? 30;
-  const key = (day: Date) => day.toISOString().slice(0, 10);
-  const todayRow = days.find((r) => key(r.day) === today);
-  const answered = todayRow?.answered ?? 0;
-  const streak = computeStreak(
-    new Set(days.filter((r) => r.goalMet).map((r) => key(r.day))),
-    today,
-  );
+  const { goal, streak, answered, met } = goalAndStreak(me?.dailyGoal ?? 30, days, today);
+  const notice = await latestPinnedNotice(prisma, user, now);
 
   const m = last?.question.mappings[0];
   const paper = m?.chapter.paper;
@@ -104,11 +120,9 @@ export async function loadHomeStrips(
     status: 200,
     body: homeStripsSchema.parse({
       resume,
-      goal: { answered, goal, met: todayRow?.goalMet === true || answered >= goal },
-      streak: {
-        days: streak.days,
-        freezeAvailable: streak.freezeAvailable,
-      },
+      goal: { answered, goal, met },
+      streak: { days: streak.days, freezeAvailable: streak.freezeAvailable },
+      notice,
     }),
   };
 }

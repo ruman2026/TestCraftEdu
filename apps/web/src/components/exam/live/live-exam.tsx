@@ -23,6 +23,7 @@ import type { AttemptStateDTO, ExamItemDTO } from '@/dto/exam/attempt';
 import { fmt, formatCount } from '@/i18n';
 import { useOnline } from '@/lib/use-online';
 import { claim, getAttempt, saveBatch, submit } from './api';
+import { sheetAfterClose, sheetAfterGridSubmit } from './sheets';
 import { clearQueue, deviceId, idbAvailable, loadQueue, saveQueue } from './idb';
 import {
   acknowledge,
@@ -615,7 +616,12 @@ export function LiveExam({ attemptId, preview }: { attemptId: string; preview?: 
         </div>
       </nav>
 
-      <Dialog open={sheet === 'grid'} onClose={() => setSheet('none')} title={t.grid.title} wide>
+      <Dialog
+        open={sheet === 'grid'}
+        onClose={() => setSheet((s) => sheetAfterClose(s, 'grid'))}
+        title={t.grid.title}
+        wide
+      >
         <ul className="grid grid-cols-5 gap-2" data-testid="exam-grid">
           {items.map((it, i) => {
             const answered = !!q?.choices[it.itemId];
@@ -654,14 +660,20 @@ export function LiveExam({ attemptId, preview }: { attemptId: string; preview?: 
         <p className="text-caption text-ink-muted">
           {t.grid.answered} · {t.grid.unanswered} · {t.grid.marked}
         </p>
-        <Button variant="secondary" fullWidth onClick={() => setSheet('submit')} disabled={locked}>
+        <Button
+          variant="secondary"
+          fullWidth
+          onClick={() => setSheet(sheetAfterGridSubmit)}
+          disabled={locked}
+          data-testid="grid-submit"
+        >
           {t.runner.submit}
         </Button>
       </Dialog>
 
       <Dialog
         open={sheet === 'submit'}
-        onClose={() => !submitting && setSheet('none')}
+        onClose={() => !submitting && setSheet((s) => sheetAfterClose(s, 'submit'))}
         title={t.submitSheet.title}
       >
         <p className="text-ui text-ink-muted" data-testid="submit-counts">
@@ -687,7 +699,11 @@ export function LiveExam({ attemptId, preview }: { attemptId: string; preview?: 
         </div>
       </Dialog>
 
-      <Dialog open={sheet === 'leave'} onClose={() => setSheet('none')} title={t.title}>
+      <Dialog
+        open={sheet === 'leave'}
+        onClose={() => setSheet((s) => sheetAfterClose(s, 'leave'))}
+        title={t.title}
+      >
         <p className="text-ui text-ink-muted">{t.leaveSheet.body}</p>
         <div className="flex flex-col gap-2">
           <Button fullWidth onClick={() => setSheet('none')}>

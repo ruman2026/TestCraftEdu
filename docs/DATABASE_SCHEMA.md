@@ -130,6 +130,20 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 | Streak freeze | — | no table: derived from `DailyActivity.goalMet` days (see `lib/personal/streak.ts`) |
 | Rollback guard | E.8 | `Bookmark` registers a question reference check in `imports/rollback.ts` (moved out of `PENDING_REFERENCE_TABLES`) |
 
+### 0.8 As built (P2-S7): notices
+
+`0015_notices` adds `Notice` and `NoticeRead` (PRD C.11, D.5), `NoticeAudience` and `NoticeStatus`. New tables inherit the `app_web` / `app_worker` default grants from `0007_roles`; `pdf_worker` gets none. Deviations to carry into the PR description:
+
+| Item | Draft | As built |
+| --- | --- | --- |
+| `Notice` | id, title, body, audience, startsAt, endsAt, isPinned, status, createdById, createdAt | same, plus nullable `audienceHscYear` for C.11's "by HSC year" audience |
+| `NoticeAudience` | all, students, teachers, Premium, by HSC year | `ALL, STUDENTS, TEACHERS, PREMIUM, HSC_YEAR`. `PREMIUM` matches nobody until plans exist (P2-S8) |
+| `NoticeStatus` | — | `DRAFT, PUBLISHED, ARCHIVED`; a notice is active while `PUBLISHED` and `startsAt <= now < endsAt` (`endsAt` null = no end) |
+| `NoticeRead` | PK `(userId, noticeId)`, readAt | same; written with `createMany skipDuplicates` (ON CONFLICT DO NOTHING), so the first `readAt` is kept |
+| CHECKs | — | `Notice_audience_year_check` (`audience = 'HSC_YEAR'` iff `audienceHscYear` is set), `Notice_window_check` (`endsAt > startsAt`), `Notice_size_check` (title 1..120, body 1..2000 chars) |
+| Indexes | — | `Notice [status, startsAt desc]`, `Notice [createdById]`, `NoticeRead [noticeId]` |
+| Foreign keys | — | all `ON DELETE RESTRICT` |
+
 ### P2-S6a (migration `0013_exam_engine`): exam engine
 
 - `Exam`, `ExamQuestion`, `ExamAttempt`, `AttemptItem` and the partial unique index `attempt_one_open` (one `IN_PROGRESS` attempt per exam and user) already exist from `0009`; `0013` adds only `AttemptAnswer`, `AttemptEvent` and `AttemptCorrectionNotice`.
