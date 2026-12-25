@@ -56,21 +56,29 @@ beforeEach(async () => {
   await prisma.dailyActivity.deleteMany();
 });
 
-const CUSTOM = {
+interface Custom {
+  subject: string;
+  paper: string;
+  chapters: string[];
+  count: number;
+  durationMinutes: number;
+  negativeMarks: 0 | 0.25 | 0.5;
+}
+const CUSTOM: Custom = {
   subject: 'physics',
   paper: 'p1',
   chapters: ['c1'],
   count: 10,
   durationMinutes: 20,
   negativeMarks: 0,
-} as const;
+};
 
-async function newExam(user = student, over: Partial<typeof CUSTOM> & { count?: number } = {}) {
-  const r = await createCustomExam(prisma, user, { ...CUSTOM, chapters: [...CUSTOM.chapters], ...over }, T0);
+async function newExam(user = student, over: Partial<Custom> = {}) {
+  const r = await createCustomExam(prisma, user, { ...CUSTOM, ...over }, T0);
   if (r.status !== 201) throw new Error(`create failed ${JSON.stringify(r)}`);
   return r.body;
 }
-async function begin(user = student, device = DEV_A, over: Partial<typeof CUSTOM> = {}, now = T0) {
+async function begin(user = student, device = DEV_A, over: Partial<Custom> = {}, now = T0) {
   const { examId } = await newExam(user, over);
   const s = await startAttempt(prisma, user, { examId, deviceId: device }, null, now);
   if (s.status !== 200) throw new Error(`start failed ${JSON.stringify(s)}`);
