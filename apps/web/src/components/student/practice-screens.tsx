@@ -381,18 +381,19 @@ export function PracticeSessionScreen({
 
       {view.kind === 'ready' && !finished && item && (
         <>
-          <p
-            className="num text-ui text-ink-muted"
-            aria-label={fmt(p.progressLabel, {
-              i: formatCount(index + 1, lang),
-              n: formatCount(items.length, lang),
-            })}
-            data-testid="practice-progress"
-          >
-            {fmt(p.progress, {
-              i: formatCount(index + 1, lang),
-              n: formatCount(items.length, lang),
-            })}
+          <p className="text-ui text-ink-muted" data-testid="practice-progress">
+            <span aria-hidden="true" className="num">
+              {fmt(p.progress, {
+                i: formatCount(index + 1, lang),
+                n: formatCount(items.length, lang),
+              })}
+            </span>
+            <span className="sr-only">
+              {fmt(p.progressLabel, {
+                i: formatCount(index + 1, lang),
+                n: formatCount(items.length, lang),
+              })}
+            </span>
           </p>
           <div className="flex flex-col gap-6" key={item.question.publicCode}>
             {item.question.type === 'MCQ' ? (

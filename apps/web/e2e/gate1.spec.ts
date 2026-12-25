@@ -172,6 +172,25 @@ const SCREENS: Shot[] = [
   { entry: 'pub-11', states: ['success', 'empty', 'loading-more', 'more-error'] },
   { entry: 'pub-12', states: ['success', 'empty'] },
   { entry: 'pub-15', states: ['success'] },
+  {
+    entry: 'pub-07-check',
+    states: ['idle', 'selected', 'checked-wrong', 'checked-correct', 'offline'],
+  },
+  { entry: 'stu-01', states: ['signed-in', 'guest', 'guest-login-sheet', 'empty'] },
+  {
+    entry: 'stu-02',
+    states: [
+      'question',
+      'checked-wrong',
+      'cq',
+      'summary',
+      'loading',
+      'empty',
+      'guest-limit',
+      'rate-limited',
+      'error',
+    ],
+  },
   { entry: 'ov-09', states: ['open'] },
   { entry: 'ov-10', states: ['open'] },
   { entry: 'sys-01', states: ['student', 'staff'] },
@@ -238,6 +257,8 @@ for (const entry of [
   'pub-07',
   'pub-11',
   'pub-15',
+  'stu-01',
+  'stu-02',
   'auth-02',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {

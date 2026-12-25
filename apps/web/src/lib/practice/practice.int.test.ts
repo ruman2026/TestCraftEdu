@@ -479,8 +479,8 @@ describe('STU-01 hub and N.7', () => {
     const subject = hub?.subjects.find((s) => s.slug === 'physics');
     const c1 = subject?.papers[0]?.chapters.find((c) => c.slug === 'c1');
     expect(c1?.questionCount).toBe(23); // 22 MCQ + 1 CQ
-    expect(c1?.completion).toBe(8); // 2 of 23
-    expect(subject?.completion).toBe(8);
+    expect(c1?.completion).toBe(9); // 2 of 22 public MCQs (only MCQ checks record state)
+    expect(subject?.completion).toBe(9);
     expect(subject?.papers[0]?.chapters.find((c) => c.slug === 'c2')).toMatchObject({
       questionCount: 0,
       completion: 0,
@@ -548,5 +548,19 @@ describe('a new version (N.4.1 #8): positions resolve against the version shown'
     });
     expect(s.lastVersionId).toBe(q.currentVersionId);
     expect(s.lastSelectedOption?.questionVersionId).toBe(q.currentVersionId);
+  });
+});
+
+describe('roles (C.0: practice.use is every signed-in role)', () => {
+  it('a teacher and a content admin can check, build a session and open the hub; their state is their own', async () => {
+    for (const roles of [['TEACHER'], ['CONTENT_ADMIN']] as const) {
+      const u = await makeUser(prisma, { roles: [...roles] });
+      expect((await checkPracticeAnswer(prisma, ask(14, 1), asUser(u))).status, roles[0]).toBe(200);
+      expect((await buildPracticeSession(prisma, CHAPTER, 'r', userCaller(u))).status).toBe(200);
+      const hub = await loadPracticeHub(prisma, u);
+      expect(hub?.signedIn).toBe(true);
+      expect(await prisma.userQuestionState.count({ where: { userId: u.id } })).toBe(1);
+    }
+    expect(await prisma.userQuestionState.count({ where: { userId: student.id } })).toBe(0);
   });
 });
