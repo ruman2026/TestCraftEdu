@@ -506,6 +506,15 @@ export async function listHscSubjects(db: Db) {
   });
 }
 
+/**
+ * The paper segment of an /hsc URL (PRD K.7), as on board pages: `single` is a subject's one paper (paperNo 0,
+ * e.g. ICT), any other slug a numbered paper, so `/hsc/ict/<paper slug>` never duplicates `/hsc/ict/single`.
+ */
+const hscPaperWhere = (paperSlug: string): Prisma.PaperWhereInput =>
+  paperSlug === SINGLE_PAPER_SLUG ? { paperNo: 0 } : { slug: paperSlug, paperNo: { not: 0 } };
+const hscPaperSlug = (p: { slug: string; paperNo: number }) =>
+  p.paperNo === 0 ? SINGLE_PAPER_SLUG : p.slug;
+
 export async function listHscPapers(db: Db, subjectSlug: string) {
   const subject = await db.subject.findFirst({
     where: hscSubjectWhere(subjectSlug),
@@ -515,7 +524,7 @@ export async function listHscPapers(db: Db, subjectSlug: string) {
       nameBn: true,
       papers: {
         where: { status: 'ACTIVE' },
-        select: { id: true, slug: true, nameBn: true, nameEn: true },
+        select: { id: true, slug: true, paperNo: true, nameBn: true, nameEn: true },
         orderBy: [{ sortOrder: 'asc' }, { paperNo: 'asc' }],
         take: 10,
       },
@@ -535,22 +544,27 @@ function hscPapersOut(
   subject: {
     slug: string;
     nameBn: string;
-    papers: { id: string; slug: string; nameBn: string; nameEn: string }[];
+    papers: { id: string; slug: string; paperNo: number; nameBn: string; nameEn: string }[];
   },
   counts: Map<string, number>,
 ) {
   return hscPaperListSchema.parse({
     subject: { slug: subject.slug, nameBn: subject.nameBn },
-    items: subject.papers.map(({ id, ...p }) => ({ ...p, questionCount: counts.get(id) ?? 0 })),
+    items: subject.papers.map(({ id, paperNo, ...p }) => ({
+      ...p,
+      slug: hscPaperSlug({ slug: p.slug, paperNo }),
+      questionCount: counts.get(id) ?? 0,
+    })),
   });
 }
 
 async function findHscPaper(db: Db, subjectSlug: string, paperSlug: string) {
   return db.paper.findFirst({
-    where: { slug: paperSlug, status: 'ACTIVE', subject: hscSubjectWhere(subjectSlug) },
+    where: { ...hscPaperWhere(paperSlug), status: 'ACTIVE', subject: hscSubjectWhere(subjectSlug) },
     select: {
       id: true,
       slug: true,
+      paperNo: true,
       nameBn: true,
       subject: { select: { slug: true, nameBn: true } },
     },
@@ -575,7 +589,7 @@ export async function listHscChapters(db: Db, subjectSlug: string, paperSlug: st
   );
   return hscChapterListSchema.parse({
     subject: paper.subject,
-    paper: { slug: paper.slug, nameBn: paper.nameBn },
+    paper: { slug: hscPaperSlug(paper), nameBn: paper.nameBn },
     items: chapters.map(({ id, ...c }) => ({ ...c, questionCount: counts.get(id) ?? 0 })),
   });
 }
@@ -585,14 +599,23 @@ async function findHscChapter(db: Db, subjectSlug: string, paperSlug: string, ch
     where: {
       slug: chapterSlug,
       status: 'ACTIVE',
-      paper: { slug: paperSlug, status: 'ACTIVE', subject: hscSubjectWhere(subjectSlug) },
+      paper: {
+        ...hscPaperWhere(paperSlug),
+        status: 'ACTIVE',
+        subject: hscSubjectWhere(subjectSlug),
+      },
     },
     select: {
       id: true,
       slug: true,
       nameBn: true,
       paper: {
-        select: { slug: true, nameBn: true, subject: { select: { slug: true, nameBn: true } } },
+        select: {
+          slug: true,
+          paperNo: true,
+          nameBn: true,
+          subject: { select: { slug: true, nameBn: true } },
+        },
       },
     },
     orderBy: { id: 'asc' },
@@ -623,7 +646,7 @@ export async function listHscTopics(
   ]);
   return hscTopicListSchema.parse({
     subject: chapter.paper.subject,
-    paper: { slug: chapter.paper.slug, nameBn: chapter.paper.nameBn },
+    paper: { slug: hscPaperSlug(chapter.paper), nameBn: chapter.paper.nameBn },
     chapter: {
       slug: chapter.slug,
       nameBn: chapter.nameBn,

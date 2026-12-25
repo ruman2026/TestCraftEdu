@@ -7,6 +7,7 @@ import {
 } from '@hsc/runtime';
 import { abandonBatch, runCommit, runValidation } from '@/lib/imports/batch';
 import { runRollback } from '@/lib/imports/rollback';
+import type { Revalidate } from '../revalidate/notify';
 
 export interface QueuedJob {
   id: string;
@@ -38,7 +39,15 @@ export function createImportValidateProcessor(cfg: { prisma: PrismaClient; log: 
   };
 }
 
-export function createImportWriteProcessor(cfg: { prisma: PrismaClient; log: Logger }) {
+/**
+ * A finished commit or rollback changes which questions are public, so it ends with the on-demand ISR revalidation
+ * hook (PRD K.7). `revalidate` is best effort and never throws.
+ */
+export function createImportWriteProcessor(cfg: {
+  prisma: PrismaClient;
+  log: Logger;
+  revalidate?: Revalidate;
+}) {
   return async function process(jobs: QueuedJob[]): Promise<void> {
     for (const job of jobs) {
       const p = importWriteJobSchema.safeParse(job.data);
@@ -52,6 +61,8 @@ export function createImportWriteProcessor(cfg: { prisma: PrismaClient; log: Log
         if (kind === 'commit') await runCommit(cfg.prisma, batchId);
         else await runRollback(cfg.prisma, batchId, requestedById);
         cfg.log.info(`import ${kind} finished`, { batchId, ms: Date.now() - started });
+        if (cfg.revalidate && (await cfg.revalidate({ scope: 'all' })))
+          cfg.log.info('public pages revalidated', { batchId });
       } catch (err) {
         cfg.log.error(`import ${kind} failed`, { batchId, ...errorFields(err) });
         throw err;

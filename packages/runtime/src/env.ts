@@ -82,8 +82,17 @@ export const workerEnvSchema = baseEnvSchema
     TELEGRAM_CHAT_ID: z.string().min(1).optional(),
     /** Tests point this at a local stub. */
     TELEGRAM_API_BASE: z.string().url().default('https://api.telegram.org'),
+    // On-demand ISR revalidation after an import commit/rollback (PRD K.7): the web app's internal URL (container
+    // network, never through the proxy) and the shared secret. Both or neither; unset = no hook (pages refresh on
+    // their 1-hour ISR window).
+    WEB_INTERNAL_URL: z.string().url().optional(),
+    REVALIDATE_SECRET: z.string().min(32).optional(),
   })
   .superRefine((v, ctx) => {
+    if (!!v.WEB_INTERNAL_URL !== !!v.REVALIDATE_SECRET) {
+      const k = v.WEB_INTERNAL_URL ? 'REVALIDATE_SECRET' : 'WEB_INTERNAL_URL';
+      ctx.addIssue({ code: 'custom', path: [k], message: 'required for revalidation' });
+    }
     if (v.EMAIL_PROVIDER === 'resend' && !v.EMAIL_API_KEY) {
       ctx.addIssue({ code: 'custom', path: ['EMAIL_API_KEY'], message: 'required for resend' });
     }
@@ -127,8 +136,19 @@ export const webEnvSchema = baseEnvSchema
     AUDIT_IP_HASH_SECRET: z.string().min(32),
     /** Shown to suspended users (PRD C.1). */
     SUPPORT_CONTACT: z.string().min(3),
+    /** Shared with the worker: POST /api/internal/revalidate (PRD K.7). Unset = the endpoint is off (404). */
+    REVALIDATE_SECRET: z.string().min(32).optional(),
+    /** Optional Cloudflare cache purge after revalidation (both or neither; unset = a clean no-op). */
+    CLOUDFLARE_ZONE_ID: z.string().min(1).optional(),
+    CLOUDFLARE_API_TOKEN: z.string().min(1).optional(),
   })
-  .superRefine(checkAssetStore);
+  .superRefine((v, ctx) => {
+    if (!!v.CLOUDFLARE_ZONE_ID !== !!v.CLOUDFLARE_API_TOKEN) {
+      const k = v.CLOUDFLARE_ZONE_ID ? 'CLOUDFLARE_API_TOKEN' : 'CLOUDFLARE_ZONE_ID';
+      ctx.addIssue({ code: 'custom', path: [k], message: 'required for the Cloudflare purge' });
+    }
+    checkAssetStore(v, ctx);
+  });
 
 export type BaseEnv = z.infer<typeof baseEnvSchema>;
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;

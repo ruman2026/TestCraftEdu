@@ -313,6 +313,17 @@ hsc=# \password backup
 
 `\password` keeps the value out of shell history and server logs. Then put it in `web.env` / `worker.env` `DATABASE_URL`.
 
+### 2.7 Public page revalidation and Cloudflare purge (P2-S1d)
+
+After an import commit or rollback, the worker POSTs `{"scope":"all"}` to web `/api/internal/revalidate`, so the ISR pages (`/q`, `/board`, `/hsc`) drop their cached copies before their hourly revalidation.
+
+- **Both sides.** Set the same secret, at least 32 characters (`openssl rand -base64 48`), as `REVALIDATE_SECRET` in `web.env` and `worker.env`.
+- **Worker.** Also set `WEB_INTERNAL_URL=http://web:3000`. Both worker values are set together or both left unset. Unset means the hook does nothing.
+- **Web.** Without `REVALIDATE_SECRET` the endpoint answers 404. A wrong secret gets 401.
+- **Nginx.** `/api/internal/` returns 404 from outside; only the Compose network reaches it.
+- **Cloudflare (optional).** Set `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN` (a token with Zone › Cache Purge only) in `web.env`, both or neither. The endpoint then also purges the zone's cache. A failed purge is logged as `cache.purge_failed` and does not undo the revalidation. Leave both unset to skip the purge.
+- **Sitemaps** (`/sitemap.xml`, `/sitemaps/*.xml`) and `robots.txt` are generated on request and cached at the CDN for one day.
+
 ## 3. postgresql.conf (1,280 MB container)
 
 ```conf

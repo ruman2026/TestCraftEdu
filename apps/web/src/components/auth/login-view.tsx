@@ -121,6 +121,16 @@ export function LoginView({
       <Link href={forgotHref} className={`${buttonClass('ghost')} self-start`}>
         {L.forgot}
       </Link>
+
+      <p className="flex flex-wrap items-center gap-x-2 text-ui text-ink-muted">
+        {L.noAccount}
+        <Link
+          href={next ? `/signup?${new URLSearchParams({ next }).toString()}` : '/signup'}
+          className={buttonClass('ghost')}
+        >
+          {L.signupLink}
+        </Link>
+      </p>
     </AuthShell>
   );
 }

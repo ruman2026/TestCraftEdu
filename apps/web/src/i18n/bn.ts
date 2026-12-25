@@ -41,6 +41,40 @@ export const bn = {
       'নিরাপত্তার জন্য তোমার পাসওয়ার্ড বদলাতে হবে। “পাসওয়ার্ড ভুলে গেছ?” থেকে নতুন পাসওয়ার্ড দাও।',
     offline: 'সাইন ইন করতে নেট লাগবে', // DOC
     genericError: 'সাইন ইন হয়নি। একটু পরে আবার চেষ্টা করো।',
+    noAccount: 'অ্যাকাউন্ট নেই?', // DRAFT
+    signupLink: 'ফ্রি অ্যাকাউন্ট খোলো', // DRAFT
+  },
+  signup: {
+    title: 'অ্যাকাউন্ট খোলো', // DRAFT
+    valueLine: 'ফ্রি অ্যাকাউন্টে তোমার অনুশীলন আর অগ্রগতি জমা থাকে।', // DRAFT
+    google: 'Google দিয়ে চালিয়ে যাও', // DOC (AUTH-01)
+    displayName: 'তোমার নাম', // DRAFT
+    hscYear: 'এইচএসসি পরীক্ষার সাল (ঐচ্ছিক)', // DRAFT
+    hscYearNone: 'এখন বলব না', // DRAFT
+    passwordHint: 'কমপক্ষে ৮ অক্ষর', // DRAFT (C.1 student minimum)
+    defaults: 'বিভাগ বিজ্ঞান, ভার্সন বাংলা ধরে নেওয়া হলো। পরে বদলানো যাবে।', // DRAFT (C.1 defaults)
+    submit: 'অ্যাকাউন্ট খোলো', // DRAFT
+    haveAccount: 'আগেই অ্যাকাউন্ট আছে?', // DRAFT
+    loginLink: 'সাইন ইন করো', // DRAFT
+    emailExists: 'এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করো।', // DRAFT (AUTH-02 error)
+    weakPassword: 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।', // DRAFT (AUTH-02 error)
+    invalid: 'নাম, ইমেইল আর পাসওয়ার্ড আবার দেখো।', // DRAFT
+    offline: 'অ্যাকাউন্ট খুলতে নেট লাগবে', // DRAFT
+    genericError: 'অ্যাকাউন্ট খোলা যায়নি। একটু পরে আবার চেষ্টা করো।', // DRAFT
+  },
+  about: {
+    title: 'আমাদের কথা', // DRAFT
+    description: 'TestCraftEdu-তে এইচএসসির বোর্ড প্রশ্ন আর অধ্যায়ভিত্তিক প্রশ্ন কীভাবে তৈরি ও যাচাই হয়।', // DRAFT (OG)
+    whatTitle: 'TestCraftEdu কী', // DRAFT
+    whatBody:
+      'এইচএসসি শিক্ষার্থীদের জন্য প্রশ্নব্যাংক: বোর্ড প্রশ্ন ছাপা ক্রমে, অধ্যায় আর টপিক ধরে প্রশ্ন, আর প্রতিটি প্রশ্নের উত্তর ও ব্যাখ্যা।', // DRAFT
+    checkTitle: 'প্রশ্ন কীভাবে যাচাই হয়', // DRAFT
+    checkBody:
+      'প্রতিটি প্রশ্ন কনটেন্ট টিম হাতে যাচাই করে প্রকাশ করে। কোন বোর্ডে কোন সালে প্রশ্নটা এসেছিল, তা প্রশ্নের সঙ্গেই দেখানো থাকে।', // DOC (PUB-15 mock) + DRAFT
+    aiTitle: 'এআই-এর সাহায্য নিয়ে', // DRAFT (Q14)
+    aiBody:
+      'কিছু ব্যাখ্যার খসড়া এআই-এর সাহায্যে লেখা হয়। সেগুলোও কনটেন্ট টিম হাতে যাচাই করার পরেই প্রকাশ হয়। কোথাও ভুল চোখে পড়লে আমাদের জানাও।', // DRAFT (Q14)
+    boardLink: 'বোর্ড প্রশ্ন দেখো', // DRAFT
   },
   forgot: {
     title: 'পাসওয়ার্ড ভুলে গেছ?',
@@ -638,6 +672,30 @@ export const bn = {
       practice: 'এই পেপার অনুশীলন করো', // DOC (PUB-06)
       exam: 'পরীক্ষা হিসেবে দাও', // DOC (PUB-06)
       soon: 'অনুশীলন আর পরীক্ষা শীঘ্রই চালু হবে', // DRAFT
+    },
+    hsc: {
+      title: 'অধ্যায়ভিত্তিক প্রশ্ন', // DRAFT
+      subjectsDescription: 'এইচএসসির বিষয়, পত্র, অধ্যায় আর টপিক ধরে প্রশ্ন।', // DRAFT (OG)
+      chooseSubject: 'বিষয় বেছে নাও', // DRAFT
+      questionCount: '{n}টি প্রশ্ন', // DOC (PUB-08 mock)
+      papersDescription: '{subject}: পত্র ধরে এইচএসসি প্রশ্ন।', // DRAFT (OG)
+      choosePaper: 'পত্র বেছে নাও', // DRAFT
+      notAdded: 'এখনো প্রশ্ন যোগ হয়নি', // DRAFT (C.2 empty line)
+      chaptersDescription: '{paper}: অধ্যায় ধরে এইচএসসি প্রশ্ন।', // DRAFT (OG)
+      chooseChapter: 'অধ্যায় বেছে নাও', // DRAFT
+      chapterName: 'অধ্যায় {n}: {name}', // DOC (PUB-10 mock)
+      chapterDescription: '{paper} · {chapter} · {n}টি প্রশ্ন — ব্যাখ্যাসহ অনুশীলন করো', // DRAFT (OG, as K.7)
+      topicDescription: '{paper} · {chapter} · {topic} · {n}টি প্রশ্ন — ব্যাখ্যাসহ অনুশীলন করো', // DRAFT (OG)
+      topicsTitle: 'টপিক', // DRAFT
+      topicName: 'টপিক: {name}', // DOC (PUB-12 mock)
+      emptyChapter: 'এই অধ্যায়ে এখনো প্রশ্ন যোগ হয়নি। শীঘ্রই আসছে।', // DOC (PUB-11, K.8)
+      otherChapters: 'অন্য অধ্যায় দেখো', // DOC (PUB-11)
+      emptyTopic: 'এই টপিকে এখনো প্রশ্ন যোগ হয়নি।', // DRAFT (PUB-12)
+      backToChapter: 'অধ্যায়ে ফিরে যাও', // DRAFT (PUB-12)
+      openQuestion: 'প্রশ্নটা দেখো', // DRAFT
+      practiceChapter: 'এই অধ্যায় অনুশীলন করো', // DOC (PUB-11)
+      practiceTopic: 'এই টপিক অনুশীলন করো', // DOC (PUB-12)
+      soon: 'অনুশীলন শীঘ্রই চালু হবে', // DRAFT
     },
     guestLimit: {
       title: 'আরও দেখতে ফ্রি অ্যাকাউন্ট খোলো', // DOC (§6.2)

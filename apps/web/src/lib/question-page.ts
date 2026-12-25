@@ -16,6 +16,28 @@ type Db = PrismaClient | Prisma.TransactionClient;
 
 /** PRD K.7: OpenGraph descriptions are at most 160 characters. */
 export const OG_DESCRIPTION_MAX = 160;
+/** The stem lead in a question page's <title>: enough to tell the questions of one chapter apart. */
+export const TITLE_STEM_MAX = 60;
+
+/** The stem lead, cut at a word boundary: "একটি বস্তুর গতিশক্তি নির্ণয় করো…". Empty when nothing readable is left. */
+export function titleLead(description: string | null): string {
+  const text = (description ?? '').replace(/…+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (text.length <= TITLE_STEM_MAX) return text;
+  const cut = text.slice(0, TITLE_STEM_MAX);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > TITLE_STEM_MAX / 2 ? cut.slice(0, space) : cut).trim()}…`;
+}
+
+/**
+ * `<title>` (PRD K.7): the stem lead, then the readable heading (chapter, else board paper, else type), then the
+ * brand: "একটি বস্তুর গতিশক্তি… · পদার্থবিজ্ঞান ১ম পত্র · গতিবিদ্যা · TestCraftEdu". Questions of the same chapter
+ * get distinct titles from their own stems. Never the raw publicCode.
+ */
+export function questionTitle(page: QuestionPageDTO, description: string | null, t: Dict): string {
+  const heading = questionHeading(page, t.student.question, 'bn');
+  const lead = titleLead(description);
+  return `${lead ? `${lead} · ` : ''}${heading} · ${t.app.name}`;
+}
 
 /**
  * Authorize first (public content: guests allowed), then load. Null = not publicly visible (unknown, draft, sample,
@@ -51,7 +73,7 @@ export function buildQuestionMetadata(
   t: Dict,
 ): Metadata {
   // Public metadata is Bengali (locale bn_BD), so years use Bengali digits. Never the raw publicCode.
-  const title = `${questionHeading(page, t.student.question, 'bn')} · ${t.app.name}`;
+  const title = questionTitle(page, description, t);
   const path = questionPath(page.question.publicCode);
   const desc = description ?? t.student.home.tagline;
   return {

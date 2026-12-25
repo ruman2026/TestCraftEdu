@@ -24,6 +24,7 @@ import {
 import { runMonitor } from './monitoring/monitor';
 import { rollUpSamples } from './monitoring/rollup';
 import { createTelegramNotify, type Notify } from './monitoring/telegram';
+import { createRevalidateNotifier } from './revalidate/notify';
 import { getAssetStore } from '@/lib/imports/asset-store';
 import { cleanupAssets } from '@/lib/imports/cleanup';
 
@@ -135,7 +136,15 @@ async function main(): Promise<void> {
   await boss.work(
     IMPORT_WRITE_QUEUE,
     { batchSize: 1, pollingIntervalSeconds: 5 },
-    createImportWriteProcessor({ prisma, log }),
+    createImportWriteProcessor({
+      prisma,
+      log,
+      revalidate: createRevalidateNotifier({
+        webUrl: env.WEB_INTERNAL_URL,
+        secret: env.REVALIDATE_SECRET,
+        log,
+      }),
+    }),
   );
   const reconcile = (staleMinutes: number) =>
     reconcileImports({

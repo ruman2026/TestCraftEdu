@@ -5,6 +5,19 @@ import path from 'node:path';
 type Shot = { entry: string; states: string[]; role?: string };
 const SCREENS: Shot[] = [
   {
+    entry: 'auth-02',
+    states: [
+      'idle',
+      'loading',
+      'invalid',
+      'exists',
+      'weak-password',
+      'rate-limited',
+      'error',
+      'offline',
+    ],
+  },
+  {
     entry: 'auth-01',
     states: [
       'idle',
@@ -153,6 +166,12 @@ const SCREENS: Shot[] = [
       'offline',
     ],
   },
+  { entry: 'pub-08', states: ['success'] },
+  { entry: 'pub-09', states: ['success', 'single-paper'] },
+  { entry: 'pub-10', states: ['success'] },
+  { entry: 'pub-11', states: ['success', 'empty', 'loading-more', 'more-error'] },
+  { entry: 'pub-12', states: ['success', 'empty'] },
+  { entry: 'pub-15', states: ['success'] },
   { entry: 'ov-09', states: ['open'] },
   { entry: 'ov-10', states: ['open'] },
   { entry: 'sys-01', states: ['student', 'staff'] },
@@ -217,6 +236,9 @@ for (const entry of [
   'pub-02',
   'pub-06',
   'pub-07',
+  'pub-11',
+  'pub-15',
+  'auth-02',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {
     await page.setViewportSize(VIEWPORTS['360']);
