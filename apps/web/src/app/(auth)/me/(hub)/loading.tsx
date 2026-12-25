@@ -10,7 +10,7 @@ export default function Loading() {
       <MeView
         data={{
           profile: { displayName: '', hscYear: null },
-          plan: { key: 'FREE' },
+          plan: { code: 'STUDENT_FREE', nameBn: 'ফ্রি', nameEn: 'Free', isFree: true, endsAt: null },
           goal: { answered: 0, goal: 30, met: false },
           streak: { days: 0, freezeAvailable: true },
           subjects: [],

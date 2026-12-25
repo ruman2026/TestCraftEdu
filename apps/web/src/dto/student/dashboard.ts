@@ -55,8 +55,16 @@ export type NoticeLine = z.infer<typeof noticeLineSchema>;
 export const meSchema = z
   .object({
     profile: z.object({ displayName: z.string(), hscYear: z.number().int().nullable() }).strict(),
-    /** Free until plans exist (P2-S8). */
-    plan: z.object({ key: z.literal('FREE') }).strict(),
+    /** The effective plan (P2-S8a, PRD I.6): Free, or the paid plan and when it ends. */
+    plan: z
+      .object({
+        code: z.string(),
+        nameBn: z.string(),
+        nameEn: z.string(),
+        isFree: z.boolean(),
+        endsAt: z.iso.datetime().nullable(),
+      })
+      .strict(),
     goal: z
       .object({
         answered: z.number().int().min(0),

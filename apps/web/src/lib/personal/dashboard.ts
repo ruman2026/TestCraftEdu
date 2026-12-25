@@ -13,6 +13,7 @@ import { SINGLE_PAPER_SLUG } from '@/dto/public/questions';
 import { practiceHref } from '@/dto/student/practice-session';
 import { authorize, type AuthUser } from '../auth/authorize';
 import { latestPinnedNotice } from '../notices/notices';
+import { getEffectivePlanCached } from '../plans/effective';
 import { activitySince, goalAndStreak } from './home';
 import { STREAK_WINDOW_DAYS, dhakaKey } from './streak';
 
@@ -104,7 +105,7 @@ export async function loadMe(
   const f = denied(user);
   if (f || !user) return f ?? { status: 401, code: 'LOGIN_REQUIRED' };
   const today = dhakaKey(now);
-  const [me, days, stats, chapters, attempts, notice] = await Promise.all([
+  const [me, days, stats, chapters, attempts, notice, plan] = await Promise.all([
     prisma.user.findUnique({
       where: { id: user.id },
       select: { displayName: true, hscYear: true, dailyGoal: true },
@@ -147,6 +148,7 @@ export async function loadMe(
       },
     }),
     latestPinnedNotice(prisma, user, now),
+    getEffectivePlanCached(prisma, user.id, now), // display only (PRD I.6)
   ]);
   if (!me) return { status: 404, code: 'NOT_FOUND' };
 
@@ -203,7 +205,13 @@ export async function loadMe(
     status: 200,
     body: meSchema.parse({
       profile: { displayName: me.displayName, hscYear: me.hscYear },
-      plan: { key: 'FREE' },
+      plan: {
+        code: plan.code,
+        nameBn: plan.nameBn,
+        nameEn: plan.nameEn,
+        isFree: plan.isFree,
+        endsAt: plan.endsAt?.toISOString() ?? null,
+      },
       goal: { answered: g.answered, goal: g.goal, met: g.met },
       streak: { days: g.streak.days, freezeAvailable: g.streak.freezeAvailable },
       subjects: [...bySubject.values()]

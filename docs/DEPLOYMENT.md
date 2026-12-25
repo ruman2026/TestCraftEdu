@@ -501,3 +501,12 @@ Reference data (HSC Science down to papers, and the exam bodies incl. `ALL_BOARD
 - Local: `pnpm db:seed-academic` (needs `DATABASE_URL`).
 - Production: from the worker image, `node dist/scripts/seed-academic.js` with the same environment as the worker. Run it once after the first `migrate deploy`; it is safe to run again after any deploy.
 - It prints `N created, M already present` and writes one `academic.seed` AuditLog row (null actor) only when something was created.
+
+## Plans seed (P2-S8a)
+
+The default student plans (`STUDENT_FREE` ৳0, `STUDENT_PREMIUM_1M` ৳149 / 30 days, `STUDENT_PREMIUM_6M` ৳499 / 180 days) and their feature limits are seeded by a worker script (UUIDv7 ids come from code). Prices and limits are launch hypotheses [LD-PENDING Q4] and are editable in Admin later. It is **insert-only and idempotent**: re-running never overwrites an admin's change, and it skips `STUDENT_FREE` if another active free student plan exists.
+
+- Local: `pnpm db:seed-plans` (needs `DATABASE_URL`).
+- Production: from the worker image, `node dist/scripts/seed-plans.js`, once after `migrate deploy`; safe to run again.
+- Until it runs, the web app falls back to the same Free limits from code, so a fresh database behaves like a seeded one; Premium plans do not exist until it runs.
+- It never creates a bKash receiving number. An admin adds the real number (founder decision Q7); until then `/premium/[planCode]` shows "payments unavailable".

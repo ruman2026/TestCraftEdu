@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { AuthUser } from '@/lib/auth/authorize';
 import { makeUser } from '@/lib/auth/test-helpers';
 import { prisma, wipe } from '@/lib/imports/test-support';
+import { grantPremiumForTests } from '@/lib/plans/test-support';
 import { BLOCK, DRAFT, EXAM_ONLY, MARK, SAMPLE, buildPublicWorld } from '@/lib/public-test-world';
 import { checkPracticeAnswer } from '@/lib/practice/check';
 import { revealQuestion } from '@/lib/reveal/reveal';
@@ -263,6 +264,10 @@ describe('start attempt: the snapshot (PRD D.6, G.1, G.2, G.4)', () => {
 
   it('keeps the stimulus block contiguous and in order in every shuffled attempt', async () => {
     const blockCodes = BLOCK.map(mcqCode);
+    // Twelve starts in a day is past the Free allowance (3 a day, PRD I.2), so this student is on Premium.
+    await grantPremiumForTests(prisma, student.id, {
+      startsAt: new Date(T0.getTime() - 86_400_000),
+    });
     for (let i = 0; i < 12; i++) {
       const { attemptId } = await begin(student, DEV_A, { count: 20 });
       const items = await prisma.attemptItem.findMany({
@@ -275,6 +280,7 @@ describe('start attempt: the snapshot (PRD D.6, G.1, G.2, G.4)', () => {
       if (first >= 0) expect(codes.slice(first, first + 3)).toEqual(blockCodes);
       await prisma.examAttempt.update({ where: { id: attemptId }, data: { status: 'VOIDED' } });
     }
+    await prisma.entitlement.deleteMany({ where: { userId: student.id } });
   });
 
   it('AttemptItem is immutable (DB trigger): update and delete fail', async () => {

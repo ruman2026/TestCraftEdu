@@ -86,7 +86,7 @@ describe('weak chapters (C.10: accuracy < 60% with >= 10 answers)', () => {
     const b = await me();
     expect(b.weak).toEqual([]);
     expect(b.subjects[0]).toMatchObject({ answered: 0, percent: 0 });
-    expect(b.plan.key).toBe('FREE');
+    expect(b.plan).toMatchObject({ code: 'STUDENT_FREE', isFree: true, endsAt: null });
   });
 });
 

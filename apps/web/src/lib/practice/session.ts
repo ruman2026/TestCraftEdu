@@ -20,6 +20,7 @@ import {
   sectionFromSlug,
 } from '../public-browse';
 import { PUBLIC_Q_SQL, resolveSubject } from '../personal/rows';
+import { claimMistakeSession, planLimitOutcome, type PlanLimitOutcome } from '../plans/limits';
 import { guestCounterToday } from '../reveal/guest-limits';
 import { newSeed, pickSession, type PoolRow } from './order';
 import { loadPracticeSettings } from './settings';
@@ -39,7 +40,8 @@ export type PracticeSessionOutcome =
   | { status: 401; code: 'LOGIN_REQUIRED' }
   | { status: 403; code: 'FORBIDDEN' }
   | { status: 404; code: 'NOT_FOUND' }
-  | { status: 429; code: 'GUEST_LIMIT_REACHED' };
+  | { status: 429; code: 'GUEST_LIMIT_REACHED' }
+  | PlanLimitOutcome;
 
 export interface SessionCaller {
   user: AuthUser | null;
@@ -249,6 +251,13 @@ export async function buildPracticeSession(
   const seed = seedIn ?? newSeed();
   const pool = await rankedPool(db, resolved.scope, caller.user?.id ?? null, seed);
   const ids = pickSession(pool.rows, size, pool.truncated);
+
+  // Free plan: a few "practise my mistakes" sessions a day (PRD I.2). The list in STU-11 stays visible; only starting a
+  // session is limited, counted from the database under the user lock, and idempotent per seed so a reload is free.
+  if (source.source === 'mistakes' && caller.user && ids.length > 0) {
+    const claim = await claimMistakeSession(db, caller.user.id, seed, now);
+    if (!claim.ok) return planLimitOutcome(claim.check);
+  }
 
   const rows =
     ids.length === 0

@@ -17,7 +17,7 @@ type Db = PrismaClient | Prisma.TransactionClient;
 /** PRD K.7: max URLs per sitemap file. */
 export const SITEMAP_MAX_URLS = 10_000;
 /** Static, indexed pages (K.7: Home, About; the two browse entry points). */
-export const STATIC_PATHS = ['/', '/about', '/board', '/hsc'] as const;
+export const STATIC_PATHS = ['/', '/about', '/board', '/hsc', '/pricing'] as const;
 
 export interface SitemapUrl {
   path: string;

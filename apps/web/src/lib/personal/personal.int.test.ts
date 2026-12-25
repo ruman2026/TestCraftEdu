@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { AuthUser } from '@/lib/auth/authorize';
 import { makeUser } from '@/lib/auth/test-helpers';
 import { prisma, wipe } from '@/lib/imports/test-support';
+import { seedDefaultPlans } from '@/lib/plans/test-support';
 import { checkPracticeAnswer, type PracticeCaller } from '@/lib/practice/check';
 import { buildPracticeSession } from '@/lib/practice/session';
 import { BLOCK, buildPublicWorld } from '@/lib/public-test-world';
@@ -32,6 +33,8 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await prisma.appSetting.deleteMany();
+  await prisma.planFeatureLimit.deleteMany();
+  await prisma.plan.deleteMany();
   await prisma.bookmark.deleteMany();
   await prisma.mistakeEntry.deleteMany();
   await prisma.userQuestionState.deleteMany();
@@ -50,8 +53,10 @@ const answer = (n: number, selectedPosition: number, at?: Date, user = student) 
     asUser(user),
     at,
   );
-const limit = (n: number) =>
-  prisma.appSetting.create({ data: { key: 'bookmarkMaxFree', value: n } });
+/** The Free plan's BOOKMARK_MAX is the single source of the limit (PRD I.2): seed the plans with it set to n. */
+const limit = async (n: number) => {
+  await seedDefaultPlans(prisma, { freeLimits: { BOOKMARK_MAX: n } });
+};
 const rowsOf = (userId: string) => prisma.bookmark.count({ where: { userId } });
 
 describe('bookmarks (C.6, D.10)', () => {
@@ -76,7 +81,11 @@ describe('bookmarks (C.6, D.10)', () => {
     for (const n of [1, 2, 3])
       expect((await addBookmark(prisma, student, mcqCode(n))).status).toBe(200);
     const over = await addBookmark(prisma, student, mcqCode(4));
-    expect(over).toMatchObject({ status: 409, code: 'BOOKMARK_LIMIT', limit: 3, count: 3 });
+    expect(over).toMatchObject({
+      status: 409,
+      code: 'PLAN_LIMIT',
+      body: { featureKey: 'BOOKMARK_MAX', limit: 3, used: 3, reason: 'LIMIT_REACHED' },
+    });
     expect((await addBookmark(prisma, student, mcqCode(2))).status).toBe(200); // already saved, at the limit
     expect(await rowsOf(student.id)).toBe(3);
     await removeBookmark(prisma, student, mcqCode(1));

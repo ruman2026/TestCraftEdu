@@ -264,3 +264,15 @@ export const BellIcon = (p: P) => (
     <path d="M10 20a2 2 0 0 0 4 0" />
   </Svg>
 );
+export const StarIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" />
+  </Svg>
+);
+export const CreditCardIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3 10h18" />
+    <path d="M7 15h3" />
+  </Svg>
+);

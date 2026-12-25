@@ -4,6 +4,7 @@ import type { McqContent } from '@hsc/content-format';
 import { makeUser } from '@/lib/auth/test-helpers';
 import type { AuthUser } from '@/lib/auth/authorize';
 import { prisma, wipe } from '@/lib/imports/test-support';
+import { grantPremiumForTests } from '@/lib/plans/test-support';
 import { BLOCK, DRAFT, EXAM_ONLY, SAMPLE, buildPublicWorld } from '@/lib/public-test-world';
 import { createVersion, publishVersion, transitionQuestion } from '@/lib/questions/service';
 import type { ModelTestSettingsDTO } from '@/dto/admin/model-tests';
@@ -780,6 +781,10 @@ describe('model tests for students (STU-03, STU-05; PRD G.12)', () => {
       questionCount: 5,
     });
     expect(await intro(at(3 * 3600))).toMatchObject({ availability: 'CLOSED' });
+    // A Premium model test needs MODEL_TEST_ACCESS (PRD I.2): this student is on Premium.
+    await grantPremiumForTests(prisma, student.id, {
+      startsAt: new Date(T0.getTime() - 86_400_000),
+    });
     const id = await begin(examId, student, at(60));
     expect(await intro(at(120))).toMatchObject({ availability: 'OPEN', openAttemptId: id });
     await submit(id, [], at(180));

@@ -1,5 +1,4 @@
 import { Prisma, type PrismaClient } from '@hsc/db';
-import { z } from 'zod';
 import { PUBLIC_QUESTION_WHERE } from '@/dto/public/questions';
 import {
   BOOKMARK_PAGE_SIZE,
@@ -9,6 +8,8 @@ import {
   type BookmarkToggleDTO,
 } from '@/dto/student/personal';
 import { authorize, type AuthUser } from '../auth/authorize';
+import { planLimitBody, type PlanLimitOutcome } from '../plans/body';
+import { getEffectivePlan, limitOf } from '../plans/effective';
 import {
   PUBLIC_Q_SQL,
   decodePersonalCursor,
@@ -17,26 +18,16 @@ import {
   resolveSubject,
 } from './rows';
 
-// Bookmarks (PRD C.6, D.10). A bookmark references the Question, not a version. Free plan limit `BOOKMARK_MAX`
-// (default 200); the limit applies to NEW bookmarks only, so a downgrade never deletes or hides one. Plans and
-// entitlements arrive in P2-S8, so until then every student is on the Free limit (the setting below); Premium =
-// unlimited plugs in at `bookmarkLimitFor`. The limit check and the insert run under a row lock on the user, so two
-// tabs at 199 can never reach 201.
+// Bookmarks (PRD C.6, D.10). A bookmark references the Question, not a version. The plan limit `BOOKMARK_MAX` (Free: 200,
+// from the student's effective plan, PRD I.2) applies to NEW bookmarks only, so a downgrade never deletes or hides one.
+// The limit check and the insert run under a row lock on the user, so two tabs at 199 can never reach 201.
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-export const BOOKMARK_MAX_FREE_DEFAULT = 200;
-const SETTING_KEY = 'bookmarkMaxFree';
-
-/** `null` = unlimited. P2-S8 swaps in the entitlement check; today everyone gets the Free limit. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the entitlement check (P2-S8) needs the user
-export async function bookmarkLimitFor(db: Db, _user: AuthUser): Promise<number | null> {
-  const row = await db.appSetting.findUnique({
-    where: { key: SETTING_KEY },
-    select: { value: true },
-  });
-  const p = z.number().int().min(0).max(100_000).safeParse(row?.value);
-  return p.success ? p.data : BOOKMARK_MAX_FREE_DEFAULT;
+/** `null` = unlimited. Read from the database (the plan row is the single source), never the display cache. */
+export async function bookmarkLimitFor(db: Db, user: AuthUser): Promise<number | null> {
+  const l = limitOf(await getEffectivePlan(db, user.id), 'BOOKMARK_MAX');
+  return l.enabled ? l.limitValue : 0;
 }
 
 /** Bookmarks the student can see (public questions only), the number the limit and the page header use. */
@@ -51,7 +42,7 @@ export type BookmarkOutcome =
   | { status: 200; body: BookmarkToggleDTO }
   | { status: 401 | 403; code: 'LOGIN_REQUIRED' | 'FORBIDDEN' }
   | { status: 404; code: 'NOT_FOUND' }
-  | { status: 409; code: 'BOOKMARK_LIMIT'; limit: number; count: number };
+  | PlanLimitOutcome;
 
 const deny = (user: AuthUser | null): BookmarkOutcome | null => {
   const d = authorize(user, 'practice.use');
@@ -86,7 +77,17 @@ export async function addBookmark(
     let count = await countBookmarks(tx, user.id);
     if (!had) {
       if (limit !== null && count >= limit)
-        return { status: 409, code: 'BOOKMARK_LIMIT', limit, count };
+        return {
+          status: 409,
+          code: 'PLAN_LIMIT',
+          body: planLimitBody({
+            featureKey: 'BOOKMARK_MAX',
+            allowed: false,
+            enabled: limit > 0,
+            limit,
+            used: count,
+          }),
+        };
       await tx.bookmark.create({ data: { userId: user.id, questionId: q.id } });
       count += 1;
     }

@@ -55,6 +55,13 @@ import { MyReportsView } from '@/components/student/my-reports-view';
 import { MeView, ProgressView } from '@/components/student/me-views';
 import { NoticesView } from '@/components/student/notices-view';
 import * as dm from './me-mocks';
+import * as pm from './plan-mocks';
+import { PricingPageView } from '@/components/student/pricing-page-view';
+import { CheckoutScreen } from '@/components/student/checkout-views';
+import { PaymentsView } from '@/components/student/payments-views';
+import { PlanLimitSheet } from '@/components/student/plan-limit-sheet';
+import { VerifyEmailSheet, type VerifyPhase } from '@/components/student/verify-email-sheet';
+import { studentCopy } from '@/components/student/copy';
 import {
   ReportsQueueView,
   type ReportsQueueStatus,
@@ -1282,6 +1289,135 @@ export const ENTRIES: readonly Entry[] = [
     route: '/q/[publicCode] (sheet)',
     states: ['open'],
     render: ({ lang }) => questionPage(sm.PAGE_MCQ, lang, { view: { kind: 'guest-limit' } }),
+  },
+  {
+    id: 'pub-14',
+    title: 'PUB-14 Pricing',
+    route: '/pricing',
+    states: ['success', 'empty', 'loading', 'offline', 'error', 'guest-sheet'],
+    render: ({ state, lang }) => (
+      <PricingPageView
+        key={state}
+        data={state === 'empty' ? pm.MOCK_PRICING_EMPTY : pm.MOCK_PRICING}
+        fixture={{ lang, pathname: '/pricing' }}
+        preview={{
+          state:
+            state === 'loading' || state === 'offline' || state === 'error' ? state : undefined,
+          signedIn: state !== 'guest-sheet',
+          sheet: state === 'guest-sheet',
+        }}
+      />
+    ),
+  },
+  {
+    id: 'stu-16',
+    title: 'STU-16 Premium checkout (bKash)',
+    route: '/premium/[planCode]',
+    states: [
+      'form',
+      'unverified',
+      'no-account',
+      'unavailable',
+      'done',
+      'field-errors',
+      'duplicate',
+      'pending-cap',
+      'rate-limited',
+      'submitting',
+      'offline',
+      'loading',
+    ],
+    render: ({ state, lang }) => (
+      <StudentShell
+        copy={studentCopyByLang()}
+        lang={lang}
+        pathname="/premium/STUDENT_PREMIUM_6M"
+        showBack
+      >
+        <CheckoutScreen
+          key={state}
+          data={
+            state === 'unavailable'
+              ? null
+              : state === 'unverified'
+                ? pm.MOCK_CHECKOUT_UNVERIFIED
+                : state === 'no-account'
+                  ? pm.MOCK_CHECKOUT_NO_ACCOUNT
+                  : pm.MOCK_CHECKOUT
+          }
+          preview={{
+            state:
+              state === 'done' ||
+              state === 'field-errors' ||
+              state === 'duplicate' ||
+              state === 'pending-cap' ||
+              state === 'rate-limited' ||
+              state === 'submitting' ||
+              state === 'offline' ||
+              state === 'loading'
+                ? state
+                : undefined,
+            sheet: state === 'unverified',
+          }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-17',
+    title: 'STU-17 Payment history',
+    route: '/me/payments',
+    states: ['populated', 'empty', 'loading', 'offline', 'error'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me/payments" showBack>
+        <PaymentsView
+          key={state}
+          data={state === 'empty' ? { items: [], nextCursor: null } : pm.MOCK_PAYMENTS}
+          preview={{
+            state:
+              state === 'loading' || state === 'offline' || state === 'error' ? state : undefined,
+          }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'ov-12',
+    title: 'OV-12 Plan limit / upgrade',
+    route: '(sheet)',
+    states: ['bookmarks', 'exams', 'mistakes', 'model-test'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/exams">
+        <PlanLimitSheet
+          key={state}
+          body={
+            pm.MOCK_LIMITS[
+              (state in pm.MOCK_LIMITS ? state : 'bookmarks') as keyof typeof pm.MOCK_LIMITS
+            ]
+          }
+          lang={lang}
+          c={studentCopy(getDict(lang))}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'ov-13',
+    title: 'OV-13 Verify email',
+    route: '(sheet)',
+    states: ['open', 'sent', 'rate-limited', 'failed', 'offline'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/premium/STUDENT_PREMIUM_6M">
+        <VerifyEmailSheet
+          key={state}
+          initial={
+            (state === 'sent' || state === 'rate-limited' || state === 'failed'
+              ? state
+              : 'idle') as VerifyPhase
+          }
+        />
+      </StudentShell>
+    ),
   },
   {
     id: 'ov-10',

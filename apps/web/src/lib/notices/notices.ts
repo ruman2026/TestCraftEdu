@@ -8,10 +8,12 @@ import {
   type NoticeListDTO,
 } from '@/dto/student/dashboard';
 import { authorize, type AuthUser } from '../auth/authorize';
+import { getEffectivePlanCached, isPremium } from '../plans/effective';
 
 // Notices for a signed-in user (PRD C.11; STU-14, the Home / STU-09 one-liner). A notice is active while PUBLISHED and
 // startsAt <= now < endsAt. The audience is decided here, on the server: ALL; STUDENTS for students; TEACHERS for
-// teachers; HSC_YEAR for users whose profile year matches. PREMIUM matches nobody until plans exist (P2-S8). Read state
+// teachers; HSC_YEAR for users whose profile year matches; PREMIUM for students whose effective plan is not Free (P2-S8a, from the
+// 60 s display cache: a notice audience is not a security boundary). Read state
 // is per user and written idempotently. Authoring is ADM-22 (P2-S9).
 
 type Fail = { status: 401 | 403 | 404; code: 'LOGIN_REQUIRED' | 'FORBIDDEN' | 'NOT_FOUND' };
@@ -29,10 +31,12 @@ export function visibleNoticeWhere(
   user: AuthUser,
   hscYear: number | null,
   now: Date,
+  premium = false,
 ): Prisma.NoticeWhereInput {
   const audience: Prisma.NoticeWhereInput[] = [{ audience: 'ALL' }];
   if (user.roles.includes('STUDENT')) audience.push({ audience: 'STUDENTS' });
   if (user.roles.includes('TEACHER')) audience.push({ audience: 'TEACHERS' });
+  if (premium) audience.push({ audience: 'PREMIUM' });
   if (hscYear !== null) audience.push({ audience: 'HSC_YEAR', audienceHscYear: hscYear });
   return {
     status: 'PUBLISHED',
@@ -48,6 +52,15 @@ async function yearOf(prisma: PrismaClient, userId: string): Promise<number | nu
   return me?.hscYear ?? null;
 }
 
+/** Everything the audience match needs about this user, resolved once per request. */
+async function visibleFor(prisma: PrismaClient, user: AuthUser, now: Date) {
+  const [year, plan] = await Promise.all([
+    yearOf(prisma, user.id),
+    getEffectivePlanCached(prisma, user.id, now),
+  ]);
+  return visibleNoticeWhere(user, year, now, isPremium(plan));
+}
+
 /** The newest active pinned notice, for the Home and STU-09 one-liner. null when there is none. */
 export async function latestPinnedNotice(
   prisma: PrismaClient,
@@ -55,7 +68,7 @@ export async function latestPinnedNotice(
   now: Date = new Date(),
 ): Promise<NoticeLine | null> {
   const n = await prisma.notice.findFirst({
-    where: { ...visibleNoticeWhere(user, await yearOf(prisma, user.id), now), isPinned: true },
+    where: { ...(await visibleFor(prisma, user, now)), isPinned: true },
     orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
     select: {
       id: true,
@@ -78,7 +91,7 @@ export async function listNotices(
 ): Promise<ListOutcome> {
   const f = denied(user);
   if (f || !user) return f ?? { status: 401, code: 'LOGIN_REQUIRED' };
-  const where = visibleNoticeWhere(user, await yearOf(prisma, user.id), now);
+  const where = await visibleFor(prisma, user, now);
   const [rows, unread] = await Promise.all([
     prisma.notice.findMany({
       where,
@@ -123,7 +136,7 @@ export async function markNoticeRead(
   const f = denied(user);
   if (f || !user) return f ?? { status: 401, code: 'LOGIN_REQUIRED' };
   const visible = await prisma.notice.findFirst({
-    where: { id: noticeId, ...visibleNoticeWhere(user, await yearOf(prisma, user.id), now) },
+    where: { id: noticeId, ...(await visibleFor(prisma, user, now)) },
     select: { id: true },
   });
   if (!visible) return { status: 404, code: 'NOT_FOUND' };

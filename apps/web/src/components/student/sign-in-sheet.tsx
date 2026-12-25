@@ -19,7 +19,7 @@ export function SignInSheet({
   googleAction,
 }: {
   /** OV-09 guest limit; OV-10 login prompt for a CQ answer, or for My Mistakes / Bookmarks practice (STU-01). */
-  kind: 'guest-limit' | 'login-required' | 'login-practice' | 'login-exam';
+  kind: 'guest-limit' | 'login-required' | 'login-practice' | 'login-exam' | 'login-premium';
   c: StudentCopy;
   next: string;
   onClose: () => void;
@@ -33,7 +33,9 @@ export function SignInSheet({
         ? c.student.practice.login
         : kind === 'login-exam'
           ? c.student.exams.loginPrompt
-          : c.student.loginPrompt;
+          : kind === 'login-premium'
+            ? { title: c.student.plans.pricing.loginTitle, body: c.student.plans.pricing.loginBody }
+            : c.student.loginPrompt;
   const s = c.student.sheet;
   return (
     <Dialog open onClose={onClose} title={copy.title} wide>

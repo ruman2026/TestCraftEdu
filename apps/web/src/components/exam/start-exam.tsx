@@ -6,7 +6,9 @@ import { useStudent } from '@/components/student/student-context';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { PlanLimitSheet } from '@/components/student/plan-limit-sheet';
 import { startResultSchema } from '@/dto/exam/attempt';
+import { planLimitSchema, type PlanLimitBody } from '@/dto/plans/limit';
 import { fmt, formatCount } from '@/i18n';
 import { useOnline } from '@/lib/use-online';
 import { deviceId } from './live/idb';
@@ -20,6 +22,8 @@ const created = z.object({ examId: z.uuid() }).loose();
 export type StartResult =
   | { ok: true; attemptId: string }
   | { ok: false; code: 'POOL_TOO_SMALL'; available: number }
+  /** 409 PLAN_LIMIT: the Free exams-per-day allowance, or a Premium model test (OV-12). */
+  | { ok: false; code: 'PLAN_LIMIT'; body: PlanLimitBody }
   | { ok: false; code: 'NET' | 'FAILED' | 'LOGIN_REQUIRED' | 'IN_EXAM' };
 
 async function post(
@@ -43,6 +47,10 @@ export async function startAttemptFor(examId: string): Promise<StartResult> {
   const r = await post('/api/attempts', { examId, deviceId: deviceId() });
   if (!r) return { ok: false, code: 'NET' };
   if (r.status === 401) return { ok: false, code: 'LOGIN_REQUIRED' };
+  if (r.status === 409) {
+    const l = planLimitSchema.safeParse(r.json);
+    if (l.success) return { ok: false, code: 'PLAN_LIMIT', body: l.data };
+  }
   if (r.status !== 200 && r.status !== 201)
     return { ok: false, code: r.status >= 500 ? 'NET' : 'FAILED' };
   const p = startResultSchema.safeParse(r.json);
@@ -89,6 +97,7 @@ export function StartSheet({
   const online = useOnline();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [limited, setLimited] = useState<PlanLimitBody | null>(null);
 
   const go = async () => {
     setBusy(true);
@@ -99,6 +108,7 @@ export function StartSheet({
       return;
     }
     setBusy(false);
+    if (r.code === 'PLAN_LIMIT') return setLimited(r.body);
     setFailed(
       r.code === 'POOL_TOO_SMALL'
         ? fmt(t.builder.poolSmall, { n: formatCount(r.available, lang) })
@@ -109,6 +119,8 @@ export function StartSheet({
             : t.startSheet.failed,
     );
   };
+
+  if (limited) return <PlanLimitSheet body={limited} lang={lang} c={c} onClose={onClose} />;
 
   return (
     <Dialog open onClose={() => !busy && onClose()} title={t.startSheet.title} wide>

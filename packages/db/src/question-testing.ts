@@ -9,6 +9,14 @@ import type { PrismaClient } from './generated/prisma/client';
 export async function wipeQuestionsForTests(prisma: PrismaClient): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.allow_version_delete', 'on', true)`;
+    // Plans and payments (P2-S8a) pin users and plans; PaymentAuditLog is append-only, hence this transaction's GUC.
+    await tx.paymentAuditLog.deleteMany();
+    await tx.entitlement.deleteMany();
+    await tx.payment.deleteMany();
+    await tx.paymentReceivingAccount.deleteMany();
+    await tx.featureUsage.deleteMany();
+    await tx.planFeatureLimit.deleteMany();
+    await tx.plan.deleteMany();
     // Student state (P2-S2) pins questions, versions, options and users.
     await tx.mistakeReport.deleteMany();
     await tx.userQuestionState.deleteMany();
