@@ -34,6 +34,7 @@ import {
   type RevealView,
 } from '@/lib/reveal/outcome';
 import type { StudentCopy } from './copy';
+import { PersonalBar } from './personal-status';
 import { SignInSheet } from './sign-in-sheet';
 import { useStudent } from './student-context';
 import { VariationsList } from './variations';
@@ -426,6 +427,11 @@ export function RevealableQuestion({
 
   return (
     <>
+      <PersonalBar
+        code={code}
+        signInNext={signInNext ?? `/q/${code}`}
+        googleAction={googleAction}
+      />
       <QuestionBlock
         content={content}
         labels={c.q}

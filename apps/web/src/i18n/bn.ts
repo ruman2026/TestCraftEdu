@@ -34,6 +34,7 @@ export const bn = {
     submit: 'সাইন ইন করো',
     forgot: 'পাসওয়ার্ড ভুলে গেছ?', // DOC
     invalid: 'ইমেইল বা পাসওয়ার্ড মেলেনি', // DOC
+    deleted: 'অ্যাকাউন্ট মুছে ফেলার অনুরোধ নেওয়া হয়েছে। তুমি সব ডিভাইস থেকে সাইন-আউট হয়েছ।', // DRAFT (OV-20)
     suspended: 'এই অ্যাকাউন্টটি এখন ব্যবহার করা যাচ্ছে না। সাহায্যের জন্য যোগাযোগ করো:',
     accountNotLinked:
       'এই ইমেইলে আগেই পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খোলা আছে। আগে পাসওয়ার্ড দিয়ে সাইন ইন করো।',
@@ -609,6 +610,10 @@ export const bn = {
       examsHint: 'সময় ধরে MCQ পরীক্ষা দাও', // DRAFT
       mistakes: 'আমার ভুলগুলো', // DOC (PUB-01)
       mistakesHint: 'যেগুলো ভুল হয়েছিল, আবার ঝালিয়ে নাও', // DRAFT
+      bookmarks: 'বুকমার্ক', // DRAFT (STU-12)
+      bookmarksHint: 'যেগুলো পরে দেখবে বলে রেখেছ', // DRAFT
+      settings: 'সেটিংস', // DRAFT (STU-15)
+      settingsHint: 'নাম, লক্ষ্য আর ভাষা বদলাও', // DRAFT
     },
     question: {
       titleChapter: '{paper} · {chapter}', // founder-approved (P2-S1b review)
@@ -754,6 +759,7 @@ export const bn = {
         my: 'আমার অবস্থা', // DRAFT
         myUnseen: 'এখনো করিনি', // DRAFT
         myWrong: 'ভুল করেছি', // DRAFT
+        myBookmarked: 'বুকমার্ক করা', // DRAFT
         myLogin: 'নিজের অবস্থা ধরে খুঁজতে লগ ইন করো।', // DRAFT
         any: 'সব', // DRAFT
         apply: 'ফলাফল দেখাও', // DRAFT
@@ -768,7 +774,6 @@ export const bn = {
       quickTitle: 'দ্রুত শুরু', // DRAFT
       mistakes: 'আমার ভুলগুলো অনুশীলন', // DOC (STU-01)
       bookmarks: 'বুকমার্ক অনুশীলন', // DOC (STU-01)
-      quickSoon: 'শীঘ্রই চালু হবে', // DRAFT (P2-S4 not built yet)
       chooseSubject: 'বিষয় আর অধ্যায় বেছে নাও', // DRAFT
       noSubjects: 'এখনো কোনো বিষয় যোগ হয়নি', // DRAFT
       completion: 'তোমার {n}%', // DOC (PUB-09 mock)
@@ -807,6 +812,116 @@ export const bn = {
       login: {
         title: 'ভুল আর বুকমার্ক অনুশীলন করতে লগ ইন করো', // DRAFT (OV-10)
         body: 'তোমার ভুল আর বুকমার্ক মনে রাখতে একটা ফ্রি অ্যাকাউন্ট লাগে।', // DRAFT (OV-10)
+      },
+    },
+    // Personal study (P2-S4, PRD C.6, C.7, C.10, C.14): bookmarks, My Mistakes, status dots, Home strips, settings.
+    personal: {
+      status: {
+        unseen: 'না দেখা', // DOC (DESIGN_SYSTEM status dot)
+        correct: 'ঠিক', // DOC
+        wrong: 'ভুল', // DOC
+        loadingLabel: 'অবস্থা আসছে', // DRAFT
+      },
+      bookmark: {
+        add: 'বুকমার্ক করো', // DRAFT
+        remove: 'বুকমার্ক সরাও', // DRAFT
+        failed: 'বুকমার্ক করা গেল না। আবার চেষ্টা করো।', // DRAFT
+        limitTitle: 'বুকমার্কের সীমা শেষ', // DRAFT
+        limitBody:
+          'ফ্রি প্ল্যানে {limit}টি পর্যন্ত বুকমার্ক রাখা যায়। তোমার আছে {count}টি। আগেরগুলো মুছবে না; নতুন রাখতে কিছু সরিয়ে জায়গা করো, অথবা প্রিমিয়ামে সীমা থাকে না।', // DRAFT
+        limitManage: 'বুকমার্কগুলো দেখো', // DRAFT
+        limitClose: 'ঠিক আছে', // DRAFT
+      },
+      home: {
+        resumeTitle: 'যেখান থেকে থেমেছিলে', // DOC (PUB-01)
+        resumeCta: 'চালিয়ে যাও', // DRAFT
+        goalTitle: 'আজকের লক্ষ্য', // DRAFT
+        goalProgress: '{n} / {goal}', // DRAFT
+        goalLabel: 'আজ {n}টি প্রশ্ন করেছ, লক্ষ্য {goal}টি', // DRAFT
+        goalMet: 'আজকের লক্ষ্য পূর্ণ', // DRAFT
+        streakTitle: 'টানা দিন', // DRAFT
+        streakDays: '{n} দিন', // DRAFT
+        streakNone: 'আজ লক্ষ্য পূরণ করলে ধারা শুরু হবে', // DRAFT
+        streakFreeze: 'একদিন বাদ গেলে ধারা থাকবে (১৪ দিনে একবার)', // DRAFT
+        streakNoFreeze: 'বাদ পড়া দিনের সুযোগ এখন ব্যবহার হয়ে গেছে', // DRAFT
+        loading: 'তোমার অগ্রগতি আসছে', // DRAFT
+        error: 'অগ্রগতি দেখানো গেল না', // DRAFT
+      },
+      mistakes: {
+        title: 'আমার ভুলগুলো', // DOC (STU-11)
+        count: '{n}টি ভুল জমেছে', // DRAFT
+        practice: 'আমার ভুলগুলো অনুশীলন করো', // DOC (STU-11)
+        empty: 'এখনো কোনো ভুল জমেনি — অনুশীলন শুরু করো', // DOC (STU-11)
+        emptyAction: 'অনুশীলনে যাও', // DRAFT
+        emptyFilter: 'এই বিষয়ে কোনো ভুল নেই', // DRAFT
+        wrongTimes: '{n} বার ভুল', // DOC (STU-11 mock)
+        lastWrong: 'শেষ ভুল {when}', // DRAFT
+        remove: 'সরাও', // DOC (STU-11)
+        removed: 'ভুলের তালিকা থেকে সরানো হয়েছে', // DRAFT
+        undo: 'ফিরিয়ে আনো', // DRAFT
+        failed: 'এখন করা গেল না। আবার চেষ্টা করো।', // DRAFT
+        offlineAction: 'সরাতে নেট লাগবে', // DRAFT
+        practiceTitle: 'আমার ভুলগুলো', // DRAFT
+      },
+      bookmarks: {
+        title: 'বুকমার্ক', // DOC (STU-12)
+        count: '{n}টি বুকমার্ক', // DRAFT
+        limit: '{n}/{limit}', // DOC (STU-12 "১৮৭/২০০")
+        limitLabel: '{limit}টির মধ্যে {n}টি বুকমার্ক', // DRAFT
+        limitReached: 'সীমা শেষ। নতুন বুকমার্ক রাখতে কিছু সরাও।', // DRAFT
+        practice: 'বুকমার্ক অনুশীলন করো', // DOC (STU-12)
+        empty: 'কোনো বুকমার্ক নেই — প্রশ্নের পাশে বুকমার্ক চাপো', // DOC (STU-12)
+        emptyAction: 'প্রশ্ন খোঁজো', // DRAFT
+        emptyFilter: 'এই বিষয়ে কোনো বুকমার্ক নেই', // DRAFT
+        remove: 'সরাও', // DRAFT
+        removed: 'বুকমার্ক সরানো হয়েছে', // DRAFT
+        undo: 'ফিরিয়ে আনো', // DRAFT
+        failed: 'এখন করা গেল না। আবার চেষ্টা করো।', // DRAFT
+        offlineAction: 'সরাতে নেট লাগবে', // DRAFT
+        practiceTitle: 'বুকমার্ক', // DRAFT
+      },
+      list: {
+        allSubjects: 'সব বিষয়', // DRAFT
+        subjectFilter: 'বিষয়', // DRAFT
+        more: 'আরও দেখাও', // DRAFT
+        loading: 'তালিকা আসছে', // DRAFT
+        reference: 'রেফারেন্স', // DOC (K.8)
+        offline: 'নেট নেই। আগে যা এসেছিল তা দেখানো হচ্ছে।', // DRAFT
+        today: 'আজ', // DRAFT
+        yesterday: 'গতকাল', // DRAFT
+        open: 'প্রশ্নটি খোলো', // DRAFT
+        mcq: 'বহুনির্বাচনি', // DRAFT
+        cq: 'সৃজনশীল', // DRAFT
+      },
+      practiceLogin: 'সাইন ইন করলে তোমার ভুল আর বুকমার্ক নিয়ে অনুশীলন করা যায়', // DRAFT
+      settings: {
+        title: 'সেটিংস', // DOC (STU-15)
+        language: 'ইন্টারফেসের ভাষা', // DOC
+        langBn: 'বাংলা', // DOC
+        langEn: 'English', // DOC
+        displayName: 'তোমার নাম', // DRAFT
+        hscYear: 'এইচএসসি সাল (ঐচ্ছিক)', // DRAFT
+        dailyGoal: 'প্রতিদিনের লক্ষ্য', // DOC (C.14)
+        dailyGoalHint: 'দিনে কয়টি প্রশ্ন করবে (১০ থেকে ২০০)', // DRAFT
+        devices: 'আমার ডিভাইস', // DRAFT
+        devicesHint: 'কোথায় কোথায় সাইন ইন আছে দেখো', // DRAFT
+        save: 'সংরক্ষণ করো', // DRAFT
+        saved: 'সংরক্ষণ হয়েছে', // DRAFT
+        failed: 'সংরক্ষণ করা গেল না। আবার চেষ্টা করো।', // DRAFT
+        invalid: 'ঘরগুলো আবার দেখো: নাম খালি রাখা যাবে না, লক্ষ্য ১০ থেকে ২০০।', // DRAFT
+        deleteAccount: 'অ্যাকাউন্ট মুছে ফেলো', // DOC (OV-20)
+        deleteHint: 'সব ডিভাইস থেকে সাইন-আউট হবে', // DRAFT
+        dangerTitle: 'অ্যাকাউন্ট', // DRAFT
+        offline: 'নেট নেই। সংরক্ষণ করতে নেট লাগবে।', // DRAFT
+      },
+      deleteDialog: {
+        title: 'অ্যাকাউন্ট মুছে ফেলবে?', // DOC (OV-20)
+        body: 'তোমার ব্যক্তিগত তথ্য ৩০ দিনের মধ্যে মুছে ফেলা বা নাম-পরিচয় সরিয়ে রাখা হবে। পেমেন্ট ও অডিট রেকর্ড নাম ছাড়া রাখা হবে। এখনই সব ডিভাইস থেকে সাইন-আউট হয়ে যাবে।', // DOC (OV-20 consequences)
+        confirm: 'হ্যাঁ, মুছে ফেলার অনুরোধ করো', // DRAFT
+        cancel: 'না, থাক', // DRAFT
+        failed: 'অনুরোধ জমা দেওয়া গেল না। আবার চেষ্টা করো।', // DRAFT
+        working: 'জমা হচ্ছে', // DRAFT
+        done: 'মুছে ফেলার অনুরোধ নেওয়া হয়েছে। তুমি সাইন-আউট হয়েছ।', // DRAFT
       },
     },
     guestLimit: {

@@ -14,6 +14,7 @@ import {
   type QuestionScreenPreview,
 } from './revealable-question';
 import { useStudent } from './student-context';
+import { PersonalStatusProvider, type PersonalPreview } from './personal-status';
 import { PracticeQuestion, type PracticeQuestionPreview } from './practice-question';
 import { VariationsList } from './variations';
 import { useSignedIn } from '@/lib/use-signed-in';
@@ -128,6 +129,8 @@ export interface QuestionScreenProps {
   preview?: QuestionScreenPreview;
   /** Preview gallery and tests: the signed-in "চেক করো" mode instead of the reveal. */
   practicePreview?: PracticeQuestionPreview;
+  /** Preview gallery and tests: fixed personal state, no network. */
+  personalPreview?: PersonalPreview;
 }
 
 export function QuestionScreen({
@@ -135,6 +138,7 @@ export function QuestionScreen({
   googleAction,
   preview,
   practicePreview,
+  personalPreview,
 }: QuestionScreenProps) {
   const { lang, c } = useStudent();
   const qc = c.student.question;
@@ -145,39 +149,41 @@ export function QuestionScreen({
   const content = publicContent(page);
   const practise = signedIn === true && page.question.type === 'MCQ';
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        {crumbs && <Breadcrumbs items={crumbs} label={qc.breadcrumb} />}
-        <h1 className="text-title text-ink">{questionHeading(page, qc, lang)}</h1>
-        <Badges appearances={page.appearances} c={c} lang={lang} />
+    <PersonalStatusProvider codes={[page.question.publicCode]} preview={personalPreview}>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
+          {crumbs && <Breadcrumbs items={crumbs} label={qc.breadcrumb} />}
+          <h1 className="text-title text-ink">{questionHeading(page, qc, lang)}</h1>
+          <Badges appearances={page.appearances} c={c} lang={lang} />
+        </div>
+
+        {practise ? (
+          <PracticeQuestion
+            question={page.question}
+            content={content}
+            appearances={page.appearances}
+            variations={page.variations}
+            signInNext={`/q/${page.question.publicCode}`}
+            googleAction={googleAction}
+            preview={practicePreview}
+          />
+        ) : (
+          <RevealableQuestion
+            question={page.question}
+            content={content}
+            appearances={page.appearances}
+            variations={page.variations}
+            googleAction={googleAction}
+            preview={preview}
+            resumeFromUrl
+          />
+        )}
+
+        {/* Reference for mistake reports and support only; the heading never shows the code. */}
+        <p className="text-caption text-ink-subtle" data-testid="question-code">
+          {fmt(qc.codeRef, { code: page.question.publicCode })}
+        </p>
       </div>
-
-      {practise ? (
-        <PracticeQuestion
-          question={page.question}
-          content={content}
-          appearances={page.appearances}
-          variations={page.variations}
-          signInNext={`/q/${page.question.publicCode}`}
-          googleAction={googleAction}
-          preview={practicePreview}
-        />
-      ) : (
-        <RevealableQuestion
-          question={page.question}
-          content={content}
-          appearances={page.appearances}
-          variations={page.variations}
-          googleAction={googleAction}
-          preview={preview}
-          resumeFromUrl
-        />
-      )}
-
-      {/* Reference for mistake reports and support only; the heading never shows the code. */}
-      <p className="text-caption text-ink-subtle" data-testid="question-code">
-        {fmt(qc.codeRef, { code: page.question.publicCode })}
-      </p>
-    </div>
+    </PersonalStatusProvider>
   );
 }

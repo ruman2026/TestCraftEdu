@@ -41,7 +41,7 @@ describe('STU-01 /practice', () => {
       'href="/practice/session?source=chapter&amp;subject=physics&amp;paper=1st-paper&amp;chapter=vector"',
     );
     expect(h).not.toContain('তোমার '); // no completion for guests
-    expect(h).not.toContain(P.quickSoon);
+    expect(h).not.toContain('source=mistakes'); // a guest's rows open OV-10, they are not links
   });
 
   it('a chapter with no questions is listed, not linked (C.2)', () => {
@@ -56,7 +56,7 @@ describe('STU-01 /practice', () => {
     expect(h).toContain(P.noQuestions);
   });
 
-  it('signed in: completion % per chapter and subject; quick rows honest "coming soon"', () => {
+  it('signed in: completion % per chapter and subject; quick rows open My Mistakes / Bookmarks practice', () => {
     const h = html(
       createElement(PracticeHubPageView, {
         data: sm.MOCK_PRACTICE_HUB,
@@ -65,7 +65,8 @@ describe('STU-01 /practice', () => {
     );
     expect(h).toContain('তোমার ৬২%');
     expect(h).toContain('তোমার ২১%');
-    expect(h).toContain(P.quickSoon);
+    expect(h).toContain('href="/practice/session?source=mistakes"');
+    expect(h).toContain('href="/practice/session?source=bookmarks"');
     expect(h).not.toContain('data-testid="quick-mistakes"');
   });
 

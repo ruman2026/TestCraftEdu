@@ -17,6 +17,7 @@ import { checkOutcome, type CheckView } from '@/lib/practice/outcome';
 import { useOnline } from '@/lib/use-online';
 import type { StudentCopy } from './copy';
 import { AiNote, AnswerTabs, InExamNotice } from './revealable-question';
+import { PersonalBar } from './personal-status';
 import { SignInSheet } from './sign-in-sheet';
 import { useStudent } from './student-context';
 
@@ -139,6 +140,7 @@ export function PracticeQuestion({
 
   return (
     <>
+      <PersonalBar code={q.publicCode} signInNext={signInNext} googleAction={googleAction} />
       <QuestionBlock
         content={content}
         labels={c.q}

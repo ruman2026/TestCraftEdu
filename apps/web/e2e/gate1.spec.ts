@@ -140,14 +140,33 @@ const SCREENS: Shot[] = [
       'offline',
     ],
   },
-  { entry: 'pub-01', states: ['guest', 'signed-in', 'no-boards', 'recent'] },
+  {
+    entry: 'pub-01',
+    states: [
+      'guest',
+      'signed-in',
+      'no-boards',
+      'recent',
+      'strips-loading',
+      'strips-error',
+      'goal-met',
+    ],
+  },
   { entry: 'pub-02', states: ['success', 'recent'] },
   { entry: 'pub-03', states: ['success', 'empty'] },
   { entry: 'pub-04', states: ['success', 'empty'] },
   { entry: 'pub-05', states: ['success', 'single-paper'] },
   {
     entry: 'pub-06',
-    states: ['mcq', 'cq', 'single-paper', 'empty-section', 'loading-more', 'more-error'],
+    states: [
+      'mcq',
+      'cq',
+      'single-paper',
+      'empty-section',
+      'loading-more',
+      'more-error',
+      'status-dots',
+    ],
   },
   {
     entry: 'pub-07',
@@ -195,6 +214,13 @@ const SCREENS: Shot[] = [
   },
   { entry: 'stu-01', states: ['signed-in', 'guest', 'guest-login-sheet', 'empty'] },
   {
+    entry: 'stu-11',
+    states: ['populated', 'undo-toast', 'empty', 'filtered-empty', 'offline', 'error'],
+  },
+  { entry: 'stu-12', states: ['populated', 'at-limit', 'empty', 'offline', 'error'] },
+  { entry: 'stu-15', states: ['idle', 'saved', 'invalid', 'error', 'offline'] },
+  { entry: 'ov-20', states: ['open', 'failed'] },
+  {
     entry: 'stu-02',
     states: [
       'question',
@@ -226,6 +252,7 @@ const OVERLAYS = new Set([
   'ov-08',
   'ov-09',
   'ov-10',
+  'ov-20',
 ]);
 const VIEWPORTS = {
   '360': { width: 360, height: 740 },
@@ -289,6 +316,9 @@ for (const entry of [
   'pub-15',
   'stu-01',
   'stu-02',
+  'stu-11',
+  'stu-12',
+  'stu-15',
   'auth-02',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {

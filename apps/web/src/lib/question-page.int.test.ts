@@ -112,6 +112,44 @@ describe('N.7 /q/[publicCode]: marker world', () => {
     expect(w.parts.html).toContain(`কোড: ${code}`);
   });
 
+  it('P2-S4: personal state (status dot, bookmark, mistake) never reaches the public HTML or its props', async () => {
+    const code = mcqCode(PLAIN[4] as number);
+    const before = await wire(code);
+    const q = await prisma.question.findUniqueOrThrow({ where: { publicCode: code } });
+    await prisma.bookmark.create({ data: { userId: student.id, questionId: q.id } });
+    await prisma.userQuestionState.create({
+      data: {
+        userId: student.id,
+        questionId: q.id,
+        firstSeenAt: new Date(),
+        attempts: 1,
+        lastWasCorrect: false,
+      },
+    });
+    await prisma.mistakeEntry.create({
+      data: {
+        userId: student.id,
+        questionId: q.id,
+        firstWrongAt: new Date(),
+        lastWrongAt: new Date(),
+        lastSource: 'PRACTICE',
+      },
+    });
+    const after = await wire(code);
+    // The page is the same bytes for everyone: a bookmarked, answered-wrong question renders identically.
+    expect(after.parts).toEqual(before.parts);
+    expect(after.parts.html).not.toMatch(
+      /data-testid="status-dot"|data-status=|aria-pressed="true"/,
+    );
+    expect(after.parts.html).not.toContain(student.id);
+    // The bookmark button is there for everyone, in its neutral (not saved) state.
+    expect(after.parts.html).toContain('data-testid="bookmark-button"');
+    expect(after.parts.html).toContain('aria-pressed="false"');
+    await prisma.mistakeEntry.deleteMany({ where: { userId: student.id } });
+    await prisma.userQuestionState.deleteMany({ where: { userId: student.id } });
+    await prisma.bookmark.deleteMany({ where: { userId: student.id } });
+  });
+
   it('stimulus block members: shared passage and siblings, no answer', async () => {
     for (const n of BLOCK) {
       const code = mcqCode(n);

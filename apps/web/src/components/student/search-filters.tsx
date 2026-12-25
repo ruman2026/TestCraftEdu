@@ -276,6 +276,7 @@ export function SearchFilterPanel({
             { value: ANY, label: f.any },
             { value: 'unseen', label: f.myUnseen },
             { value: 'wrong', label: f.myWrong },
+            { value: 'bookmarked', label: f.myBookmarked },
           ]}
         />
       )}
@@ -384,6 +385,10 @@ export function activeFilterPills(
     out.push({ id: 'years', label: fmt(f.yearUntil, { year: y(p.yearTo) }), remove: ['yearTo'] });
   if (p.has) out.push({ id: 'has', label: f.has, remove: ['has'] });
   if (p.my && signedIn)
-    out.push({ id: 'my', label: p.my === 'unseen' ? f.myUnseen : f.myWrong, remove: ['my'] });
+    out.push({
+      id: 'my',
+      label: p.my === 'unseen' ? f.myUnseen : p.my === 'wrong' ? f.myWrong : f.myBookmarked,
+      remove: ['my'],
+    });
   return out;
 }

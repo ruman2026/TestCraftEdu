@@ -47,7 +47,6 @@ export function registerVersionReferenceCheck(c: ReferenceCheck): void {
 
 /** Phase 2/3 tables E.8 names; each registers its check in its own slice (see the guard test). */
 export const PENDING_REFERENCE_TABLES: readonly string[] = [
-  'Bookmark',
   'MistakeReport',
   'TeacherPaperItem',
   'PaperSnapshotSet',
@@ -179,6 +178,16 @@ registerQuestionReferenceCheck({
   count: async (tx, questionId) =>
     n(
       await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "MistakeEntry" WHERE "questionId" = ${questionId}::uuid`,
+    ),
+});
+// P2-S4: a bookmark references the Question (PRD C.6, E.8).
+registerQuestionReferenceCheck({
+  id: 'bookmark',
+  tables: ['Bookmark'],
+  describe: (c) => `is bookmarked by ${c} student(s)`,
+  count: async (tx, questionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "Bookmark" WHERE "questionId" = ${questionId}::uuid`,
     ),
 });
 registerVersionReferenceCheck({

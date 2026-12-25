@@ -65,6 +65,8 @@ export const ACTIONS = {
   'admin.access': { roles: STAFF },
   'user.suspend': { roles: ['ADMIN', 'SUPER_ADMIN'] },
   'session.manage': { roles: ALL_AUTHENTICATED },
+  // P2-S4 (PRD C.14, C.1): own profile and settings, and the account-deletion request (OV-20). Owner only.
+  'account.manage': { roles: ALL_AUTHENTICATED },
 } as const satisfies Record<string, ActionDef>;
 
 export type Action = keyof typeof ACTIONS;
@@ -96,6 +98,7 @@ export function authorize(
 
   switch (action) {
     case 'session.manage':
+    case 'account.manage':
       // Ownership: user id must match; no staff role may manage another user's sessions.
       return resource.ownerId === user.id ? ALLOW : FORBID;
 

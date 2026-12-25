@@ -23,6 +23,15 @@ const own = (u: AuthUser): Resource => ({ ownerId: u.id });
 export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/admin', kind: 'page', action: 'admin.access' }, // ADM-01
   { path: '/me/devices', kind: 'page', action: 'session.manage', resource: own }, // AUTH-06
+  { path: '/me/mistakes', kind: 'page', action: 'practice.use' }, // STU-11
+  { path: '/me/bookmarks', kind: 'page', action: 'practice.use' }, // STU-12
+  { path: '/me/settings', kind: 'page', action: 'account.manage', resource: own }, // STU-15, OV-20
+  { path: '/api/bookmarks', kind: 'api', action: 'practice.use' }, // list (GET)
+  { path: '/api/bookmarks/[publicCode]', kind: 'api', action: 'practice.use' }, // toggle (POST, DELETE)
+  { path: '/api/mistakes', kind: 'api', action: 'practice.use' }, // list (GET)
+  { path: '/api/mistakes/[publicCode]', kind: 'api', action: 'practice.use' }, // remove, undo
+  { path: '/api/me/status', kind: 'api', action: 'practice.use' }, // dots + bookmark state
+  { path: '/api/me/home', kind: 'api', action: 'practice.use' }, // Home strips
   { path: '/admin/academic', kind: 'page', action: 'academic.manage' }, // ADM-02
   { path: '/admin/exam-bodies', kind: 'page', action: 'academic.manage' }, // ADM-03
   { path: '/admin/imports/new', kind: 'page', action: 'import.run' }, // ADM-04

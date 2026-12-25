@@ -11,6 +11,7 @@ export async function wipeQuestionsForTests(prisma: PrismaClient): Promise<void>
     await tx.$executeRaw`SELECT set_config('app.allow_version_delete', 'on', true)`;
     // Student state (P2-S2) pins questions, versions, options and users.
     await tx.userQuestionState.deleteMany();
+    await tx.bookmark.deleteMany();
     await tx.mistakeEntry.deleteMany();
     await tx.dailyActivity.deleteMany();
     // Exam core (P2-S1a): attempts pin question versions and users, so they go first.

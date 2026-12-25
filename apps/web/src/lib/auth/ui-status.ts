@@ -7,6 +7,7 @@ import type { VerifyStatus } from '@/components/auth/verify-view';
 const LOGIN: readonly LoginStatus[] = [
   'invalid',
   'suspended',
+  'deleted',
   'account-not-linked',
   'reset-required',
   'rate-limited',

@@ -88,13 +88,17 @@ export async function recordPracticeAnswer(
         AND "status" = 'ACTIVE'::"MistakeStatus"`;
   }
 
-  // C.10: today's figures, by Asia/Dhaka calendar day. goalMet waits for the goal setting (P2-S4).
+  // C.10: today's figures, by Asia/Dhaka calendar day. goalMet is set in the same statement from the student's
+  // dailyGoal (10..200), and once a day has met its goal it stays met (a later goal change never un-meets it).
   await tx.$executeRaw`
-    INSERT INTO "DailyActivity" ("userId", "day", "answered", "correct")
-    VALUES (${a.userId}::uuid, ${dhakaDay(a.now)}::date, 1, ${ok})
+    INSERT INTO "DailyActivity" ("userId", "day", "answered", "correct", "goalMet")
+    VALUES (${a.userId}::uuid, ${dhakaDay(a.now)}::date, 1, ${ok},
+      1 >= (SELECT "dailyGoal" FROM "User" WHERE id = ${a.userId}::uuid))
     ON CONFLICT ("userId", "day") DO UPDATE SET
       "answered" = "DailyActivity"."answered" + 1,
-      "correct" = "DailyActivity"."correct" + EXCLUDED."correct"`;
+      "correct" = "DailyActivity"."correct" + EXCLUDED."correct",
+      "goalMet" = "DailyActivity"."goalMet"
+        OR "DailyActivity"."answered" + 1 >= (SELECT "dailyGoal" FROM "User" WHERE id = ${a.userId}::uuid)`;
 }
 
 export async function checkPracticeAnswer(

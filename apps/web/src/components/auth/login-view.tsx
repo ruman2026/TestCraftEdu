@@ -13,6 +13,7 @@ export type LoginStatus =
   | 'loading'
   | 'invalid'
   | 'suspended'
+  | 'deleted'
   | 'account-not-linked'
   | 'reset-required'
   | 'rate-limited'
@@ -58,6 +59,7 @@ export function LoginView({
       {status === 'error' && <Banner tone="error">{L.genericError}</Banner>}
       {status === 'account-not-linked' && <Banner tone="info">{L.accountNotLinked}</Banner>}
       {status === 'reset-required' && <Banner tone="info">{L.resetRequired}</Banner>}
+      {status === 'deleted' && <Banner tone="info">{L.deleted}</Banner>}
       {status === 'suspended' && (
         <Banner tone="warning">
           {L.suspended} <span className="num break-all">{supportContact}</span>

@@ -57,6 +57,8 @@ export type SessionView =
   | { kind: 'ready'; data: PracticeSessionDTO }
   | { kind: 'empty'; data: PracticeSessionDTO }
   | { kind: 'guest-limit' }
+  /** 401: My Mistakes / Bookmarks practice needs an account (OV-10). */
+  | { kind: 'login-required' }
   | { kind: 'not-found' }
   | { kind: 'rate-limited' }
   | { kind: 'error'; referenceId: string };
@@ -71,6 +73,8 @@ export function sessionOutcome(status: number, body: unknown, referenceId: strin
         ? { kind: 'empty', data: r.data }
         : { kind: 'ready', data: r.data };
     }
+    case 401:
+      return { kind: 'login-required' };
     case 404:
       return { kind: 'not-found' };
     case 429:
