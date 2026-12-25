@@ -280,6 +280,7 @@ function SearchOverlay({
       <Form
         ref={box.formRef}
         action={SEARCH_PATH}
+        prefetch={false}
         replace
         role="search"
         onSubmit={(e) => {
@@ -342,6 +343,7 @@ function SearchInline({
     <Form
       ref={box.formRef}
       action={SEARCH_PATH}
+      prefetch={false}
       role="search"
       onSubmit={(e) => {
         onSearchSubmit(e, box.offline, box.q);

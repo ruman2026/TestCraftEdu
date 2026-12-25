@@ -202,7 +202,14 @@ export function SearchScreen({
 
   // A new URL is a new search: start over from the first page.
   useEffect(() => {
-    if (preview || invalid) return;
+    if (preview) return;
+    if (invalid) {
+      seq.current++; // drop any fetch still in flight from the previous URL
+      setItems([]);
+      setNextCursor(null);
+      setStatus({ kind: 'code', code: 'BAD_REQUEST' });
+      return;
+    }
     if (!searchable) {
       setStatus({ kind: 'idle' });
       return;
@@ -292,6 +299,7 @@ export function SearchScreen({
         {/* GET form to /search: the typed text plus the current filters (hidden, canonical order), no cursor */}
         <Form
           action={SEARCH_PATH}
+          prefetch={false}
           role="search"
           onSubmit={(e) => {
             if (!online) return e.preventDefault();

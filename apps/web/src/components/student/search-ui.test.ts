@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { formatCount } from '@/i18n';
 import { bn } from '@/i18n/bn';
+import { SEARCH_KEYS } from '@/dto/public/search';
 import * as sm from '@/preview/student-mocks';
 import { HscChapterPageView } from './hsc-page-views';
 import { SearchPageView } from './search-page-views';
@@ -144,6 +145,37 @@ describe('PUB-13 /search', () => {
     });
     expect(evil).not.toContain('<img src=x');
     expect(evil).toContain('&lt;img src=x onerror=1&gt;');
+  });
+});
+
+describe('every search form submits only search keys (strict URL schema)', () => {
+  const names = (h: string) => [...h.matchAll(/\sname="([^"]+)"/g)].map((m) => m[1]);
+  it('/search (filters column, sheet, query box) and the PUB-11 sheet and the open overlay', () => {
+    const pages = [
+      html(
+        createElement(SearchPageView, {
+          params: { ...base, paper: '1st-paper', chapter: 'dynamics', has: '1', my: 'wrong' },
+          facets: sm.MOCK_SEARCH_FACETS,
+          signedIn: true,
+          preview: { status: 'ok', items: [], nextCursor: null, total: null, filtersOpen: true },
+          fixture: fixture('/search'),
+        }),
+      ),
+      html(
+        createElement(HscChapterPageView, {
+          page: sm.MOCK_HSC_CHAPTER,
+          jsonLd: null,
+          preview: { searchOpen: true },
+          searchPreview: { open: true, recent: [] },
+          fixture: fixture('/hsc/physics/1st-paper/dynamics'),
+        }),
+      ),
+    ];
+    for (const h of pages) {
+      const found = names(h);
+      expect(found.length).toBeGreaterThan(0);
+      for (const n of found) expect(SEARCH_KEYS).toContain(n);
+    }
   });
 });
 

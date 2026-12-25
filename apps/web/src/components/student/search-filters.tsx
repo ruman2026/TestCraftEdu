@@ -1,7 +1,7 @@
 'use client';
 
 import Form from 'next/form';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { fmt, formatCount, type Lang } from '@/i18n';
 import {
   SEARCH_KEYS,
@@ -27,20 +27,21 @@ type Draft = Omit<SearchParams, 'cursor'>;
 
 const ANY = '';
 
-function Radios<T extends string>({
+/**
+ * One-of-N choice chips. Toggle buttons (aria-pressed) inside a fieldset, not radio inputs: they carry no form name,
+ * so the GET form submits only its hidden search fields (the URL schema is strict; a stray key would void it).
+ */
+function Choice<T extends string>({
   legend,
-  name,
   value,
   options,
   onChange,
 }: {
   legend: string;
-  name: string;
   value: T | undefined;
   options: ReadonlyArray<{ value: T | typeof ANY; label: string }>;
   onChange: (v: T | undefined) => void;
 }) {
-  const id = useId();
   return (
     <fieldset className="flex flex-col gap-1">
       <legend className="mb-1 text-ui text-ink">{legend}</legend>
@@ -48,28 +49,24 @@ function Radios<T extends string>({
         {options.map((o) => {
           const on = (value ?? ANY) === o.value;
           return (
-            <label
+            <button
               key={o.value || 'any'}
-              className="tap inline-flex min-h-12 cursor-pointer items-center"
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(o.value === ANY ? undefined : (o.value as T))}
+              className="tap group inline-flex min-h-12 items-center"
             >
-              <input
-                type="radio"
-                name={`${id}-${name}`}
-                checked={on}
-                onChange={() => onChange(o.value === ANY ? undefined : (o.value as T))}
-                className="peer sr-only"
-              />
               <span
                 className={cn(
-                  'rounded-pill border-[1.5px] px-4 py-1.5 text-ui peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand',
+                  'rounded-pill border-[1.5px] px-4 py-1.5 text-ui',
                   on
                     ? 'border-brand bg-brand-tint text-brand'
-                    : 'border-control bg-surface text-ink',
+                    : 'border-control bg-surface text-ink group-hover:bg-tint',
                 )}
               >
                 {o.label}
               </span>
-            </label>
+            </button>
           );
         })}
       </div>
@@ -131,6 +128,7 @@ export function SearchFilterPanel({
   return (
     <Form
       action={SEARCH_PATH}
+      prefetch={false}
       onSubmit={() => onApplied?.()}
       className="flex flex-col gap-5"
       data-testid="search-filters"
@@ -221,9 +219,9 @@ export function SearchFilterPanel({
           ]}
         />
       )}
-      <Radios
+      <Choice
         legend={f.type}
-        name="type"
+
         value={d.type}
         onChange={(type) => set({ type })}
         options={[
@@ -269,9 +267,9 @@ export function SearchFilterPanel({
         {f.has}
       </label>
       {signedIn && (
-        <Radios
+        <Choice
           legend={f.my}
-          name="my"
+
           value={d.my}
           onChange={(my) => set({ my })}
           options={[
