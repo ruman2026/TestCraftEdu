@@ -67,7 +67,7 @@ export const bn = {
     description: 'TestCraftEdu-তে এইচএসসির বোর্ড প্রশ্ন আর অধ্যায়ভিত্তিক প্রশ্ন কীভাবে তৈরি ও যাচাই হয়।', // DRAFT (OG)
     whatTitle: 'TestCraftEdu কী', // DRAFT
     whatBody:
-      'এইচএসসি শিক্ষার্থীদের জন্য প্রশ্নব্যাংক: বোর্ড প্রশ্ন ছাপা ক্রমে, অধ্যায় আর টপিক ধরে প্রশ্ন, আর প্রতিটি প্রশ্নের উত্তর ও ব্যাখ্যা।', // DRAFT
+      'এইচএসসি শিক্ষার্থীদের জন্য প্রশ্নব্যাংক: বোর্ড প্রশ্ন ছাপা ক্রমে, অধ্যায় আর টাইপ ধরে প্রশ্ন, আর প্রতিটি প্রশ্নের উত্তর ও ব্যাখ্যা।', // DRAFT
     checkTitle: 'প্রশ্ন কীভাবে যাচাই হয়', // DRAFT
     checkBody:
       'প্রতিটি প্রশ্ন কনটেন্ট টিম হাতে যাচাই করে প্রকাশ করে। কোন বোর্ডে কোন সালে প্রশ্নটা এসেছিল, তা প্রশ্নের সঙ্গেই দেখানো থাকে।', // DOC (PUB-15 mock) + DRAFT
@@ -675,7 +675,7 @@ export const bn = {
     },
     hsc: {
       title: 'অধ্যায়ভিত্তিক প্রশ্ন', // DRAFT
-      subjectsDescription: 'এইচএসসির বিষয়, পত্র, অধ্যায় আর টপিক ধরে প্রশ্ন।', // DRAFT (OG)
+      subjectsDescription: 'এইচএসসির বিষয়, পত্র, অধ্যায় আর টাইপ ধরে প্রশ্ন।', // DRAFT (OG)
       chooseSubject: 'বিষয় বেছে নাও', // DRAFT
       questionCount: '{n}টি প্রশ্ন', // DOC (PUB-08 mock)
       papersDescription: '{subject}: পত্র ধরে এইচএসসি প্রশ্ন।', // DRAFT (OG)
@@ -686,15 +686,81 @@ export const bn = {
       chapterName: 'অধ্যায় {n}: {name}', // DOC (PUB-10 mock)
       chapterDescription: '{paper} · {chapter} · {n}টি প্রশ্ন — ব্যাখ্যাসহ অনুশীলন করো', // DRAFT (OG, as K.7)
       topicDescription: '{paper} · {chapter} · {topic} · {n}টি প্রশ্ন — ব্যাখ্যাসহ অনুশীলন করো', // DRAFT (OG)
-      topicsTitle: 'টপিক', // DRAFT
-      topicName: 'টপিক: {name}', // DOC (PUB-12 mock)
+      // Locked rule: a Topic is "টাইপ" in student copy. Numbers are never stored in names; ordered lists number by
+      // position (topicNumbered), everywhere else shows the clean name (topicName, chips, badges, breadcrumbs).
+      topicsTitle: 'টাইপ', // founder rule (P2-S3)
+      topicName: 'টাইপ: {name}', // founder rule (P2-S3)
+      topicNumbered: 'টাইপ {n} · {name}', // founder rule (P2-S3)
       emptyChapter: 'এই অধ্যায়ে এখনো প্রশ্ন যোগ হয়নি। শীঘ্রই আসছে।', // DOC (PUB-11, K.8)
       otherChapters: 'অন্য অধ্যায় দেখো', // DOC (PUB-11)
-      emptyTopic: 'এই টপিকে এখনো প্রশ্ন যোগ হয়নি।', // DRAFT (PUB-12)
+      emptyTopic: 'এই টাইপে এখনো প্রশ্ন যোগ হয়নি।', // DRAFT (PUB-12)
       backToChapter: 'অধ্যায়ে ফিরে যাও', // DRAFT (PUB-12)
       openQuestion: 'প্রশ্নটা দেখো', // DRAFT
       practiceChapter: 'এই অধ্যায় অনুশীলন করো', // DOC (PUB-11)
-      practiceTopic: 'এই টপিক অনুশীলন করো', // DOC (PUB-12)
+      practiceTopic: 'এই টাইপ অনুশীলন করো', // DOC (PUB-12)
+    },
+    // Search PUB-13, overlay OV-07, filters OV-08 (P2-S3, PRD C.5, L.8).
+    search: {
+      title: 'খুঁজো', // DOC (K.1 top bar)
+      inputLabel: 'প্রশ্ন খুঁজো', // DRAFT (aria)
+      placeholder: 'যেমন: নিউটনের সূত্র, তাপ, pH', // DRAFT
+      submit: 'খুঁজো', // DRAFT
+      open: 'খোঁজার ঘর খোলো', // DRAFT (aria)
+      close: 'বন্ধ করো', // DRAFT
+      clearInput: 'লেখা মুছে ফেলো', // DRAFT (aria)
+      recentTitle: 'সাম্প্রতিক খোঁজ', // DRAFT (OV-07)
+      clearAll: 'সব মুছে ফেলো', // DOC (OV-07, PUB-13)
+      inScope: 'শুধু এই পাতার মধ্যে খুঁজো', // DRAFT (OV-07 prefill)
+      needsNet: 'খুঁজতে নেট লাগবে', // DRAFT (K.8)
+      offline: 'তুমি অফলাইনে আছো। খুঁজতে নেট লাগবে।', // DRAFT (K.8)
+      results: '{n}টি ফলাফল', // DRAFT
+      resultsMore: '{n}+ ফলাফল', // DOC (C.5 "২০+")
+      resultsLabel: 'খোঁজের ফলাফল', // DRAFT (aria)
+      loading: 'খোঁজা হচ্ছে…', // DRAFT (screen readers)
+      start: 'কী খুঁজতে চাও লেখো, অথবা ফিল্টার বেছে নাও।', // DRAFT
+      empty: 'কিছু পাওয়া যায়নি। ফিল্টার কমিয়ে দেখো।', // DRAFT (PUB-13)
+      rateLimited: 'অনেকবার খোঁজা হয়েছে। একটু পরে আবার খোঁজো।', // DRAFT (L.4)
+      cardTitle: '{type} · {paper}', // DRAFT (result card; never the question code)
+      moreBoards: '+{n}', // DRAFT
+      errors: {
+        TOO_SHORT: 'অন্তত ২টি অক্ষর লেখো।', // DRAFT (L.8)
+        NO_LETTERS: 'শুধু সংখ্যা বা চিহ্ন দিয়ে খোঁজা যায় না। সঙ্গে একটা শব্দ লেখো, যেমন “১ম সূত্র”।', // DRAFT
+        TOO_LONG: 'খোঁজার লেখাটা একটু ছোট করো।', // DRAFT
+        NEEDS_SCOPE: '২ অক্ষরের খোঁজে আগে একটা বিষয় বা অধ্যায় বেছে নাও।', // DRAFT (L.8)
+        NEEDS_QUERY: 'কিছু লেখো, অথবা একটা বিষয়, অধ্যায় বা বোর্ড বেছে নাও।', // DRAFT
+        BAD_CURSOR: 'ফলাফল বদলে গেছে। আবার খোঁজো।', // DRAFT
+        BAD_REQUEST: 'খোঁজার ঠিকানায় গোলমাল আছে। ফিল্টার মুছে আবার খোঁজো।', // DRAFT
+      },
+      filters: {
+        title: 'ফিল্টার', // DOC (OV-08)
+        open: 'ফিল্টার', // DOC (OV-08)
+        openCount: 'ফিল্টার ({n})', // DRAFT
+        active: 'চালু ফিল্টার', // DRAFT (aria)
+        remove: '“{label}” ফিল্টার সরাও', // DRAFT (aria)
+        subject: 'বিষয়', // DRAFT
+        paper: 'পত্র', // DRAFT
+        chapter: 'অধ্যায়', // DRAFT
+        topic: 'টাইপ', // founder rule (P2-S3)
+        type: 'প্রশ্নের ধরন', // DRAFT
+        typeMcq: 'বহুনির্বাচনি', // DRAFT
+        typeCq: 'সৃজনশীল', // DRAFT
+        board: 'বোর্ড', // DRAFT
+        yearFrom: 'সাল থেকে', // DRAFT
+        yearTo: 'সাল পর্যন্ত', // DRAFT
+        yearRange: '{from}–{to}', // DRAFT (pill)
+        yearSince: '{year} থেকে', // DRAFT (pill)
+        yearUntil: '{year} পর্যন্ত', // DRAFT (pill)
+        has: 'বোর্ডে এসেছে এমন প্রশ্ন', // DRAFT
+        my: 'আমার অবস্থা', // DRAFT
+        myUnseen: 'এখনো করিনি', // DRAFT
+        myWrong: 'ভুল করেছি', // DRAFT
+        myLogin: 'নিজের অবস্থা ধরে খুঁজতে লগ ইন করো।', // DRAFT
+        any: 'সব', // DRAFT
+        apply: 'ফলাফল দেখাও', // DRAFT
+        reset: 'সব মুছে ফেলো', // DOC (OV-08)
+        searchChapter: 'এই অধ্যায়ে খুঁজো', // DRAFT (PUB-11)
+        moreOnSearch: 'বোর্ড আর সাল ধরে বাছতে খোঁজার পাতায় যাও', // DRAFT (PUB-11)
+      },
     },
     // Practice hub STU-01 and session STU-02 (P2-S2, PRD C.4).
     practice: {

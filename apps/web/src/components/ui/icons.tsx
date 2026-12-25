@@ -161,6 +161,14 @@ export const SearchIcon = (p: P) => (
     <path d="m20 20-3.5-3.5" />
   </Svg>
 );
+export const SlidersIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+    <circle cx="16" cy="6" r="2" />
+    <circle cx="10" cy="12" r="2" />
+    <circle cx="18" cy="18" r="2" />
+  </Svg>
+);
 export const LockIcon = (p: P) => (
   <Svg {...p}>
     <rect x="4" y="11" width="16" height="10" rx="2" />

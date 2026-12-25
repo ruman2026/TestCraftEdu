@@ -41,6 +41,29 @@ export function hscChapterName(
   return fmt(s.hsc.chapterName, { n: formatCount(chapter.chapterNo, lang), name: chapter.nameBn });
 }
 
+/**
+ * Locked Topic ("টাইপ") display rule (founder, P2-S3): names are stored without numbers, so a leading number an
+ * editor typed anyway ("টাইপ ৩: …", "Type 3 - …", "৩. …", "3) …") is dropped for display. Chips, badges, headings
+ * and breadcrumbs show this clean name.
+ */
+export function cleanTopicName(name: string): string {
+  const out = name
+    .replace(/^\s*(?:টাইপ|type)\s*[0-9০-৯]+\s*[:.)\-–—·।]?\s*/iu, '')
+    .replace(/^\s*[0-9০-৯]+\s*[:.)\-–—·।]\s+/u, '') // "৩. …", never "৩-মাত্রিক"
+    .trim();
+  return out === '' ? name.trim() : out;
+}
+
+/** "টাইপ ৩ · <name>": ordered topic lists only, numbered by position in the chapter's sort order (1-based). */
+export function numberedTopicName(
+  position: number,
+  name: string,
+  s: StudentDict,
+  lang: Lang,
+): string {
+  return fmt(s.hsc.topicNumbered, { n: formatCount(position, lang), name: cleanTopicName(name) });
+}
+
 export interface HscCrumbContext {
   subject?: HscNode;
   paper?: HscNode;
@@ -48,7 +71,7 @@ export interface HscCrumbContext {
   topic?: HscNode;
 }
 
-/** K.5 breadcrumbs: হোম › অধ্যায়ভিত্তিক প্রশ্ন › বিষয় › পত্র › অধ্যায় › টপিক; the last crumb is the page itself. */
+/** K.5 breadcrumbs: হোম › অধ্যায়ভিত্তিক প্রশ্ন › বিষয় › পত্র › অধ্যায় › টাইপ; the last crumb is the page itself. */
 export function hscCrumbs(ctx: HscCrumbContext, s: StudentDict): Crumb[] {
   const out: Crumb[] = [
     { label: s.nav.home, href: '/' },
@@ -68,7 +91,7 @@ export function hscCrumbs(ctx: HscCrumbContext, s: StudentDict): Crumb[] {
     });
   if (subject && paper && chapter && topic)
     out.push({
-      label: topic.nameBn,
+      label: cleanTopicName(topic.nameBn),
       href: hscHref.topic(subject.slug, paper.slug, chapter.slug, topic.slug),
     });
   const last = out[out.length - 1];

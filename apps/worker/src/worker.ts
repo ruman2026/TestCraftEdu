@@ -10,6 +10,10 @@ import {
   IMPORT_WRITE_QUEUE,
   IMPORT_WRITE_QUEUE_OPTIONS,
   parseEnv,
+  SEARCH_RECONCILE_CRON,
+  SEARCH_RECONCILE_QUEUE,
+  SEARCH_RECONCILE_QUEUE_OPTIONS,
+  SEARCH_RECONCILE_TZ,
   workerEnvSchema,
 } from '@hsc/runtime';
 import { createEmailProcessor } from './email/processor';
@@ -25,6 +29,7 @@ import { runMonitor } from './monitoring/monitor';
 import { rollUpSamples } from './monitoring/rollup';
 import { createTelegramNotify, type Notify } from './monitoring/telegram';
 import { createRevalidateNotifier } from './revalidate/notify';
+import { runSearchReconcile } from './search/reconcile';
 import { getAssetStore } from '@/lib/imports/asset-store';
 import { cleanupAssets } from '@/lib/imports/cleanup';
 
@@ -70,21 +75,25 @@ async function shutdown(signal: string): Promise<void> {
   process.exit(0);
 }
 
+/** Telegram alerts (PRD M.10); shared by monitoring and the nightly search reconciliation. */
+function createNotify(): Notify {
+  return env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID
+    ? createTelegramNotify({
+        apiBase: env.TELEGRAM_API_BASE,
+        token: env.TELEGRAM_BOT_TOKEN,
+        chatId: env.TELEGRAM_CHAT_ID,
+        onFailure: (reason) => log.error('alert not sent', { reason }),
+      })
+    : // Development only (production requires the bot): log the alert and count it as delivered.
+      (text) => {
+        log.warn('alert', { text });
+        return Promise.resolve(true);
+      };
+}
+const notify = createNotify();
+
 /** Alerts every minute and hourly sample retention (PRD M.10, M.12). No alerts without a bot. */
 function startMonitoring(): void {
-  const notify: Notify =
-    env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID
-      ? createTelegramNotify({
-          apiBase: env.TELEGRAM_API_BASE,
-          token: env.TELEGRAM_BOT_TOKEN,
-          chatId: env.TELEGRAM_CHAT_ID,
-          onFailure: (reason) => log.error('alert not sent', { reason }),
-        })
-      : // Development only (production requires the bot): log the alert and count it as delivered.
-        (text) => {
-          log.warn('alert', { text });
-          return Promise.resolve(true);
-        };
   let running = false;
   const check = async () => {
     if (running) return;
@@ -165,6 +174,18 @@ async function main(): Promise<void> {
   void cleanup();
   cleanupTimer = setInterval(() => void cleanup(), 6 * 60 * 60_000);
   startMonitoring();
+  // PRD D.3.7: QuestionSearch reconciliation every night at 03:00 Asia/Dhaka (pg-boss cron, singleton queue).
+  await boss.createQueue(SEARCH_RECONCILE_QUEUE, SEARCH_RECONCILE_QUEUE_OPTIONS);
+  await boss.schedule(SEARCH_RECONCILE_QUEUE, SEARCH_RECONCILE_CRON, null, {
+    tz: SEARCH_RECONCILE_TZ,
+  });
+  await boss.work(
+    SEARCH_RECONCILE_QUEUE,
+    { batchSize: 1, pollingIntervalSeconds: 60 },
+    async () => {
+      await runSearchReconcile({ prisma, log, notify });
+    },
+  );
   // The heartbeat starts only now, so a healthy worker means the pgboss schema and queues exist
   // (web's depends_on: worker healthy relies on this).
   await beat();

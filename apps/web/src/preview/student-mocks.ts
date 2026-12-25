@@ -21,6 +21,7 @@ import {
   type HscSubjectListDTO,
   type QuestionPageDTO,
 } from '@/dto/public/questions';
+import { searchFacetsSchema, type SearchFacetsDTO, type SearchItemDTO } from '@/dto/public/search';
 import type { RevealDTO } from '@/dto/student/reveal';
 import { practiceCheckSchema, type PracticeCheckDTO } from '@/dto/student/practice-check';
 import { practiceHubSchema, type PracticeHubDTO } from '@/dto/student/practice-hub';
@@ -455,7 +456,7 @@ export const MOCK_HSC_CHAPTER: HscChapterPageDTO = hscChapterPageSchema.parse({
   nextCursor: '01940000-0000-7000-8000-000000000014',
 });
 
-/** PUB-12 mock: "টপিক: প্রক্ষেপক গতি · ৪৮টি প্রশ্ন". */
+/** PUB-12 mock: "টাইপ: প্রক্ষেপক গতি · ৪৮টি প্রশ্ন". */
 export const MOCK_HSC_TOPIC: HscChapterPageDTO = hscChapterPageSchema.parse({
   ...MOCK_HSC_CHAPTER,
   topic: HSC_TOPICS[0],
@@ -558,3 +559,103 @@ export function practiceResult(selectedPosition: number): PracticeCheckDTO {
     aiAssisted: r.aiAssisted,
   });
 }
+
+// ───────── Search PUB-13 / OV-07 / OV-08 (P2-S3) ─────────
+
+/** OV-08 choices: the PUB-10 tree, the chapter's টাইপ list, three boards, years 2015–2025. */
+export const MOCK_SEARCH_FACETS: SearchFacetsDTO = searchFacetsSchema.parse({
+  subjects: [
+    {
+      slug: 'physics',
+      nameBn: 'পদার্থবিজ্ঞান',
+      papers: [
+        {
+          slug: '1st-paper',
+          nameBn: '১ম পত্র',
+          isSingle: false,
+          chapters: MOCK_HSC_CHAPTERS.items.map(({ slug, nameBn, chapterNo }) => ({
+            slug,
+            nameBn,
+            chapterNo,
+          })),
+        },
+        { slug: '2nd-paper', nameBn: '২য় পত্র', isSingle: false, chapters: [] },
+      ],
+    },
+    {
+      slug: 'ict',
+      nameBn: 'তথ্য ও যোগাযোগ প্রযুক্তি',
+      papers: [{ slug: 'single', nameBn: 'একক পত্র', isSingle: true, chapters: [] }],
+    },
+  ],
+  topics: HSC_TOPICS.map(({ slug, nameBn }) => ({ slug, nameBn })),
+  boards: [
+    { slug: 'dhaka', nameBn: 'ঢাকা' },
+    { slug: 'rajshahi', nameBn: 'রাজশাহী' },
+    { slug: 'all-boards', nameBn: 'সকল বোর্ড' },
+  ],
+  years: { min: 2015, max: 2025 },
+});
+
+const physics = { slug: 'physics', nameBn: 'পদার্থবিজ্ঞান' };
+const paper1 = { slug: '1st-paper', nameBn: '১ম পত্র', isSingle: false };
+
+/** PUB-13 results for "নিউটনের সূত্র": snippets with highlighted parts, badges, board ’year chips. */
+export const MOCK_SEARCH_ITEMS: SearchItemDTO[] = [
+  {
+    publicCode: 'Q7K2M9Q',
+    type: 'MCQ',
+    snippet: [
+      { text: 'বস্তুর ভরবেগের পরিবর্তনের হার প্রযুক্ত বলের সমানুপাতিক — এটি ', hit: false },
+      { text: 'নিউটনের', hit: true },
+      { text: ' কোন ', hit: false },
+      { text: 'সূত্র', hit: true },
+      { text: '?', hit: false },
+    ],
+    subject: physics,
+    paper: paper1,
+    chapter: { slug: 'newtonian-mechanics', nameBn: 'নিউটনিয়ান বলবিদ্যা' },
+    topic: { slug: 'second-law', nameBn: 'গতির দ্বিতীয় সূত্র' },
+    appearances: [
+      { bodySlug: 'dhaka', bodyNameBn: 'ঢাকা', isAllBoards: false, year: 2024 },
+      { bodySlug: 'rajshahi', bodyNameBn: 'রাজশাহী', isAllBoards: false, year: 2022 },
+      { bodySlug: 'all-boards', bodyNameBn: 'সকল বোর্ড', isAllBoards: true, year: 2018 },
+    ],
+    moreAppearances: 2,
+  },
+  {
+    publicCode: 'Q7K2M9R',
+    type: 'CQ',
+    snippet: [
+      { text: '… একটি গাড়ি হঠাৎ থেমে গেলে যাত্রীরা সামনের দিকে ঝুঁকে পড়ে। ', hit: false },
+      { text: 'নিউটনের', hit: true },
+      { text: ' প্রথম ', hit: false },
+      { text: 'সূত্র', hit: true },
+      { text: ' দিয়ে ঘটনাটি ব্যাখ্যা করো …', hit: false },
+    ],
+    subject: physics,
+    paper: paper1,
+    chapter: { slug: 'newtonian-mechanics', nameBn: 'নিউটনিয়ান বলবিদ্যা' },
+    topic: null,
+    appearances: [{ bodySlug: 'dhaka', bodyNameBn: 'ঢাকা', isAllBoards: false, year: 2023 }],
+    moreAppearances: 0,
+  },
+  {
+    publicCode: 'Q7K2M9S',
+    type: 'MCQ',
+    snippet: [
+      { text: 'Newton', hit: true },
+      { text: '-এর তৃতীয় ', hit: false },
+      { text: 'সূত্র', hit: true },
+      { text: ' অনুযায়ী ক্রিয়া ও প্রতিক্রিয়া—', hit: false },
+    ],
+    subject: physics,
+    paper: paper1,
+    chapter: { slug: 'newtonian-mechanics', nameBn: 'নিউটনিয়ান বলবিদ্যা' },
+    topic: { slug: 'third-law', nameBn: 'গতির তৃতীয় সূত্র' },
+    appearances: [],
+    moreAppearances: 0,
+  },
+];
+
+export const MOCK_RECENT_SEARCHES = ['নিউটনের সূত্র', 'pH', 'প্রক্ষেপক গতি', 'তাপগতিবিদ্যা'];

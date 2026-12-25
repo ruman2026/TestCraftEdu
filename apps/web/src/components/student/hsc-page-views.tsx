@@ -1,3 +1,5 @@
+import type { SearchBoxPreview } from './search-box';
+import { cleanTopicName } from '@/lib/hsc-nav';
 import { StudentShell } from '@/components/layout/student-shell';
 import {
   toHscChapterIslandProps,
@@ -103,11 +105,13 @@ export function HscChapterPageView({
   page,
   jsonLd,
   preview,
+  searchPreview,
   fixture,
 }: {
   page: HscChapterPageDTO;
   jsonLd: string | null;
   preview?: HscChapterPreview;
+  searchPreview?: SearchBoxPreview;
   fixture?: ViewFixture;
 }) {
   const props = toHscChapterIslandProps(page);
@@ -116,9 +120,12 @@ export function HscChapterPageView({
       <JsonLd json={jsonLd} />
       <StudentShell
         copy={studentCopyByLang()}
-        title={byLang(() => props.topic?.nameBn ?? props.chapter.nameBn)}
+        title={byLang(() =>
+          props.topic ? cleanTopicName(props.topic.nameBn) : props.chapter.nameBn,
+        )}
         showBack
         aside={<HscTopicAside page={props} />}
+        searchPreview={searchPreview}
         {...fixture}
       >
         <HscChapterScreen page={props} preview={preview} />

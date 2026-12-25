@@ -1,4 +1,5 @@
 import { toSearchText } from '@hsc/content-format';
+import type { Prisma } from '@hsc/db';
 import type { Tx } from '@/lib/academic/nodes';
 
 /**
@@ -20,7 +21,20 @@ function uniq<T extends string | number>(xs: T[]): T[] {
   return [...new Set(xs)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-export async function refreshQuestionSearch(questionId: string, tx: Tx): Promise<void> {
+export type QuestionSearchRow = Omit<Prisma.QuestionSearchUncheckedCreateInput, 'questionId'> & {
+  subjectIds: string[];
+  chapterIds: string[];
+  topicIds: string[];
+  examBodyIds: string[];
+  years: number[];
+  syllabusVariantIds: string[];
+};
+
+/** The row refreshQuestionSearch would write, from the source tables; null = the question has no row. Read-only. */
+export async function computeQuestionSearchRow(
+  questionId: string,
+  tx: Tx,
+): Promise<QuestionSearchRow | null> {
   const q = await tx.question.findUnique({
     where: { id: questionId },
     select: {
@@ -33,10 +47,7 @@ export async function refreshQuestionSearch(questionId: string, tx: Tx): Promise
       currentVersionId: true,
     },
   });
-  if (!q || !q.currentVersionId) {
-    await tx.questionSearch.deleteMany({ where: { questionId } });
-    return;
-  }
+  if (!q || !q.currentVersionId) return null;
   const v = await tx.questionVersion.findUniqueOrThrow({
     where: { id: q.currentVersionId },
     select: { searchText: true, stimulusGroup: { select: { bodySource: true } } },
@@ -85,6 +96,15 @@ export async function refreshQuestionSearch(questionId: string, tx: Tx): Promise
     searchText,
     isPublic,
   };
+  return row;
+}
+
+export async function refreshQuestionSearch(questionId: string, tx: Tx): Promise<void> {
+  const row = await computeQuestionSearchRow(questionId, tx);
+  if (!row) {
+    await tx.questionSearch.deleteMany({ where: { questionId } });
+    return;
+  }
   await tx.questionSearch.upsert({
     where: { questionId },
     create: { questionId, ...row },
