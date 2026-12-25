@@ -41,6 +41,14 @@ import {
 import * as im from './import-mocks';
 import * as qm from './question-mocks';
 import * as sm from './student-mocks';
+import * as em from './exam-mocks';
+import { ExamBuilderScreen } from '@/components/exam/builder-screen';
+import { ExamsHubScreen } from '@/components/exam/hub-screen';
+import { ExamIntroScreen } from '@/components/exam/intro-screen';
+import { ExamResultScreen } from '@/components/exam/result-screen';
+import { ExamReviewScreen } from '@/components/exam/review-screen';
+import { LiveExamPageView } from '@/components/exam/live/page-view';
+import type { LivePreview } from '@/components/exam/live/live-exam';
 import * as rm from './report-mocks';
 import { ReportButton } from '@/components/student/report-button';
 import { MyReportsView } from '@/components/student/my-reports-view';
@@ -1273,6 +1281,201 @@ export const ENTRIES: readonly Entry[] = [
           preview={fixed[state] ?? fixed.question}
           fixture={{ lang, pathname: '/practice/session' }}
         />
+      );
+    },
+  },
+  {
+    id: 'stu-03',
+    title: 'STU-03 Exams hub',
+    route: '/exams',
+    states: ['populated', 'empty', 'guest', 'loading', 'error'],
+    render: ({ state, lang }) => (
+      <StudentShell
+        copy={studentCopyByLang()}
+        lang={lang}
+        pathname="/exams"
+        title={byLang((t) => t.student.exams.title)}
+      >
+        <ExamsHubScreen
+          key={state}
+          signedIn={state !== 'guest'}
+          preview={
+            state === 'populated'
+              ? em.MOCK_HUB
+              : state === 'empty'
+                ? em.MOCK_HUB_EMPTY
+                : state === 'loading' || state === 'error'
+                  ? state
+                  : undefined
+          }
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-04',
+    title: 'STU-04 Custom exam builder',
+    route: '/exams/new',
+    states: ['idle', 'start-sheet'],
+    render: ({ state, lang }) => (
+      <StudentShell
+        copy={studentCopyByLang()}
+        lang={lang}
+        pathname="/exams/new"
+        showBack
+        title={byLang((t) => t.student.exams.builder.title)}
+      >
+        <ExamBuilderScreen
+          key={state}
+          hub={sm.MOCK_PRACTICE_HUB}
+          previewState={{ sheet: state === 'start-sheet' }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-05',
+    title: 'STU-05 Exam intro',
+    route: '/exams/[examId]',
+    states: ['ready', 'resume'],
+    render: ({ state, lang }) => (
+      <StudentShell
+        copy={studentCopyByLang()}
+        lang={lang}
+        pathname="/exams/x"
+        showBack
+        title={byLang((t) => t.student.exams.title)}
+      >
+        <ExamIntroScreen
+          key={state}
+          intro={
+            state === 'resume'
+              ? { ...em.MOCK_INTRO, openAttemptId: em.MOCK_ATTEMPT_ID }
+              : em.MOCK_INTRO
+          }
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-06',
+    title: 'STU-06 Live exam (OV-15…OV-18)',
+    route: '/exams/attempt/[attemptId]',
+    states: [
+      'question',
+      'answered-marked',
+      'timer-low',
+      'offline',
+      'grid',
+      'submit-confirm',
+      'leave-confirm',
+      'device-switch',
+      'superseded',
+      'ranked',
+      'no-storage',
+      'loading',
+      'error',
+    ],
+    render: ({ state, lang }) => {
+      const base = { view: 'run' as const, attempt: em.MOCK_ATTEMPT };
+      const fixed: Record<string, LivePreview> = {
+        question: base,
+        'answered-marked': { ...base, index: 2, marked: [em.MOCK_ATTEMPT.items[2]?.itemId ?? ''] },
+        'timer-low': { ...base, left: 245 },
+        offline: { ...base, offline: true },
+        grid: { ...base, sheet: 'grid', marked: [em.MOCK_ATTEMPT.items[1]?.itemId ?? ''] },
+        'submit-confirm': { ...base, sheet: 'submit' },
+        'leave-confirm': { ...base, sheet: 'leave' },
+        'device-switch': { view: 'run', attempt: em.MOCK_ATTEMPT_OTHER_DEVICE },
+        superseded: { view: 'superseded', attempt: em.MOCK_ATTEMPT },
+        ranked: { view: 'run', attempt: em.MOCK_ATTEMPT_RANKED },
+        'no-storage': { ...base, noStorage: true },
+        loading: { view: 'loading', attempt: em.MOCK_ATTEMPT },
+        error: { view: 'error', attempt: em.MOCK_ATTEMPT },
+      };
+      return (
+        <LiveExamPageView
+          key={state}
+          attemptId={em.MOCK_ATTEMPT_ID}
+          lang={lang}
+          preview={fixed[state] ?? base}
+        />
+      );
+    },
+  },
+  {
+    id: 'stu-07',
+    title: 'STU-07 Exam result',
+    route: '/exams/attempt/[attemptId]/result',
+    states: ['ready', 'empty', 'late-sync', 'waiting', 'running', 'loading', 'error'],
+    render: ({ state, lang }) => {
+      const r = em.MOCK_RESULT;
+      const fixed = {
+        ready: r,
+        empty: {
+          ...r,
+          status: 'EXPIRED_EMPTY' as const,
+          scoreTotal: 0,
+          correctCount: 0,
+          wrongCount: 0,
+          unansweredCount: 25,
+          negativeTotal: 0,
+          chapters: [],
+        },
+        'late-sync': { ...r, lateSyncApplied: true, mayUpdate: true },
+        waiting: {
+          state: 'WAITING' as const,
+          attemptId: r.attemptId,
+          examTitle: r.examTitle,
+          releaseAt: '2026-03-14T04:00:00.000Z',
+        },
+        running: 'running' as const,
+        loading: 'loading' as const,
+        error: 'error' as const,
+      };
+      return (
+        <StudentShell
+          copy={studentCopyByLang()}
+          lang={lang}
+          pathname="/exams/attempt/x/result"
+          title={byLang((t) => t.student.exams.result.title)}
+        >
+          <ExamResultScreen
+            key={state}
+            attemptId={r.attemptId}
+            preview={fixed[state as keyof typeof fixed] ?? r}
+          />
+        </StudentShell>
+      );
+    },
+  },
+  {
+    id: 'stu-08',
+    title: 'STU-08 Exam review',
+    route: '/exams/attempt/[attemptId]/review',
+    states: ['all', 'wrong-only', 'empty-wrong', 'waiting', 'loading', 'error'],
+    render: ({ state, lang }) => {
+      const page =
+        state === 'empty-wrong'
+          ? { ...em.MOCK_REVIEW, items: em.MOCK_REVIEW.items.slice(0, 1) }
+          : em.MOCK_REVIEW;
+      const preview =
+        state === 'waiting' || state === 'loading' || state === 'error' ? state : { page };
+      return (
+        <StudentShell
+          copy={studentCopyByLang()}
+          lang={lang}
+          pathname="/exams/attempt/x/review"
+          showBack
+          title={byLang((t) => t.student.exams.review.title)}
+        >
+          <ExamReviewScreen
+            key={state}
+            attemptId={em.MOCK_ATTEMPT_ID}
+            initialFilter={state === 'wrong-only' || state === 'empty-wrong' ? 'wrong' : 'all'}
+            preview={preview}
+          />
+        </StudentShell>
       );
     },
   },

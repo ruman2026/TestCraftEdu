@@ -69,6 +69,9 @@ export const ACTIONS = {
   'session.manage': { roles: ALL_AUTHENTICATED },
   // P2-S4 (PRD C.14, C.1): own profile and settings, and the account-deletion request (OV-20). Owner only.
   'account.manage': { roles: ALL_AUTHENTICATED },
+  // P2-S6a (PRD G.7, STU-06..08): reading, saving to and submitting an attempt. Owner only, staff included. Starting
+  // an exam is `practice.use` (C.0 row "Practice, bookmarks, mistakes, exams").
+  'exam.attempt': { roles: ALL_AUTHENTICATED },
 } as const satisfies Record<string, ActionDef>;
 
 export type Action = keyof typeof ACTIONS;
@@ -101,6 +104,7 @@ export function authorize(
   switch (action) {
     case 'session.manage':
     case 'account.manage':
+    case 'exam.attempt':
       // Ownership: user id must match; no staff role may manage another user's sessions.
       return resource.ownerId === user.id ? ALLOW : FORBID;
 

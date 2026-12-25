@@ -197,7 +197,7 @@ describe('PUB-06 board paper page', () => {
       if (s) expect(h).not.toContain(s);
   });
 
-  it('MCQ/CQ tabs are route links; practice opens a session, the exam is disabled with the reason', () => {
+  it('MCQ/CQ tabs are route links; practice opens a session, the exam button is live', () => {
     const h = paper();
     expect(h).toMatch(/aria-current="page"[^>]*>MCQ ২৩</);
     expect(h).toContain('href="/board/dhaka/2025/physics/1st-paper/cq"');
@@ -206,10 +206,9 @@ describe('PUB-06 board paper page', () => {
       'href="/practice/session?source=paper&amp;body=dhaka&amp;year=2025&amp;subject=physics&amp;paper=1st-paper&amp;section=mcq"',
     );
     expect(h).toContain(`>${B.practice}<`);
-    expect(h).toContain(B.examSoon);
-    expect(h).toMatch(
-      /<button[^>]*disabled=""[^>]*aria-describedby="paper-exam-soon"|<button[^>]*aria-describedby="paper-exam-soon"[^>]*disabled=""/,
-    );
+    // P2-S6a: "পরীক্ষা হিসেবে দাও" is a live button on a paper with an MCQ section (no "coming soon" note).
+    expect(h).toContain(`>${B.exam}<`);
+    expect(h).not.toContain('paper-exam-soon');
     expect(h).not.toContain('role="tab"');
   });
 

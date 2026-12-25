@@ -66,6 +66,42 @@ export default tseslint.config(
     },
   },
   {
+    // PRD G.9 #5: the live exam shell (app/(exam)/** and components/exam/live/**) must never be able to import an
+    // answer-bearing module. Answers reach a finished attempt only through dto/exam/result and lib/exams/result.
+    files: [
+      'apps/web/src/app/(exam)/**/*.{ts,tsx}',
+      'apps/web/src/components/exam/live/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...AI_PATTERNS.map((group) => ({
+              group: [group],
+              message: 'AI code lives only in tools/content-cli.',
+            })),
+            {
+              group: [
+                '**/dto/exam/result',
+                '**/lib/exams/result',
+                '**/lib/exams/score',
+                '**/dto/student/reveal',
+                '**/dto/student/practice-check',
+                '**/lib/reveal/reveal',
+                '**/lib/practice/check',
+                '**/lib/practice/record',
+                '@hsc/db',
+              ],
+              message:
+                'The live exam shell must not import answer-bearing modules or the database (PRD G.9 #5).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.mjs', 'scripts/**'],
     languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
   },

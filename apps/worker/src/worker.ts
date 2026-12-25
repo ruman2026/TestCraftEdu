@@ -5,6 +5,9 @@ import {
   EMAIL_QUEUE,
   EMAIL_QUEUE_OPTIONS,
   errorFields,
+  EXAM_SWEEP_CRON,
+  EXAM_SWEEP_QUEUE,
+  EXAM_SWEEP_QUEUE_OPTIONS,
   IMPORT_VALIDATE_QUEUE,
   IMPORT_VALIDATE_QUEUE_OPTIONS,
   IMPORT_WRITE_QUEUE,
@@ -16,6 +19,7 @@ import {
   SEARCH_RECONCILE_TZ,
   workerEnvSchema,
 } from '@hsc/runtime';
+import { runExamSweep } from './exams/sweep';
 import { createEmailProcessor } from './email/processor';
 import { createDevProvider, createResendProvider } from './email/provider';
 import {
@@ -186,6 +190,12 @@ async function main(): Promise<void> {
       await runSearchReconcile({ prisma, log, notify });
     },
   );
+  // PRD G.8: exam deadline sweeper every 60 seconds (pg-boss cron, singleton queue). Idempotent.
+  await boss.createQueue(EXAM_SWEEP_QUEUE, EXAM_SWEEP_QUEUE_OPTIONS);
+  await boss.schedule(EXAM_SWEEP_QUEUE, EXAM_SWEEP_CRON, null);
+  await boss.work(EXAM_SWEEP_QUEUE, { batchSize: 1, pollingIntervalSeconds: 10 }, async () => {
+    await runExamSweep({ prisma, log });
+  });
   // The heartbeat starts only now, so a healthy worker means the pgboss schema and queues exist
   // (web's depends_on: worker healthy relies on this).
   await beat();

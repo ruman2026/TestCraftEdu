@@ -62,6 +62,7 @@ describe('authorize: PRD C.0 matrix, one role at a time', () => {
       'user.suspend',
       'session.manage',
       'account.manage',
+      'exam.attempt',
       'question.hide',
     ];
     for (const a of Object.keys(ACTIONS) as Action[])
@@ -164,6 +165,14 @@ describe('authorize: resource rules', () => {
     expect(authorize(user(['CONTENT_ADMIN']), 'audit.view', { scope: 'all' }).ok).toBe(false);
     expect(authorize(user(['CONTENT_ADMIN']), 'audit.view', { scope: 'own' }).ok).toBe(true);
     expect(authorize(user(['ADMIN']), 'audit.view', { scope: 'all' }).ok).toBe(true);
+  });
+
+  it('exam.attempt requires ownership, for staff too (P2-S6a)', () => {
+    expect(authorize(user(['STUDENT']), 'exam.attempt', { ownerId: 'u1' }).ok).toBe(true);
+    expect(authorize(user(['STUDENT']), 'exam.attempt', { ownerId: 'u2' }).ok).toBe(false);
+    expect(authorize(user(['SUPER_ADMIN']), 'exam.attempt', { ownerId: 'u2' }).ok).toBe(false);
+    expect(authorize(user(['STUDENT']), 'exam.attempt').ok).toBe(false);
+    expect(authorize(null, 'exam.attempt', { ownerId: 'u1' }).ok).toBe(false);
   });
 
   it('account.manage requires ownership, for staff too (P2-S4)', () => {
