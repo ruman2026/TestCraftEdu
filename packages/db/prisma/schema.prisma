@@ -612,25 +612,26 @@ model QuestionVersion {
   importBatchId   String?         @db.Uuid
   createdAt       DateTime        @default(now()) @db.Timestamptz(3)
 
-  question      Question               @relation("VersionsOfQuestion", fields: [questionId], references: [id], onDelete: Restrict)
-  currentOf     Question?              @relation("CurrentVersion")
-  stimulusGroup StimulusGroup?         @relation(fields: [stimulusGroupId], references: [id], onDelete: Restrict)
-  appearances   QuestionAppearance[]   @relation("PrintedVersion")
-  createdBy     User                   @relation("VersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  importBatch   ImportBatch?           @relation("VersionImportBatch", fields: [importBatchId], references: [id], onDelete: Restrict)
-  options       McqOption[]
-  answerKey     McqAnswerKey?
-  explanation   QuestionExplanation?
-  optionNotes   OptionExplanation[]
-  subQuestions  CqSubQuestion[]
-  assets        QuestionVersionAsset[]
-  searchRows    QuestionSearch[]
-  importRows    ImportRow[]            @relation("ImportRowVersion")
-  examQuestions ExamQuestion[]
-  attemptItems  AttemptItem[]
-  userStates    UserQuestionState[]
-  reportsOn     MistakeReport[]        @relation("ReportedVersion")
-  reportsFixed  MistakeReport[]        @relation("FixedInVersion")
+  question          Question                  @relation("VersionsOfQuestion", fields: [questionId], references: [id], onDelete: Restrict)
+  currentOf         Question?                 @relation("CurrentVersion")
+  stimulusGroup     StimulusGroup?            @relation(fields: [stimulusGroupId], references: [id], onDelete: Restrict)
+  appearances       QuestionAppearance[]      @relation("PrintedVersion")
+  createdBy         User                      @relation("VersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  importBatch       ImportBatch?              @relation("VersionImportBatch", fields: [importBatchId], references: [id], onDelete: Restrict)
+  options           McqOption[]
+  answerKey         McqAnswerKey?
+  explanation       QuestionExplanation?
+  optionNotes       OptionExplanation[]
+  subQuestions      CqSubQuestion[]
+  assets            QuestionVersionAsset[]
+  searchRows        QuestionSearch[]
+  importRows        ImportRow[]               @relation("ImportRowVersion")
+  examQuestions     ExamQuestion[]
+  attemptItems      AttemptItem[]
+  correctionNotices AttemptCorrectionNotice[]
+  userStates        UserQuestionState[]
+  reportsOn         MistakeReport[]           @relation("ReportedVersion")
+  reportsFixed      MistakeReport[]           @relation("FixedInVersion")
 
   @@unique([questionId, versionNo])
   @@index([duplicateHash])
@@ -647,11 +648,12 @@ model McqOption {
   bodyHtml          String
   searchText        String
 
-  version     QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
-  answerKey   McqAnswerKey?
-  explanation OptionExplanation?
+  version        QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  answerKey      McqAnswerKey?
+  explanation    OptionExplanation?
   /// Practice history keeps the option id, not its position (PRD D.5, N.4.1 #8).
-  selectedBy  UserQuestionState[]
+  selectedBy     UserQuestionState[]
+  attemptAnswers AttemptAnswer[]
 
   @@unique([questionVersionId, position])
 }
@@ -1227,9 +1229,10 @@ model ExamAttempt {
   unansweredCount      Int?
   clientInfo           String?
 
-  exam  Exam          @relation(fields: [examId], references: [id], onDelete: Restrict)
-  user  User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items AttemptItem[]
+  exam   Exam           @relation(fields: [examId], references: [id], onDelete: Restrict)
+  user   User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items  AttemptItem[]
+  events AttemptEvent[]
 
   // Partial unique (examId, userId) WHERE status = 'IN_PROGRESS' is SQL (0009).
   @@unique([examId, userId, attemptNo])
@@ -1247,14 +1250,64 @@ model AttemptItem {
   marks             Decimal  @db.Decimal(5, 2)
   negativeMarks     Decimal  @db.Decimal(5, 2)
 
-  attempt         ExamAttempt     @relation(fields: [attemptId], references: [id], onDelete: Restrict)
-  question        Question        @relation(fields: [questionId], references: [id], onDelete: Restrict)
-  questionVersion QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  attempt           ExamAttempt               @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  question          Question                  @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  questionVersion   QuestionVersion           @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  answer            AttemptAnswer?
+  correctionNotices AttemptCorrectionNotice[]
 
   @@unique([attemptId, position])
   @@unique([attemptId, questionId])
   @@index([questionId])
   @@index([questionVersionId])
+}
+
+/// PRD D.6, G.6: one row per answered item (upserted by the seq guard). `isCorrect`/`awardedMarks` stay null until
+/// scoring; they are never sent to the client while the attempt is IN_PROGRESS (G.9).
+model AttemptAnswer {
+  attemptItemId      String   @id @db.Uuid
+  selectedOptionId   String?  @db.Uuid
+  deviceId           String
+  leaseEpoch         Int
+  clientSeq          Int
+  /// Client time corrected by the saved server offset (G.5); informational except for unranked late sync (G.8).
+  adjustedAnsweredAt DateTime @db.Timestamptz(3)
+  serverReceivedAt   DateTime @db.Timestamptz(3)
+  isCorrect          Boolean?
+  awardedMarks       Decimal? @db.Decimal(5, 2)
+
+  item           AttemptItem @relation(fields: [attemptItemId], references: [id], onDelete: Restrict)
+  selectedOption McqOption?  @relation(fields: [selectedOptionId], references: [id], onDelete: Restrict)
+
+  @@index([selectedOptionId])
+}
+
+/// PRD D.6: small audit trail of an attempt (START, SAVE_BATCH, SUBMIT, DEVICE_CLAIMED, ...). Retained 180 days.
+model AttemptEvent {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  attemptId String   @db.Uuid
+  type      String
+  payload   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  attempt ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+
+  @@index([attemptId])
+  @@index([createdAt])
+}
+
+/// PRD D.6, E.2: a later ANSWER_KEY_CORRECTION version of an item's question; shown on review.
+model AttemptCorrectionNotice {
+  attemptItemId String     @db.Uuid
+  newVersionId  String     @db.Uuid
+  kind          ChangeKind
+  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
+
+  item       AttemptItem     @relation(fields: [attemptItemId], references: [id], onDelete: Restrict)
+  newVersion QuestionVersion @relation(fields: [newVersionId], references: [id], onDelete: Restrict)
+
+  @@id([attemptItemId, newVersionId])
+  @@index([newVersionId])
 }
 
 // ───────── P2-S2: per-question student state (PRD D.5, C.4, C.7, C.10) ─────────

@@ -16,6 +16,9 @@ export async function wipeQuestionsForTests(prisma: PrismaClient): Promise<void>
     await tx.mistakeEntry.deleteMany();
     await tx.dailyActivity.deleteMany();
     // Exam core (P2-S1a): attempts pin question versions and users, so they go first.
+    await tx.attemptCorrectionNotice.deleteMany();
+    await tx.attemptAnswer.deleteMany();
+    await tx.attemptEvent.deleteMany();
     await tx.attemptItem.deleteMany();
     await tx.examAttempt.deleteMany();
     await tx.examQuestion.deleteMany();

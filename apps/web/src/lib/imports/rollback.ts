@@ -49,7 +49,6 @@ export function registerVersionReferenceCheck(c: ReferenceCheck): void {
 export const PENDING_REFERENCE_TABLES: readonly string[] = [
   'TeacherPaperItem',
   'PaperSnapshotSet',
-  'AttemptCorrectionNotice',
 ];
 
 const n = (rows: Array<{ n: bigint }>): number => Number(rows[0]?.n ?? 0);
@@ -156,6 +155,26 @@ registerVersionReferenceCheck({
   count: async (tx, versionId) =>
     n(
       await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "AttemptItem" WHERE "questionVersionId" = ${versionId}::uuid`,
+    ),
+});
+
+// P2-S6a: a correction notice points at the later version that corrected an attempt's key; an answer pins an option.
+registerVersionReferenceCheck({
+  id: 'attempt-correction-notice',
+  tables: ['AttemptCorrectionNotice'],
+  describe: (c) => `is the correcting version in ${c} attempt notice(s)`,
+  count: async (tx, versionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "AttemptCorrectionNotice" WHERE "newVersionId" = ${versionId}::uuid`,
+    ),
+});
+registerVersionReferenceCheck({
+  id: 'attempt-answer-option',
+  tables: ['AttemptAnswer'],
+  describe: (c) => `has an option chosen in ${c} exam answer(s)`,
+  count: async (tx, versionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "AttemptAnswer" a JOIN "McqOption" o ON o.id = a."selectedOptionId" WHERE o."questionVersionId" = ${versionId}::uuid`,
     ),
 });
 
