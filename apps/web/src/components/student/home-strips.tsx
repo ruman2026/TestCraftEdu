@@ -109,10 +109,11 @@ export function HomeStripsBody({
     return (
       <div
         className="flex flex-col gap-3"
+        role="status"
         aria-busy="true"
-        aria-label={p.loading}
         data-testid="home-strips-loading"
       >
+        <span className="sr-only">{p.loading}</span>
         <Skeleton className="h-16 w-full" />
         <Skeleton className="h-16 w-full" />
       </div>
