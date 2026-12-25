@@ -764,6 +764,11 @@ export const MOCK_HOME_STRIPS: HomeStrips = homeStripsSchema.parse({
   },
   goal: { answered: 18, goal: 30, met: false },
   streak: { days: 6, freezeAvailable: true },
+  notice: {
+    id: '0190a000-0000-7000-8000-000000000d01',
+    title: '[নমুনা] মডেল টেস্ট ১ শুক্রবার রাত ৯টায়',
+    unread: true,
+  },
 });
 
 /** Status dots on the PUB-06 mock: wrong + bookmarked, correct, then unseen passage members. */

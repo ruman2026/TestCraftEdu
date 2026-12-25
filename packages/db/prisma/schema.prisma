@@ -101,6 +101,8 @@ model User {
   questionStates     UserQuestionState[]
   mistakes           MistakeEntry[]
   dailyActivity      DailyActivity[]
+  noticesCreated     Notice[]                  @relation("NoticeCreatedBy")
+  noticeReads        NoticeRead[]
   bookmarks          Bookmark[]
   reports            MistakeReport[]           @relation("ReportReporter")
   reportsResolved    MistakeReport[]           @relation("ReportResolver")
@@ -1447,4 +1449,56 @@ model MistakeReport {
   @@index([status, createdAt])
   @@index([questionId])
   @@index([userId, createdAt(sort: Desc)])
+}
+
+// ───────── P2-S7: notices (PRD C.11, D.5) ─────────
+
+/// PRD C.11: who a notice is for. PREMIUM needs plans (P2-S8); until then nobody has an active plan, so none match.
+enum NoticeAudience {
+  ALL
+  STUDENTS
+  TEACHERS
+  PREMIUM
+  HSC_YEAR
+}
+
+enum NoticeStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Authoring is ADM-22 (P2-S9). A notice is active while PUBLISHED and startsAt <= now < endsAt (endsAt null = no end).
+model Notice {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  title           String
+  body            String
+  audience        NoticeAudience
+  /// Set exactly when audience = HSC_YEAR (CHECK in 0015).
+  audienceHscYear Int?
+  startsAt        DateTime       @default(now()) @db.Timestamptz(3)
+  endsAt          DateTime?      @db.Timestamptz(3)
+  isPinned        Boolean        @default(false)
+  status          NoticeStatus   @default(DRAFT)
+  createdById     String         @db.Uuid
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+
+  createdBy User         @relation("NoticeCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  reads     NoticeRead[]
+
+  @@index([status, startsAt(sort: Desc)])
+  @@index([createdById])
+}
+
+/// One row per (user, notice): read state, written idempotently (ON CONFLICT DO NOTHING keeps the first readAt).
+model NoticeRead {
+  userId   String   @db.Uuid
+  noticeId String   @db.Uuid
+  readAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  notice Notice @relation(fields: [noticeId], references: [id], onDelete: Restrict)
+
+  @@id([userId, noticeId])
+  @@index([noticeId])
 }

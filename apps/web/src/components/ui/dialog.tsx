@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { shouldNotifyClose } from './dialog-close';
 import { cn } from './cn';
 
 interface DialogProps {
@@ -32,6 +33,9 @@ export function Dialog({
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // The latest `open` prop, readable from the native close event, which fires after the render that closed the dialog.
+  const openRef = useRef(open);
+  openRef.current = open;
 
   useEffect(() => {
     const el = ref.current;
@@ -44,7 +48,11 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      // A close the parent asked for (open=false) must not call back: when one sheet hands over to another in the same
+      // update (OV-15 -> OV-16), this late event would otherwise reset the state and close the sheet that just opened.
+      onClose={() => {
+        if (shouldNotifyClose(openRef.current)) onClose();
+      }}
       onCancel={(e) => {
         if (!dismissible) e.preventDefault(); // Esc
       }}

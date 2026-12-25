@@ -7,13 +7,11 @@ import type { RecentPaper } from '@/lib/recent-papers';
 import { useSignedIn } from '@/lib/use-signed-in';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
 import {
-  BookmarkIcon,
   BookOpenIcon,
   ChevronRightIcon,
   FileTextIcon,
   RotateCcwIcon,
   TimerIcon,
-  UserIcon,
 } from '@/components/ui/icons';
 import { BoardChip, RecentPapers, chipListClass } from './board-chips';
 import type { StudentCopy } from './copy';
@@ -105,22 +103,6 @@ export function HomeView({ c, lang, boards, signedIn, widgets, recent }: HomeVie
               Icon={RotateCcwIcon}
               title={h.mistakes}
               hint={h.mistakesHint}
-            />
-          )}
-          {signedIn && (
-            <ListRow
-              href={STUDENT_ROUTES.bookmarks}
-              Icon={BookmarkIcon}
-              title={h.bookmarks}
-              hint={h.bookmarksHint}
-            />
-          )}
-          {signedIn && (
-            <ListRow
-              href={STUDENT_ROUTES.settings}
-              Icon={UserIcon}
-              title={h.settings}
-              hint={h.settingsHint}
             />
           )}
         </ul>

@@ -4,9 +4,16 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { fmt, formatCount, type Lang } from '@/i18n';
 import { Button } from '@/components/ui/button';
-import { CheckCircleIcon, ChevronRightIcon, FlameIcon } from '@/components/ui/icons';
+import {
+  BellIcon,
+  CheckCircleIcon,
+  ChevronRightIcon,
+  FlameIcon,
+  XIcon,
+} from '@/components/ui/icons';
 import { Skeleton } from '@/components/ui/states';
 import { homeStripsSchema, type HomeStrips } from '@/dto/student/personal';
+import type { NoticeLine } from '@/dto/student/dashboard';
 import type { StudentCopy } from './copy';
 import { useStudent } from './student-context';
 
@@ -93,6 +100,108 @@ export function GoalRing({
   );
 }
 
+const DISMISSED_KEY = 'hsc.notice.dismissed';
+
+/**
+ * One line for the newest active pinned notice (PRD C.11): links to the notice list and can be dismissed. Dismissal is
+ * remembered on this device only (it hides this notice id, not the notice), so a newer notice shows again.
+ */
+export function HomeNoticeLine({
+  notice,
+  c,
+  forceHidden,
+}: {
+  notice: NoticeLine;
+  c: StudentCopy;
+  forceHidden?: boolean;
+}) {
+  const n = c.student.notices;
+  const [dismissed, setDismissed] = useState(forceHidden === true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(DISMISSED_KEY) === notice.id) setDismissed(true);
+    } catch {
+      /* storage blocked: the line simply stays */
+    }
+  }, [notice.id]);
+  if (dismissed) return null;
+  return (
+    <div
+      className="flex items-center gap-1 rounded-control border border-hairline bg-surface"
+      data-testid="home-notice"
+    >
+      <Link
+        href="/me/notices"
+        className="tap flex min-h-12 min-w-0 flex-1 items-center gap-2 ps-3 hover:bg-tint"
+      >
+        <BellIcon size={18} />
+        <span className="truncate text-ui text-ink">{notice.title}</span>
+        {notice.unread && (
+          <span className="shrink-0 rounded-pill bg-brand-tint px-2 text-caption text-ink">
+            {n.unread}
+          </span>
+        )}
+      </Link>
+      <button
+        type="button"
+        aria-label={n.dismiss}
+        className="tap flex size-12 shrink-0 items-center justify-center text-ink-muted"
+        onClick={() => {
+          setDismissed(true);
+          try {
+            localStorage.setItem(DISMISSED_KEY, notice.id);
+          } catch {
+            /* storage blocked: hidden for this visit only */
+          }
+        }}
+      >
+        <XIcon size={18} />
+      </button>
+    </div>
+  );
+}
+
+/** Today's goal ring beside the streak pill; shared by Home and STU-09. */
+export function GoalStreakRow({
+  goal,
+  streak,
+  lang,
+  c,
+}: {
+  goal: HomeStrips['goal'];
+  streak: HomeStrips['streak'];
+  lang: Lang;
+  c: StudentCopy;
+}) {
+  const p = c.student.personal.home;
+  return (
+    <div className="grid gap-4 tablet:grid-cols-2">
+      <div className="rounded-control border border-hairline bg-surface p-4">
+        <GoalRing answered={goal.answered} goal={goal.goal} met={goal.met} lang={lang} c={c} />
+      </div>
+      <div
+        className="flex items-center gap-4 rounded-control border border-hairline bg-surface p-4"
+        data-testid="streak"
+      >
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-pill bg-warning-tint text-warning-ui">
+          <FlameIcon size={28} />
+        </span>
+        <div className="flex min-w-0 flex-col">
+          <span className="text-caption text-ink-muted">{p.streakTitle}</span>
+          <span className="num text-section text-ink" data-testid="streak-days">
+            {streak.days > 0
+              ? fmt(p.streakDays, { n: formatCount(streak.days, lang) })
+              : p.streakNone}
+          </span>
+          <span className="text-caption text-ink-muted">
+            {streak.freezeAvailable ? p.streakFreeze : p.streakNoFreeze}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function HomeStripsBody({
   view,
   lang,
@@ -133,9 +242,10 @@ export function HomeStripsBody({
         )}
       </div>
     );
-  const { resume, goal, streak } = view.data;
+  const { resume, goal, streak, notice } = view.data;
   return (
     <div className="flex flex-col gap-4" data-testid="home-strips">
+      {notice && <HomeNoticeLine notice={notice} c={c} />}
       {resume && (
         <Link
           href={resume.href}
@@ -155,30 +265,7 @@ export function HomeStripsBody({
           </span>
         </Link>
       )}
-      <div className="grid gap-4 tablet:grid-cols-2">
-        <div className="rounded-control border border-hairline bg-surface p-4">
-          <GoalRing answered={goal.answered} goal={goal.goal} met={goal.met} lang={lang} c={c} />
-        </div>
-        <div
-          className="flex items-center gap-4 rounded-control border border-hairline bg-surface p-4"
-          data-testid="streak"
-        >
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-pill bg-warning-tint text-warning-ui">
-            <FlameIcon size={28} />
-          </span>
-          <div className="flex min-w-0 flex-col">
-            <span className="text-caption text-ink-muted">{p.streakTitle}</span>
-            <span className="num text-section text-ink" data-testid="streak-days">
-              {streak.days > 0
-                ? fmt(p.streakDays, { n: formatCount(streak.days, lang) })
-                : p.streakNone}
-            </span>
-            <span className="text-caption text-ink-muted">
-              {streak.freezeAvailable ? p.streakFreeze : p.streakNoFreeze}
-            </span>
-          </div>
-        </div>
-      </div>
+      <GoalStreakRow goal={goal} streak={streak} lang={lang} c={c} />
     </div>
   );
 }

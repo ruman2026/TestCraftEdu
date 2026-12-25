@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PUBLIC_CODE_PATTERN } from '@/dto/public/questions';
+import { noticeLineSchema } from './dashboard';
 
 // Personal study DTOs (PRD C.6, C.7, C.10; P2-S4). Everything here is private to the signed-in student and travels
 // only through no-store APIs (K.7): the public ISR pages never contain it. Strict, and nothing answer-bearing: a
@@ -62,6 +63,8 @@ export const homeStripsSchema = z
         freezeAvailable: z.boolean(),
       })
       .strict(),
+    /** The newest active pinned notice for this student (PRD C.11), or null. */
+    notice: noticeLineSchema.nullable().optional(),
   })
   .strict();
 export type HomeStrips = z.infer<typeof homeStripsSchema>;
