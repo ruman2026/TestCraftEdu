@@ -50,7 +50,8 @@ export async function GET(req: NextRequest) {
     guestDeviceId: deviceId,
     ipScopeKey,
   });
-  return outcome.status === 200
-    ? reply(200, outcome.body)
+  if (outcome.status === 200) return reply(200, outcome.body);
+  return outcome.code === 'PLAN_LIMIT'
+    ? reply(409, outcome.body)
     : reply(outcome.status, { code: outcome.code });
 }

@@ -106,6 +106,12 @@ model User {
   bookmarks          Bookmark[]
   reports            MistakeReport[]           @relation("ReportReporter")
   reportsResolved    MistakeReport[]           @relation("ReportResolver")
+  entitlements       Entitlement[]             @relation("EntitlementUser")
+  entitlementsMade   Entitlement[]             @relation("EntitlementCreatedBy")
+  payments           Payment[]                 @relation("PaymentUser")
+  paymentsReviewed   Payment[]                 @relation("PaymentReviewer")
+  paymentAudits      PaymentAuditLog[]         @relation("PaymentAuditActor")
+  featureUsage       FeatureUsage[]
 }
 
 model Session {
@@ -1501,4 +1507,197 @@ model NoticeRead {
 
   @@id([userId, noticeId])
   @@index([noticeId])
+}
+
+// ───────── P2-S8a: plans, entitlements, manual bKash payments (PRD D.7, I.1–I.6) ─────────
+
+enum PlanAudience {
+  STUDENT
+  TEACHER
+}
+
+enum PlanStatus {
+  ACTIVE
+  HIDDEN
+  RETIRED
+}
+
+enum LimitPeriod {
+  DAY
+  MONTH
+  ENTITLEMENT
+  NONE
+}
+
+enum EntitlementSource {
+  PAYMENT
+  ADMIN_GRANT
+  PROMOTION
+  REFERRAL
+}
+
+enum EntitlementStatus {
+  ACTIVE
+  REVOKED
+}
+
+/// Only the manual bKash Send Money method exists today; a gateway adds a value (PRD I.9).
+enum PaymentMethod {
+  BKASH_SEND_MONEY
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVERSED
+}
+
+enum RejectionReason {
+  TRX_NOT_FOUND
+  AMOUNT_MISMATCH
+  SENDER_MISMATCH
+  DUPLICATE
+  OTHER
+}
+
+/// Admin-editable (ADM-17/18, P2-S8b). `one_free_plan_per_audience` (partial unique, SQL) allows one ACTIVE free plan per audience.
+model Plan {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  code          String       @unique
+  audience      PlanAudience
+  nameBn        String
+  nameEn        String
+  priceBdt      Int
+  durationDays  Int?
+  fixedEndAt    DateTime?    @db.Timestamptz(3)
+  /// Higher = better. Equal ranks stack end to end (PRD I.6).
+  rank          Int
+  isFree        Boolean      @default(false)
+  isPurchasable Boolean      @default(true)
+  status        PlanStatus   @default(ACTIVE)
+  sortOrder     Int          @default(0)
+
+  limits       PlanFeatureLimit[]
+  entitlements Entitlement[]
+  payments     Payment[]
+
+  @@index([audience, status, sortOrder])
+}
+
+model PlanFeatureLimit {
+  planId     String      @db.Uuid
+  featureKey FeatureKey
+  /// null = unlimited.
+  limitValue Int?
+  period     LimitPeriod
+  enabled    Boolean     @default(true)
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@id([planId, featureKey])
+}
+
+model Entitlement {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  userId        String            @db.Uuid
+  planId        String            @db.Uuid
+  source        EntitlementSource
+  /// One entitlement per payment (PRD D.7).
+  paymentId     String?           @unique @db.Uuid
+  startsAt      DateTime          @db.Timestamptz(3)
+  endsAt        DateTime          @db.Timestamptz(3)
+  status        EntitlementStatus @default(ACTIVE)
+  revokedReason String?
+  createdById   String?           @db.Uuid
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  user      User     @relation("EntitlementUser", fields: [userId], references: [id], onDelete: Restrict)
+  plan      Plan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  createdBy User?    @relation("EntitlementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([userId, endsAt])
+}
+
+/// Admin-configured receiving number(s) (ADM-19, P2-S8b). No row is seeded: the real number is a founder decision (Q7).
+model PaymentReceivingAccount {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  method    PaymentMethod
+  msisdn    String
+  label     String
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  payments Payment[]
+}
+
+model Payment {
+  id                   String           @id @default(uuid(7)) @db.Uuid
+  userId               String           @db.Uuid
+  planId               String           @db.Uuid
+  method               PaymentMethod
+  receivingAccountId   String           @db.Uuid
+  priceBdtSnapshot     Int
+  amountBdtClaimed     Int
+  /// Normalised `01XXXXXXXXX` (CHECK msisdn_format in 0016).
+  senderMsisdn         String
+  /// Uppercase `[A-Z0-9]{8,12}` (CHECK trx_format in 0016).
+  trxId                String
+  userReferenceCode    String
+  /// One client key per form submission; scoped to the user in code (PRD I.5).
+  idempotencyKey       String?          @unique @db.Uuid
+  status               PaymentStatus    @default(PENDING)
+  rejectionReason      RejectionReason?
+  rejectionNote        String?
+  approvalOverrideNote String?
+  reviewedById         String?          @db.Uuid
+  reviewedAt           DateTime?        @db.Timestamptz(3)
+  submittedAt          DateTime         @default(now()) @db.Timestamptz(3)
+  ipHash               String?
+
+  user             User                    @relation("PaymentUser", fields: [userId], references: [id], onDelete: Restrict)
+  plan             Plan                    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  receivingAccount PaymentReceivingAccount @relation(fields: [receivingAccountId], references: [id], onDelete: Restrict)
+  reviewedBy       User?                   @relation("PaymentReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  entitlement      Entitlement?
+  audit            PaymentAuditLog[]
+
+  // payment_active_trx_unique: partial unique on (method, trxId) WHERE status IN ('PENDING','APPROVED') lives in SQL.
+  @@index([method, trxId])
+  @@index([status, submittedAt])
+  @@index([userId, submittedAt(sort: Desc)])
+}
+
+/// Append-only (trigger + REVOKE UPDATE, DELETE in 0016). `action` is checked against the PRD D.7 list in SQL.
+model PaymentAuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  paymentId String   @db.Uuid
+  action    String
+  actorId   String?  @db.Uuid
+  before    Json?
+  after     Json?
+  note      String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  actor   User?   @relation("PaymentAuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, createdAt])
+}
+
+/// Per-day plan-limit usage that has no row of its own (a mistake-practice session is not persisted). `refKey` makes a
+/// count idempotent: reloading an already-counted session (same seed) is the same row, never a second use.
+/// Deviation: PRD D.8 plans `QuotaCounter` for Phase 3 PDF quotas; this small table serves the DAY-period limits now.
+model FeatureUsage {
+  userId     String     @db.Uuid
+  featureKey FeatureKey
+  /// Dhaka calendar date, `YYYY-MM-DD`.
+  periodKey  String
+  refKey     String
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, featureKey, periodKey, refKey])
 }

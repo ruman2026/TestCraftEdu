@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import {
   createContext,
   useCallback,
@@ -10,9 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { fmt, formatCount } from '@/i18n';
-import { Button, buttonClass } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
+import { buttonClass } from '@/components/ui/button';
 import { BookmarkIcon, CheckCircleIcon, CircleIcon, XOctagonIcon } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
 import {
@@ -20,7 +17,8 @@ import {
   statusResponseSchema,
   type QuestionStatus,
 } from '@/dto/student/personal';
-import { STUDENT_ROUTES } from '@/lib/student-nav';
+import { planLimitSchema, type PlanLimitBody } from '@/dto/plans/limit';
+import { PlanLimitSheet } from './plan-limit-sheet';
 import { ReportButton } from './report-button';
 import { SignInSheet } from './sign-in-sheet';
 import { useStudent } from './student-context';
@@ -166,7 +164,7 @@ export function BookmarkButton({
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState<'login' | 'limit' | null>(null);
   const [failed, setFailed] = useState(false);
-  const [limit, setLimit] = useState<{ count: number; limit: number } | null>(null);
+  const [limit, setLimit] = useState<PlanLimitBody | null>(null);
 
   const toggle = async () => {
     setBusy(true);
@@ -179,10 +177,10 @@ export function BookmarkButton({
       });
       const body: unknown = await res.json().catch(() => null);
       if (res.status === 401) return setSheet('login');
-      if (res.status === 409 && body && typeof body === 'object') {
-        const o = body as Partial<Toggle> & { code?: string };
-        if (o.code === 'BOOKMARK_LIMIT' && typeof o.limit === 'number') {
-          setLimit({ count: o.count ?? o.limit, limit: o.limit });
+      if (res.status === 409) {
+        const limited = planLimitSchema.safeParse(body);
+        if (limited.success) {
+          setLimit(limited.data);
           return setSheet('limit');
         }
       }
@@ -224,22 +222,7 @@ export function BookmarkButton({
         />
       )}
       {sheet === 'limit' && limit && (
-        <Dialog open onClose={() => setSheet(null)} title={b.limitTitle} wide>
-          <p className="text-ui text-ink-muted" data-testid="bookmark-limit">
-            {fmt(b.limitBody, {
-              limit: formatCount(limit.limit, lang),
-              count: formatCount(limit.count, lang),
-            })}
-          </p>
-          <div className="flex flex-col gap-3">
-            <Link href={STUDENT_ROUTES.bookmarks} className={buttonClass('primary', true)}>
-              {b.limitManage}
-            </Link>
-            <Button variant="ghost" fullWidth onClick={() => setSheet(null)}>
-              {b.limitClose}
-            </Button>
-          </div>
-        </Dialog>
+        <PlanLimitSheet body={limit} lang={lang} c={c} onClose={() => setSheet(null)} />
       )}
     </div>
   );

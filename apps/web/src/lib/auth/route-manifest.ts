@@ -27,6 +27,10 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/me/bookmarks', kind: 'page', action: 'practice.use' }, // STU-12
   { path: '/me/settings', kind: 'page', action: 'account.manage', resource: own }, // STU-15, OV-20
   { path: '/me/reports', kind: 'page', action: 'practice.use' }, // STU-13
+  { path: '/me/payments', kind: 'page', action: 'payment.submit', resource: own }, // STU-17 (P2-S8a)
+  { path: '/premium/[planCode]', kind: 'page', action: 'payment.submit' }, // STU-16 (P2-S8a)
+  { path: '/api/payments', kind: 'api', action: 'payment.submit' }, // submit (POST), STU-16
+  { path: '/api/me/verification/resend', kind: 'api', action: 'account.manage', resource: own }, // OV-13
   { path: '/admin/reports', kind: 'page', action: 'report.handle' }, // ADM-14
   { path: '/admin/model-tests', kind: 'page', action: 'exam.manage' }, // ADM-23 (P2-S6b)
   { path: '/admin/model-tests/[examId]', kind: 'page', action: 'exam.manage' }, // ADM-24 (+ OV-42, OV-43)

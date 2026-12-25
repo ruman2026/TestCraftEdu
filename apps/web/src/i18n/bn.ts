@@ -1187,6 +1187,8 @@ export const bn = {
     me: {
       title: 'আমি', // DRAFT (STU-09)
       planFree: 'ফ্রি প্ল্যান', // DRAFT
+      planPremium: '{name} · {date} পর্যন্ত', // DRAFT
+      payments: 'আমার পেমেন্ট', // DRAFT
       hscYear: 'এইচএসসি {year}', // DRAFT
       subjectsTitle: 'বিষয়ের অগ্রগতি', // DRAFT
       subjectsEmpty: 'প্রশ্ন যোগ হলে বিষয়ের অগ্রগতি এখানে দেখাবে', // DRAFT
@@ -1398,6 +1400,127 @@ export const bn = {
         failed: 'অনুরোধ জমা দেওয়া গেল না। আবার চেষ্টা করো।', // DRAFT
         working: 'জমা হচ্ছে', // DRAFT
         done: 'মুছে ফেলার অনুরোধ নেওয়া হয়েছে। তুমি সাইন-আউট হয়েছ।', // DRAFT
+      },
+    },
+    plans: {
+      // P2-S8a copy. Drafted from PRD I.2/I.3 and UI_PAGE_INVENTORY (PUB-14, STU-16, STU-17, OV-12, OV-13); every line
+      // not marked DOC awaits founder review [LD-PENDING copy review].
+      limit: {
+        ctaPricing: 'প্রিমিয়াম দেখো', // DOC (OV-12)
+        tomorrow: 'কাল আবার', // DOC (OV-12)
+        ok: 'ঠিক আছে', // DRAFT
+        BOOKMARK_MAX: {
+          title: 'বুকমার্কের সীমা শেষ', // DRAFT
+          body: 'ফ্রি প্ল্যানে {limit}টি পর্যন্ত বুকমার্ক রাখা যায়। তোমার আছে {used}টি। আগেরগুলো মুছবে না; নতুন রাখতে কিছু সরাও, অথবা প্রিমিয়াম নাও।', // DRAFT
+        },
+        EXAMS_PER_DAY: {
+          title: 'আজকের পরীক্ষার সীমা শেষ', // DRAFT
+          body: 'ফ্রি প্ল্যানে দিনে {limit}টি পরীক্ষা দেওয়া যায়। আজ {used}টি দিয়েছ। কাল আবার দিতে পারবে।', // DRAFT
+        },
+        MISTAKE_PRACTICE_SESSIONS_PER_DAY: {
+          title: 'আজকের ভুল-অনুশীলন শেষ', // DRAFT
+          body: 'ফ্রি প্ল্যানে দিনে {limit}বার ভুলগুলো অনুশীলন করা যায়। তোমার ভুলের তালিকা আগের মতোই আছে।', // DRAFT
+        },
+        MODEL_TEST_ACCESS: {
+          title: 'এটা প্রিমিয়াম মডেল টেস্ট', // DRAFT
+          body: 'এই মডেল টেস্ট দিতে প্রিমিয়াম লাগে। সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT
+        },
+      },
+      pricing: {
+        title: 'প্ল্যান ও দাম', // DRAFT
+        description: 'ফ্রি আর প্রিমিয়াম প্ল্যানের তুলনা। সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT
+        honest: 'সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি', // DOC (PUB-14)
+        buy: 'প্রিমিয়াম নাও', // DOC (PUB-14)
+        free: 'ফ্রি', // DOC (PUB-14 mock)
+        days: '{n} দিন', // DOC (PUB-14 mock)
+        includes: 'যা যা পাবে', // DRAFT
+        empty: 'এখন কোনো প্ল্যান কেনা যাচ্ছে না', // DOC (PUB-14)
+        failed: 'প্ল্যান আনা যায়নি। আবার চেষ্টা করো।', // DRAFT
+        yourPlan: 'তোমার বর্তমান প্ল্যান', // DRAFT
+        loginTitle: 'প্রিমিয়াম নিতে সাইন ইন করো', // DRAFT
+        loginBody: 'পেমেন্ট জমা দিতে একটা ফ্রি অ্যাকাউন্ট লাগে।', // DRAFT
+      },
+      feature: {
+        examsLimited: 'দিনে {n}টি পরীক্ষা', // DRAFT
+        examsUnlimited: 'সীমাহীন পরীক্ষা', // DRAFT
+        mistakesLimited: 'দিনে {n}বার ভুল অনুশীলন', // DRAFT
+        mistakesUnlimited: 'সীমাহীন ভুল অনুশীলন', // DRAFT
+        bookmarksLimited: '{n}টি বুকমার্ক', // DRAFT
+        bookmarksUnlimited: 'সীমাহীন বুকমার্ক', // DRAFT
+        modelTestsOn: 'প্রিমিয়াম মডেল টেস্ট', // DRAFT
+        modelTestsOff: 'প্রিমিয়াম মডেল টেস্ট নেই', // DRAFT
+      },
+      checkout: {
+        title: 'প্রিমিয়াম নাও', // DRAFT
+        back: 'প্ল্যান দেখো', // DRAFT
+        unavailable: 'এই প্ল্যান এখন কেনা যাচ্ছে না', // DOC (STU-16 empty, wording)
+        noAccount: 'এখন পেমেন্ট নেওয়া যাচ্ছে না। একটু পরে আবার দেখো।', // DRAFT
+        exactAmount: 'ঠিক ৳{amount} পাঠাও', // DOC (PRD I.3)
+        sendTo: 'এই বিকাশ নম্বরে পাঠাও', // DRAFT
+        copy: 'কপি করো', // DRAFT
+        copied: 'কপি হয়েছে', // DRAFT
+        referenceLabel: 'তোমার রেফারেন্স কোড', // DRAFT
+        referenceHint: 'বিকাশের রেফারেন্স ঘরে এটা লেখো।', // DRAFT
+        stepsTitle: 'কীভাবে পাঠাবে', // DRAFT
+        step1: 'বিকাশ অ্যাপ খুলে "সেন্ড মানি" বেছে নাও।', // DRAFT
+        step2: 'উপরের নম্বরে ঠিক ৳{amount} পাঠাও।', // DRAFT
+        step3: 'রেফারেন্স ঘরে {code} লেখো।', // DRAFT
+        step4: 'পাঠানো হলে নিচের ফর্মে তোমার বিকাশ নম্বর আর ট্রানজেকশন আইডি দাও।', // DRAFT
+        senderLabel: 'তোমার বিকাশ নম্বর', // DRAFT
+        senderHint: 'যে নম্বর থেকে টাকা পাঠিয়েছ', // DRAFT
+        trxLabel: 'ট্রানজেকশন আইডি', // DRAFT
+        trxHint: 'বিকাশের মেসেজে পাবে, যেমন 9BH2KX4LQ1', // DRAFT
+        amountLabel: 'পাঠানো টাকা (৳)', // DRAFT
+        submit: 'জমা দাও', // DOC (STU-16)
+        submitting: 'জমা হচ্ছে', // DRAFT
+        senderInvalid: 'নম্বরটা ঠিক নেই। ০১ দিয়ে শুরু ১১ সংখ্যা লেখো।', // DRAFT
+        trxInvalid: 'ট্রানজেকশন আইডি ৮ থেকে ১২ অক্ষরের হবে: ইংরেজি বড় হাতের অক্ষর আর সংখ্যা।', // DRAFT
+        amountInvalid: 'টাকার অঙ্ক ঠিক নেই।', // DRAFT
+        duplicate: 'এই ট্রানজেকশন আইডি আগে ব্যবহার হয়েছে', // DOC (PRD I.5)
+        pendingCap: 'তোমার তিনটি পেমেন্ট এখনো যাচাই হচ্ছে। যাচাই হলে নতুন করে জমা দিও।', // DRAFT
+        rateLimited: 'একটু পরে আবার চেষ্টা করো', // DOC (common)
+        emailUnverified: 'আগে ইমেইল যাচাই করো', // DRAFT
+        failed: 'জমা হয়নি। আবার চেষ্টা করো।', // DRAFT
+        offline: 'অফলাইন — নেট এলে জমা দাও। তোমার লেখা থাকবে।', // DRAFT
+        doneTitle: 'যাচাই চলছে', // DOC (PRD I.3)
+        doneEta: 'সাধারণত ৬ ঘণ্টার মধ্যে', // DOC (PRD I.3; the live text is the admin setting paymentVerificationEta)
+        doneLink: 'আমার পেমেন্ট দেখো', // DRAFT
+      },
+      verify: {
+        title: 'আগে ইমেইল যাচাই করো', // DRAFT
+        body: 'পেমেন্ট জমা দিতে ইমেইল যাচাই করা লাগে। ইনবক্সে পাঠানো লিংকে ক্লিক করো।', // DRAFT
+        send: 'আবার ইমেইল পাঠাও', // DOC (OV-13)
+        sent: 'ইমেইল পাঠানো হয়েছে', // DOC (OV-13)
+        rateLimited: 'এক ঘণ্টায় ৩ বারের বেশি পাঠানো যায় না। একটু পরে চেষ্টা করো।', // DRAFT
+        failed: 'পাঠানো যায়নি। আবার চেষ্টা করো।', // DRAFT
+        offline: 'অফলাইন — নেট এলে পাঠাও', // DRAFT
+        done: 'যাচাই করেছ? পাতাটা আবার খোলো।', // DRAFT
+        close: 'পরে করব', // DOC (§4.2)
+      },
+      history: {
+        title: 'আমার পেমেন্ট', // DRAFT
+        empty: 'এখনো কোনো পেমেন্ট নেই', // DOC (STU-17)
+        emptyAction: 'প্ল্যান দেখো', // DRAFT
+        failed: 'পেমেন্টের তালিকা আনা যায়নি।', // DRAFT
+        reference: 'রেফারেন্স', // DOC (common)
+        trx: 'ট্রানজেকশন আইডি', // DRAFT
+        until: 'মেয়াদ: {date} পর্যন্ত', // DRAFT
+        retry: 'আবার জমা দাও', // DOC (STU-17)
+        more: 'আরও দেখাও', // DRAFT
+        reasonLabel: 'কারণ', // DRAFT
+        status: {
+          PENDING: 'যাচাই চলছে', // DOC (STU-17 mock)
+          APPROVED: 'অনুমোদিত', // DRAFT
+          REJECTED: 'বাতিল', // DOC (STU-17 mock)
+          REVERSED: 'ফেরত দেওয়া হয়েছে', // DRAFT
+        },
+        reason: {
+          TRX_NOT_FOUND: 'ট্রানজেকশন পাওয়া যায়নি', // DOC (STU-17 mock)
+          AMOUNT_MISMATCH: 'টাকার অঙ্ক মেলেনি', // DRAFT
+          SENDER_MISMATCH: 'প্রেরকের নম্বর মেলেনি', // DRAFT
+          DUPLICATE: 'এই ট্রানজেকশন আগেই ব্যবহার হয়েছে', // DRAFT
+          OTHER: 'অন্য কারণ', // DRAFT
+        },
       },
     },
     guestLimit: {

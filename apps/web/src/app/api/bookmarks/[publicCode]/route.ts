@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 // POST /api/bookmarks/[publicCode] (add) and DELETE (remove), PRD C.6. The path segment is the question's public code
 // (the only question identifier the public DTOs expose; the internal id never reaches the browser). Both are
 // idempotent: adding twice keeps one row and still answers 200; at the Free limit a NEW bookmark is 409
-// BOOKMARK_LIMIT while an existing one stays 200. Scoped to the session user; guests get 401.
+// PLAN_LIMIT (OV-12) while an existing one stays 200. Scoped to the session user; guests get 401.
 type Ctx = { params: Promise<{ publicCode: string }> };
 
 async function handle(req: NextRequest, ctx: Ctx, add: boolean) {
@@ -30,7 +30,7 @@ async function handle(req: NextRequest, ctx: Ctx, add: boolean) {
     ? await addBookmark(prisma, user, params.data.publicCode)
     : await removeBookmark(prisma, user, params.data.publicCode);
   if (out.status === 200) return reply(200, out.body);
-  if (out.status === 409) return reply(409, { code: out.code, limit: out.limit, count: out.count });
+  if (out.status === 409) return reply(409, out.body);
   return reply(out.status, { code: out.code });
 }
 

@@ -11,7 +11,7 @@ import {
 
 export const MOCK_ME: MeDTO = meSchema.parse({
   profile: { displayName: 'রাফি', hscYear: 2026 },
-  plan: { key: 'FREE' },
+  plan: { code: 'STUDENT_FREE', nameBn: 'ফ্রি', nameEn: 'Free', isFree: true, endsAt: null },
   goal: { answered: 18, goal: 30, met: false },
   streak: { days: 6, freezeAvailable: true },
   subjects: [

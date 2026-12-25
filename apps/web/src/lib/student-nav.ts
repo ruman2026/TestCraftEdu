@@ -25,6 +25,9 @@ export const STUDENT_ROUTES = {
   practice: '/practice', // STU-01
   progress: (subjectSlug: string) => `/me/progress/${encodeURIComponent(subjectSlug)}`, // STU-10 (P2-S7)
   devices: '/me/devices', // AUTH-06
+  pricing: '/pricing', // PUB-14 (P2-S8a)
+  payments: '/me/payments', // STU-17 (P2-S8a)
+  premium: (planCode: string) => `/premium/${encodeURIComponent(planCode)}`, // STU-16 (P2-S8a)
   board: (bodySlug: string) => `/board/${encodeURIComponent(bodySlug)}`, // PUB-03 (P2-S1c)
   question: (publicCode: string) => `/q/${publicCode}`, // PUB-07
 } as const;
@@ -41,6 +44,7 @@ export function activeTab(pathname: string | null | undefined): StudentTab | nul
   if (under(pathname, '/board')) return 'board';
   if (under(pathname, '/practice') || under(pathname, '/hsc')) return 'practice';
   if (under(pathname, '/exams')) return 'exams';
-  if (under(pathname, '/me')) return 'me';
+  if (under(pathname, '/me') || under(pathname, '/premium') || under(pathname, '/pricing'))
+    return 'me';
   return null;
 }

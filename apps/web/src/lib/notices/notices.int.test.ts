@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { AuthUser } from '@/lib/auth/authorize';
 import { makeUser } from '@/lib/auth/test-helpers';
 import { prisma, wipe } from '@/lib/imports/test-support';
+import { grantPremiumForTests } from '@/lib/plans/test-support';
 import { latestPinnedNotice, listNotices, markNoticeRead } from './notices';
 
 // STU-14 / Home notice line (PRD C.11, P2-S7) against real PostgreSQL: audience and window rules, pinned-first order,
@@ -14,6 +15,7 @@ let student: AuthUser;
 let year2026: AuthUser;
 let teacher: AuthUser;
 let admin: AuthUser;
+let premium: AuthUser;
 
 beforeAll(async () => {
   await wipe();
@@ -22,6 +24,12 @@ beforeAll(async () => {
   await prisma.user.update({ where: { id: year2026.id }, data: { hscYear: 2026 } });
   teacher = await makeUser(prisma, { roles: ['TEACHER'] });
   admin = await makeUser(prisma, { roles: ['ADMIN'] });
+  premium = await makeUser(prisma, { roles: ['STUDENT'] });
+  // Premium from a day before NOW for 30 days (P2-S8a: the PREMIUM audience follows the effective plan).
+  await grantPremiumForTests(prisma, premium.id, {
+    startsAt: new Date(NOW.getTime() - 24 * hour),
+    endsAt: new Date(NOW.getTime() + 30 * 24 * hour),
+  });
 });
 afterAll(async () => {
   await wipe();
@@ -73,6 +81,26 @@ describe('who sees what (C.11)', () => {
     expect((await titles(student)).sort()).toEqual(['all', 'students']);
     expect((await titles(year2026)).sort()).toEqual(['all', 'students', 'y2026']);
     expect((await titles(teacher)).sort()).toEqual(['all', 'teachers']);
+  });
+
+  it('a PREMIUM notice reaches a student whose effective plan is Premium, and stops when the plan ends (P2-S8a)', async () => {
+    await notice({ title: 'premium', audience: 'PREMIUM' });
+    await notice({ title: 'all' });
+    expect((await titles(premium)).sort()).toEqual(['all', 'premium']);
+    expect((await titles(student)).sort()).toEqual(['all']);
+    const after = new Date(NOW.getTime() + 31 * 24 * hour); // the entitlement has ended
+    const r = await listNotices(prisma, premium, after);
+    expect(r.status === 200 && r.body.items.map((i) => i.title)).toEqual(['all']);
+    expect(
+      (
+        await markNoticeRead(
+          prisma,
+          student,
+          (await prisma.notice.findFirstOrThrow({ where: { title: 'premium' } })).id,
+          NOW,
+        )
+      ).status,
+    ).toBe(404);
   });
 
   it('hides drafts, archived, not-yet-started and expired notices', async () => {

@@ -18,6 +18,12 @@ import {
   type SubmitResultDTO,
 } from '@/dto/exam/attempt';
 import { authorize, type AuthUser } from '../auth/authorize';
+import {
+  checkFeatureLimit,
+  lockUser,
+  planLimitOutcome,
+  type PlanLimitOutcome,
+} from '../plans/limits';
 import { loadPracticeSettings } from '../practice/settings';
 import { computeDeadline, orderOptions, orderQuestions, resolveOptionKey } from './order';
 import { scoreAttempt } from './score';
@@ -36,7 +42,8 @@ type Common = Fail<'LOGIN_REQUIRED', 401> | Fail<'FORBIDDEN', 403> | Fail<'NOT_F
 export type StartOutcome =
   | { status: 200; body: StartResultDTO }
   | Common
-  | Fail<'EXAM_CLOSED' | 'NOT_OPEN_YET' | 'ATTEMPTS_USED', 409>;
+  | Fail<'EXAM_CLOSED' | 'NOT_OPEN_YET' | 'ATTEMPTS_USED', 409>
+  | PlanLimitOutcome;
 
 export type LoadOutcome = { status: 200; body: AttemptStateDTO | AttemptFinishedDTO } | Common;
 
@@ -117,6 +124,7 @@ export async function startAttempt(
     select: {
       id: true,
       kind: true,
+      requiredFeature: true,
       createdById: true,
       status: true,
       durationSeconds: true,
@@ -140,7 +148,8 @@ export async function startAttempt(
   });
   // Custom and board-paper exams are private to their creator (D.6). A platform Model Test (P2-S6b) is open to every
   // signed-in student while PUBLISHED and inside its window. Teacher exams arrive with Phase 3 and answer 404 here.
-  // `requiredFeature` (Premium) is only displayed until entitlements land in P2-S8 [LD-PENDING P2-S8].
+  // `requiredFeature` (Premium model test) and the Free exams-per-day limit are enforced below, inside the start
+  // transaction, from the database (PRD I.2, I.6).
   const mine =
     (exam?.kind === 'CUSTOM' || exam?.kind === 'BOARD_PAPER') && exam.createdById === user.id;
   if (!exam || !(mine || exam.kind === 'MODEL_TEST')) return { status: 404, code: 'NOT_FOUND' };
@@ -208,7 +217,17 @@ export async function startAttempt(
   items.forEach((it, i) => (it.position = i + 1));
 
   try {
-    await prisma.$transaction(async (tx) => {
+    const refused = await prisma.$transaction(async (tx): Promise<PlanLimitOutcome | null> => {
+      // D.10 + I.6: serialise this student's limit check and the insert, and read the plan from the database.
+      await lockUser(tx, user.id);
+      if (exam.requiredFeature) {
+        const c = await checkFeatureLimit(tx, user.id, exam.requiredFeature, now);
+        if (!c.allowed) return planLimitOutcome(c);
+      }
+      if (exam.kind === 'CUSTOM' || exam.kind === 'BOARD_PAPER') {
+        const c = await checkFeatureLimit(tx, user.id, 'EXAMS_PER_DAY', now);
+        if (!c.allowed) return planLimitOutcome(c);
+      }
       await tx.examAttempt.create({
         data: {
           id: attemptId,
@@ -227,7 +246,9 @@ export async function startAttempt(
       });
       await tx.attemptItem.createMany({ data: items });
       await event(tx, attemptId, 'START', { items: items.length }, now);
+      return null;
     }, TX_OPTS);
+    if (refused) return refused;
   } catch (e) {
     // attempt_one_open: a concurrent start (double tap, two tabs) created the open attempt first -> resume that one.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {

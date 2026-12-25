@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { planLimitSchema, type PlanLimitBody } from '@/dto/plans/limit';
 import { practiceCheckSchema, type PracticeCheckDTO } from '@/dto/student/practice-check';
 import { practiceSessionSchema, type PracticeSessionDTO } from '@/dto/student/practice-session';
 
@@ -60,6 +61,8 @@ export type SessionView =
   /** 401: My Mistakes / Bookmarks practice needs an account (OV-10). */
   | { kind: 'login-required' }
   | { kind: 'not-found' }
+  /** 409 PLAN_LIMIT: the Free daily allowance of mistake-practice sessions is used up (OV-12). */
+  | { kind: 'plan-limit'; body: PlanLimitBody }
   | { kind: 'rate-limited' }
   | { kind: 'error'; referenceId: string };
 
@@ -77,6 +80,10 @@ export function sessionOutcome(status: number, body: unknown, referenceId: strin
       return { kind: 'login-required' };
     case 404:
       return { kind: 'not-found' };
+    case 409: {
+      const l = planLimitSchema.safeParse(body);
+      return l.success ? { kind: 'plan-limit', body: l.data } : { kind: 'error', referenceId };
+    }
     case 429:
       return code === 'GUEST_LIMIT_REACHED' ? { kind: 'guest-limit' } : { kind: 'rate-limited' };
     default:

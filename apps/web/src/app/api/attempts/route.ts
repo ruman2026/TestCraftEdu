@@ -23,7 +23,9 @@ export async function POST(req: NextRequest) {
   }
   const ua = req.headers.get('user-agent')?.slice(0, 80) ?? null; // coarse client info only (D.6)
   const out = await startAttempt(getPrisma(), user, input.data, ua ? coarseAgent(ua) : null);
-  return out.status === 200 ? reply(200, out.body) : reply(out.status, { code: out.code });
+  if (out.status === 200) return reply(200, out.body);
+  // PLAN_LIMIT carries the OV-12 body (feature, the plan's number, today's use); every other refusal is just its code.
+  return out.code === 'PLAN_LIMIT' ? reply(409, out.body) : reply(out.status, { code: out.code });
 }
 
 /** "Chrome/Android" style family: never the full user agent string. */

@@ -9,9 +9,11 @@ import {
   BellIcon,
   BookmarkIcon,
   ChevronLeftIcon,
+  CreditCardIcon,
   FileTextIcon,
   RotateCcwIcon,
   SmartphoneIcon,
+  StarIcon,
   UserIcon,
 } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
@@ -126,7 +128,12 @@ export function MeView({ data, preview }: { data: MeDTO; preview?: MePreview }) 
       <header className="flex flex-col gap-1">
         <h1 className="text-title text-ink">{data.profile.displayName}</h1>
         <p className="text-ui text-ink-muted" data-testid="me-profile">
-          {t.planFree}
+          {data.plan.isFree
+            ? t.planFree
+            : fmt(t.planPremium, {
+                name: lang === 'bn' ? data.plan.nameBn : data.plan.nameEn,
+                date: data.plan.endsAt ? examWhen(data.plan.endsAt, lang) : '',
+              })}
           {data.profile.hscYear !== null &&
             ` · ${fmt(t.hscYear, { year: formatCount(data.profile.hscYear, lang).replaceAll(',', '') })}`}
         </p>
@@ -289,6 +296,12 @@ export function MeView({ data, preview }: { data: MeDTO; preview?: MePreview }) 
             <ul className={LIST_CLASS} data-testid="me-links">
               <ListRow href={STUDENT_ROUTES.bookmarks} Icon={BookmarkIcon} title={t.bookmarks} />
               <ListRow href={STUDENT_ROUTES.mistakes} Icon={RotateCcwIcon} title={t.mistakes} />
+              <ListRow
+                href={STUDENT_ROUTES.pricing}
+                Icon={StarIcon}
+                title={c.student.plans.pricing.title}
+              />
+              <ListRow href={STUDENT_ROUTES.payments} Icon={CreditCardIcon} title={t.payments} />
               <ListRow href={STUDENT_ROUTES.reports} Icon={FileTextIcon} title={t.reports} />
               <ListRow href={STUDENT_ROUTES.notices} Icon={BellIcon} title={t.notices} />
               <ListRow href={STUDENT_ROUTES.settings} Icon={UserIcon} title={t.settings} />

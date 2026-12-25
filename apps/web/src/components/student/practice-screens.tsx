@@ -25,6 +25,7 @@ import { useOnline } from '@/lib/use-online';
 import type { StudentCopy } from './copy';
 import { LIST_CLASS, ListRow } from './list-row';
 import { PersonalStatusProvider, type PersonalPreview } from './personal-status';
+import { PlanLimitSheet, planLimitText } from './plan-limit-sheet';
 import { PracticeQuestion } from './practice-question';
 import { RevealableQuestion } from './revealable-question';
 import { SignInSheet } from './sign-in-sheet';
@@ -250,6 +251,8 @@ export function PracticeSessionScreen({
     preview?.view.kind === 'guest-limit' || preview?.view.kind === 'login-required',
   );
   const [attempt, setAttempt] = useState(0);
+  /** OV-12 is open on arrival; closing it leaves the explanatory message and the link to the plans. */
+  const [planSheet, setPlanSheet] = useState(true);
 
   const load = useCallback(async () => {
     if (preview) return;
@@ -367,6 +370,29 @@ export function PracticeSessionScreen({
             }
           />
         )}
+        {view.kind === 'plan-limit' && (
+          <>
+            <EmptyState
+              message={planLimitText(view.body, lang, c).body}
+              action={
+                <div className="flex flex-col gap-2">
+                  <LinkButton href="/pricing">{c.student.plans.limit.ctaPricing}</LinkButton>
+                  <LinkButton href="/me/mistakes" variant="secondary">
+                    {c.student.personal.mistakes.title}
+                  </LinkButton>
+                </div>
+              }
+            />
+            {planSheet && (
+              <PlanLimitSheet
+                body={view.body}
+                lang={lang}
+                c={c}
+                onClose={() => setPlanSheet(false)}
+              />
+            )}
+          </>
+        )}
         {view.kind === 'guest-limit' && (
           <EmptyState
             message={p.guestUsed}
@@ -481,6 +507,7 @@ export function PracticeSessionScreen({
         {view.kind !== 'ready' &&
           view.kind !== 'loading' &&
           view.kind !== 'guest-limit' &&
+          view.kind !== 'plan-limit' &&
           view.kind !== 'login-required' && (
             <p className="text-caption text-ink-subtle">
               <Link href="/practice" className="text-brand underline">
