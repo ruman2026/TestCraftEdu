@@ -18,6 +18,9 @@ import {
   questionPageSchema,
   toAppearanceDTO,
   toPublicQuestionDTO,
+  variationSchema,
+  VARIATIONS_MAX,
+  type VariationDTO,
   type AppearanceDTO,
   type BoardPaperPageDTO,
   type ChapterQuestionPageDTO,
@@ -25,6 +28,7 @@ import {
   type QuestionPageDTO,
 } from '@/dto/public/questions';
 import { z } from 'zod';
+import { stemExcerpt } from './questions/excerpt';
 
 // Public browse queries (PRD B.2 P2-S1, C.2, C.3, D.3.1, K.7, L.3). Guests reach all of this, so every query
 // spreads PUBLIC_QUESTION_WHERE (PUBLISHED, not sample, not examOnly, not teacher-private) and only ACTIVE
@@ -253,6 +257,71 @@ export async function listBoardPapers(db: Db, bodySlug: string, year: number, su
   });
 }
 
+/** "Appeared in" for many questions in one query (same rule as the question page: active sources and bodies). */
+export async function appearancesFor(db: Db, ids: string[]): Promise<Map<string, AppearanceDTO[]>> {
+  const out = new Map<string, AppearanceDTO[]>();
+  if (ids.length === 0) return out;
+  const seen = await db.questionAppearance.findMany({
+    where: {
+      questionId: { in: ids },
+      examSource: { status: 'ACTIVE', examBody: { status: 'ACTIVE' } },
+    },
+    select: { questionId: true, ...appearanceSelect },
+    orderBy: [{ examSource: { examYear: 'desc' } }, { id: 'asc' }],
+    take: ids.length * 30,
+  });
+  for (const { questionId, ...a } of seen) {
+    const list = out.get(questionId) ?? [];
+    if (list.length < 100) list.push(toAppearanceDTO(a));
+    out.set(questionId, list);
+  }
+  return out;
+}
+
+/**
+ * The canonical board ExamSource of one paper section (PRD C.3, D.4.3), for board-paper practice. `null` = no such
+ * active board, paper or section with published questions.
+ */
+export async function resolveBoardSource(
+  db: Db,
+  input: Omit<BoardPaperInput, 'cursor' | 'limit'>,
+): Promise<{
+  sourceId: string;
+  body: { slug: string; nameBn: string; isAllBoards: boolean };
+  subject: { slug: string; nameBn: string };
+  paper: { slug: string; nameBn: string; isSingle: boolean };
+} | null> {
+  const body = await findBoardBody(db, input.bodySlug);
+  if (!body) return null;
+  const single = input.paperSlug === SINGLE_PAPER_SLUG;
+  const source = await db.examSource.findFirst({
+    where: boardSourceWhere({
+      examBody: boardBodyWhere(input.bodySlug),
+      examYear: input.year,
+      section: input.section,
+      subject: { ...activeSubject, slug: input.subjectSlug },
+      ...paperWhere(input.paperSlug),
+    }),
+    select: {
+      id: true,
+      subject: { select: { slug: true, nameBn: true } },
+      paper: { select: { nameBn: true } },
+    },
+    orderBy: { id: 'asc' },
+  });
+  if (!source) return null;
+  return {
+    sourceId: source.id,
+    body: { slug: body.slug, nameBn: body.nameBn, isAllBoards: body.isAllBoards },
+    subject: source.subject,
+    paper: {
+      slug: single ? SINGLE_PAPER_SLUG : input.paperSlug,
+      nameBn: source.paper?.nameBn ?? '',
+      isSingle: single,
+    },
+  };
+}
+
 export interface BoardPaperInput {
   bodySlug: string;
   year: number;
@@ -383,26 +452,7 @@ export async function loadBoardPaperPage(
     }
   }
 
-  // "Appeared in" for the whole page in one query (same rule as the question page).
-  const ids = [...new Set(page.map((a) => a.questionId))];
-  const seen =
-    ids.length === 0
-      ? []
-      : await db.questionAppearance.findMany({
-          where: {
-            questionId: { in: ids },
-            examSource: { status: 'ACTIVE', examBody: { status: 'ACTIVE' } },
-          },
-          select: { questionId: true, ...appearanceSelect },
-          orderBy: [{ examSource: { examYear: 'desc' } }, { id: 'asc' }],
-          take: ids.length * 30,
-        });
-  const appearancesOf = new Map<string, AppearanceDTO[]>();
-  for (const { questionId, ...a } of seen) {
-    const list = appearancesOf.get(questionId) ?? [];
-    if (list.length < 100) list.push(toAppearanceDTO(a));
-    appearancesOf.set(questionId, list);
-  }
+  const appearancesOf = await appearancesFor(db, [...new Set(page.map((a) => a.questionId))]);
 
   const items = page.flatMap((a) => {
     const dto = toPublicQuestionDTO(a.question);
@@ -594,6 +644,61 @@ export async function listHscChapters(db: Db, subjectSlug: string, paperSlug: st
   });
 }
 
+/**
+ * The whole HSC subject → paper → chapter tree with published counts, for the practice picker (STU-01). Bounded by
+ * the same caps as the browse lists (100 subjects, 10 papers, 60 chapters). Chapter ids stay in for progress queries;
+ * callers strip them before anything leaves the server.
+ */
+export async function listHscTree(db: Db) {
+  const subjects = await db.subject.findMany({
+    where: hscSubjectWhere(),
+    select: {
+      id: true,
+      slug: true,
+      nameBn: true,
+      papers: {
+        where: { status: 'ACTIVE' },
+        select: {
+          slug: true,
+          paperNo: true,
+          nameBn: true,
+          chapters: {
+            where: { status: 'ACTIVE' },
+            select: { id: true, slug: true, chapterNo: true, nameBn: true },
+            orderBy: [{ sortOrder: 'asc' }, { chapterNo: 'asc' }],
+            take: 60,
+          },
+        },
+        orderBy: [{ sortOrder: 'asc' }, { paperNo: 'asc' }],
+        take: 10,
+      },
+    },
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    take: 100,
+  });
+  const chapterIds = subjects.flatMap((s) => s.papers.flatMap((p) => p.chapters.map((c) => c.id)));
+  const [subjectCounts, chapterCounts] = await Promise.all([
+    publicQuestionCounts(
+      db,
+      'subject',
+      subjects.map((s) => s.id),
+    ),
+    publicQuestionCounts(db, 'chapter', chapterIds),
+  ]);
+  return subjects.map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    nameBn: s.nameBn,
+    questionCount: subjectCounts.get(s.id) ?? 0,
+    papers: s.papers.map((p) => ({
+      slug: hscPaperSlug(p),
+      nameBn: p.nameBn,
+      isSingle: p.paperNo === 0,
+      chapters: p.chapters.map((c) => ({ ...c, questionCount: chapterCounts.get(c.id) ?? 0 })),
+    })),
+  }));
+}
+
 async function findHscChapter(db: Db, subjectSlug: string, paperSlug: string, chapterSlug: string) {
   return db.chapter.findFirst({
     where: {
@@ -620,6 +725,40 @@ async function findHscChapter(db: Db, subjectSlug: string, paperSlug: string, ch
     },
     orderBy: { id: 'asc' },
   });
+}
+
+/**
+ * The chapter (and optional topic) of an /hsc URL, for chapter and topic practice. `null` = no such active node.
+ */
+export async function resolveHscScope(
+  db: Db,
+  input: { subjectSlug: string; paperSlug: string; chapterSlug: string; topicSlug?: string },
+): Promise<{
+  chapterId: string;
+  topicId: string | null;
+  subject: { slug: string; nameBn: string };
+  paper: { slug: string; nameBn: string };
+  chapter: { slug: string; nameBn: string };
+  topic: { slug: string; nameBn: string } | null;
+} | null> {
+  const chapter = await findHscChapter(db, input.subjectSlug, input.paperSlug, input.chapterSlug);
+  if (!chapter) return null;
+  let topic: { id: string; slug: string; nameBn: string } | null = null;
+  if (input.topicSlug !== undefined) {
+    topic = await db.topic.findFirst({
+      where: { chapterId: chapter.id, slug: input.topicSlug, status: 'ACTIVE' },
+      select: { id: true, slug: true, nameBn: true },
+    });
+    if (!topic) return null;
+  }
+  return {
+    chapterId: chapter.id,
+    topicId: topic?.id ?? null,
+    subject: chapter.paper.subject,
+    paper: { slug: hscPaperSlug(chapter.paper), nameBn: chapter.paper.nameBn },
+    chapter: { slug: chapter.slug, nameBn: chapter.nameBn },
+    topic: topic ? { slug: topic.slug, nameBn: topic.nameBn } : null,
+  };
 }
 
 export async function listHscTopics(
@@ -731,6 +870,62 @@ export async function loadChapterQuestions(
   return chapterQuestionPageSchema.parse({ items, nextCursor: hasMore && tail ? tail.id : null });
 }
 
+// ───────── Variations (PRD C.4, D.4.1) ─────────
+
+/**
+ * Other published members of each question's ACTIVE family, by question id. A family shows only with two or more
+ * published members (D.4.1), so a question whose family has no other visible member gets nothing (no tab, C.4).
+ * Public selects only: code, type, variant label, stem lead.
+ */
+export async function loadVariations(
+  db: Db,
+  questionIds: string[],
+): Promise<Map<string, VariationDTO[]>> {
+  const out = new Map<string, VariationDTO[]>();
+  if (questionIds.length === 0) return out;
+  const own = await db.familyMember.findMany({
+    where: { questionId: { in: questionIds }, family: { status: 'ACTIVE' } },
+    select: { questionId: true, familyId: true },
+    take: questionIds.length,
+  });
+  if (own.length === 0) return out;
+  const familyIds = [...new Set(own.map((m) => m.familyId))];
+  const members = await db.familyMember.findMany({
+    where: { familyId: { in: familyIds }, question: PUBLIC_QUESTION_WHERE },
+    select: {
+      familyId: true,
+      questionId: true,
+      variantType: true,
+      question: {
+        select: { publicCode: true, type: true, currentVersion: { select: { stemSource: true } } },
+      },
+    },
+    orderBy: [{ familyId: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+    take: familyIds.length * (VARIATIONS_MAX + 1),
+  });
+  for (const m of own) {
+    const others = members.filter(
+      (x) => x.familyId === m.familyId && x.questionId !== m.questionId,
+    );
+    const self = members.some((x) => x.familyId === m.familyId && x.questionId === m.questionId);
+    if (!self || others.length === 0) continue;
+    out.set(
+      m.questionId,
+      others.slice(0, VARIATIONS_MAX).map((x) =>
+        variationSchema.parse({
+          publicCode: x.question.publicCode,
+          type: x.question.type,
+          variantType: x.variantType,
+          excerpt: stemExcerpt(x.question.currentVersion?.stemSource ?? '', VARIATION_EXCERPT_MAX),
+        }),
+      ),
+    );
+  }
+  return out;
+}
+
+const VARIATION_EXCERPT_MAX = 120;
+
 // ───────── Single question (/q/[publicCode]) ─────────
 
 /** The stem's markdown source, for the page description (OpenGraph). Null when not publicly visible. */
@@ -794,7 +989,9 @@ export async function loadPublicQuestion(
       })
     : [];
   const ch = q.mappings[0]?.chapter;
+  const variations = (await loadVariations(db, [q.id])).get(q.id) ?? [];
   return questionPageSchema.parse({
+    variations,
     question: dto,
     appearances: q.appearances.map(toAppearanceDTO),
     stimulusSiblings: siblings.flatMap((s) =>

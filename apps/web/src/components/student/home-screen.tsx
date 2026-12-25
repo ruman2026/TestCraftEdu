@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Lang } from '@/i18n';
 import type { RecentPaper } from '@/lib/recent-papers';
+import { useSignedIn } from '@/lib/use-signed-in';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
 import {
   BookOpenIcon,
@@ -109,9 +110,6 @@ export function HomeView({ c, lang, boards, signedIn, widgets, recent }: HomeVie
   );
 }
 
-/** Better Auth's session endpoint; only "is there a user" is read from it. */
-const SESSION_URL = '/api/auth/get-session';
-
 export function HomeScreen({
   boards,
   preview,
@@ -121,23 +119,8 @@ export function HomeScreen({
   preview?: { signedIn: boolean; recent?: RecentPaper[] };
 }) {
   const { lang, c } = useStudent();
-  const [signedIn, setSignedIn] = useState(preview?.signedIn ?? false);
-  useEffect(() => {
-    if (preview) return;
-    let live = true;
-    fetch(SESSION_URL, { credentials: 'same-origin', cache: 'no-store' })
-      .then((r) => (r.ok ? (r.json() as Promise<unknown>) : null))
-      .then((j) => {
-        if (!live) return;
-        const user =
-          j && typeof j === 'object' && 'user' in j ? (j as { user: unknown }).user : null;
-        setSignedIn(Boolean(user));
-      })
-      .catch(() => undefined); // offline or failed: stay on the guest view
-    return () => {
-      live = false;
-    };
-  }, [preview]);
+  // Unknown, offline or failed: stay on the guest view.
+  const signedIn = useSignedIn(preview?.signedIn) ?? false;
   return (
     <HomeView c={c} lang={lang} boards={boards} signedIn={signedIn} recent={preview?.recent} />
   );

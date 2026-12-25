@@ -59,12 +59,18 @@ import {
 } from '@/components/student/hsc-page-views';
 import { AboutPageView } from '@/components/student/about-page-view';
 import {
+  PracticeHubPageView,
+  PracticeSessionPageView,
+} from '@/components/student/practice-page-views';
+import {
   QuestionAside,
   QuestionScreen,
   type QuestionScreenPreview,
 } from '@/components/student/question-screen';
 import { toQuestionIslandProps, type QuestionPageDTO } from '@/dto/public/questions';
 import type { RevealView } from '@/lib/reveal/outcome';
+import type { PracticeSessionPreview } from '@/components/student/practice-screens';
+import type { PracticeQuestionPreview } from '@/components/student/practice-question';
 import { topBarTitle } from '@/lib/question-page';
 import {
   ErrorView,
@@ -279,7 +285,12 @@ function questionPreviewPage({ state, role, lang }: PreviewCtx) {
 }
 
 /** PUB-07 and its sheets (OV-09, OV-10): the real shell and screen with a fixed reveal state. */
-function questionPage(page: QuestionPageDTO, lang: Lang, preview: QuestionScreenPreview) {
+function questionPage(
+  page: QuestionPageDTO,
+  lang: Lang,
+  preview: QuestionScreenPreview,
+  practicePreview?: PracticeQuestionPreview,
+) {
   const props = toQuestionIslandProps(page);
   return (
     <StudentShell
@@ -290,7 +301,7 @@ function questionPage(page: QuestionPageDTO, lang: Lang, preview: QuestionScreen
       showBack
       aside={<QuestionAside aside={props.aside} />}
     >
-      <QuestionScreen page={props.screen} preview={preview} />
+      <QuestionScreen page={props.screen} preview={preview} practicePreview={practicePreview} />
     </StudentShell>
   );
 }
@@ -984,6 +995,33 @@ export const ENTRIES: readonly Entry[] = [
     },
   },
   {
+    id: 'pub-07-check',
+    title: 'PUB-07 Question page, signed in (চেক করো)',
+    route: '/q/[publicCode]',
+    states: ['idle', 'selected', 'checked-wrong', 'checked-correct', 'offline'],
+    render: ({ state, lang }) => {
+      const fixed: Record<string, PracticeQuestionPreview> = {
+        idle: { view: { kind: 'idle' } },
+        selected: { view: { kind: 'idle' }, selected: 2 },
+        'checked-wrong': {
+          view: { kind: 'checked', data: sm.practiceResult(1) },
+          selected: 1,
+        },
+        'checked-correct': {
+          view: { kind: 'checked', data: sm.practiceResult(sm.practiceResult(1).correctPosition) },
+          selected: sm.practiceResult(1).correctPosition,
+        },
+        offline: { view: { kind: 'idle' }, selected: 2, offline: true },
+      };
+      return questionPage(
+        sm.PAGE_MCQ,
+        lang,
+        { view: { kind: 'idle' } },
+        fixed[state] ?? fixed.idle,
+      );
+    },
+  },
+  {
     id: 'ov-09',
     title: 'OV-09 Guest limit reached',
     route: '/q/[publicCode] (sheet)',
@@ -996,6 +1034,75 @@ export const ENTRIES: readonly Entry[] = [
     route: '/q/[publicCode] (sheet)',
     states: ['open'],
     render: ({ lang }) => questionPage(sm.PAGE_CQ, lang, { view: { kind: 'login-required' } }),
+  },
+  {
+    id: 'stu-01',
+    title: 'STU-01 Practice hub',
+    route: '/practice',
+    states: ['signed-in', 'guest', 'guest-login-sheet', 'empty'],
+    render: ({ state, lang }) => (
+      <PracticeHubPageView
+        key={state}
+        data={
+          state === 'signed-in'
+            ? sm.MOCK_PRACTICE_HUB
+            : state === 'empty'
+              ? sm.MOCK_PRACTICE_HUB_EMPTY
+              : sm.MOCK_PRACTICE_HUB_GUEST
+        }
+        previewSheet={state === 'guest-login-sheet'}
+        fixture={{ lang, pathname: '/practice' }}
+      />
+    ),
+  },
+  {
+    id: 'stu-02',
+    title: 'STU-02 Practice session',
+    route: '/practice/session',
+    states: [
+      'question',
+      'checked-wrong',
+      'cq',
+      'summary',
+      'loading',
+      'empty',
+      'guest-limit',
+      'rate-limited',
+      'error',
+    ],
+    render: ({ state, lang }) => {
+      const data = sm.MOCK_PRACTICE_SESSION;
+      const first = data.items[0]?.question.publicCode ?? '';
+      const fixed: Record<string, PracticeSessionPreview> = {
+        question: { view: { kind: 'ready', data } },
+        'checked-wrong': {
+          view: { kind: 'ready', data },
+          results: { [first]: { selected: 1, result: sm.practiceResult(1) } },
+        },
+        cq: { view: { kind: 'ready', data }, index: 2 },
+        summary: {
+          view: { kind: 'ready', data },
+          finished: true,
+          results: { [first]: { selected: 1, result: sm.practiceResult(1) } },
+        },
+        loading: { view: { kind: 'loading' } },
+        empty: { view: { kind: 'empty', data: { ...data, items: [] } } },
+        'guest-limit': { view: { kind: 'guest-limit' } },
+        'rate-limited': { view: { kind: 'rate-limited' } },
+        error: { view: { kind: 'error', referenceId: REFERENCE_ID } },
+      };
+      return (
+        <PracticeSessionPageView
+          key={state}
+          source={sm.MOCK_PRACTICE_SOURCE}
+          seed={data.seed}
+          signedIn={state !== 'guest-limit'}
+          guestQuestionsPerDay={10}
+          preview={fixed[state] ?? fixed.question}
+          fixture={{ lang, pathname: '/practice/session' }}
+        />
+      );
+    },
   },
   {
     id: 'sys-01',

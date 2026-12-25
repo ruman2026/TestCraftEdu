@@ -22,6 +22,14 @@ import {
   type QuestionPageDTO,
 } from '@/dto/public/questions';
 import type { RevealDTO } from '@/dto/student/reveal';
+import { practiceCheckSchema, type PracticeCheckDTO } from '@/dto/student/practice-check';
+import { practiceHubSchema, type PracticeHubDTO } from '@/dto/student/practice-hub';
+import {
+  practiceSessionSchema,
+  type PracticeSessionDTO,
+  type PracticeSource,
+} from '@/dto/student/practice-session';
+import type { VariationDTO } from '@/dto/public/questions';
 import type { HomeBoard } from '@/components/student/home-screen';
 import type { RecentPaper } from '@/lib/recent-papers';
 import { MOCK_CQ, MOCK_MCQ, MOCK_MULTIPLE_COMPLETION, MOCK_PASSAGE } from './question-mocks';
@@ -31,6 +39,22 @@ import { MOCK_CQ, MOCK_MCQ, MOCK_MULTIPLE_COMPLETION, MOCK_PASSAGE } from './que
 // answer, and the reveal response. Compiled only with NEXT_PUBLIC_PREVIEW=1.
 
 /** PUB-02 mock: the nine boards and সকল বোর্ড. */
+/** Variations tab (PRD C.4): two other members of the family, one with changed numbers. */
+export const MOCK_VARIATIONS: VariationDTO[] = [
+  {
+    publicCode: 'Q7K2M9Q',
+    type: 'MCQ',
+    variantType: 'NUMBERS_CHANGED',
+    excerpt: 'সরল দোলকের দৈর্ঘ্য নয়গুণ করলে পর্যায়কাল কতগুণ হবে?',
+  },
+  {
+    publicCode: 'Q7K2M9R',
+    type: 'CQ',
+    variantType: 'CONCEPT_SAME',
+    excerpt: 'একটি সরল দোলকের দৈর্ঘ্য ও পর্যায়কালের সম্পর্ক বিশ্লেষণ করো।',
+  },
+];
+
 export const MOCK_BOARDS: HomeBoard[] = [
   ['dhaka', 'ঢাকা', 'Dhaka'],
   ['rajshahi', 'রাজশাহী', 'Rajshahi'],
@@ -99,6 +123,7 @@ function toPage(q: QuestionPreviewDTO, appearances = APPEARANCES): QuestionPageD
     stimulusSiblings: (q.stimulus?.members ?? [])
       .filter((m) => m.publicCode !== q.publicCode)
       .map((m) => ({ publicCode: m.publicCode, stimulusOrder: m.order })),
+    variations: q.type === 'MCQ' ? MOCK_VARIATIONS : [],
     chapter: {
       subjectSlug: 'physics',
       subjectNameBn: 'পদার্থবিজ্ঞান',
@@ -452,3 +477,84 @@ export const MOCK_HSC_TOPIC_EMPTY: HscChapterPageDTO = hscChapterPageSchema.pars
   items: [],
   nextCursor: null,
 });
+
+// ───────── Practice STU-01 / STU-02 (P2-S2) ─────────
+
+const hubChapters = (completion: (i: number) => number | null) =>
+  [
+    { slug: 'physical-world', chapterNo: 1, nameBn: 'ভৌত জগৎ ও পরিমাপ', questionCount: 180 },
+    { slug: 'vector', chapterNo: 2, nameBn: 'ভেক্টর', questionCount: 240 },
+    { slug: 'dynamics', chapterNo: 3, nameBn: 'গতিবিদ্যা', questionCount: 310 },
+    { slug: 'work-energy', chapterNo: 5, nameBn: 'কাজ, শক্তি ও ক্ষমতা', questionCount: 0 },
+  ].map((ch, i) => ({ ...ch, completion: completion(i) }));
+
+function hub(signedIn: boolean): PracticeHubDTO {
+  const pct = (i: number) => (signedIn ? ([62, 18, 0, 0][i] ?? 0) : null);
+  return practiceHubSchema.parse({
+    signedIn,
+    subjects: [
+      {
+        slug: 'physics',
+        nameBn: 'পদার্থবিজ্ঞান',
+        questionCount: 730,
+        completion: signedIn ? 21 : null,
+        papers: [
+          { slug: '1st-paper', nameBn: 'প্রথম পত্র', isSingle: false, chapters: hubChapters(pct) },
+          { slug: '2nd-paper', nameBn: 'দ্বিতীয় পত্র', isSingle: false, chapters: [] },
+        ],
+      },
+      {
+        slug: 'ict',
+        nameBn: 'তথ্য ও যোগাযোগ প্রযুক্তি',
+        questionCount: 0,
+        completion: signedIn ? 0 : null,
+        papers: [{ slug: 'single', nameBn: 'তথ্য ও যোগাযোগ প্রযুক্তি', isSingle: true, chapters: [] }],
+      },
+    ],
+  });
+}
+
+export const MOCK_PRACTICE_HUB_GUEST = hub(false);
+export const MOCK_PRACTICE_HUB = hub(true);
+export const MOCK_PRACTICE_HUB_EMPTY: PracticeHubDTO = { signedIn: true, subjects: [] };
+
+export const MOCK_PRACTICE_SOURCE: PracticeSource = {
+  source: 'chapter',
+  subject: 'physics',
+  paper: '1st-paper',
+  chapter: 'vector',
+};
+
+const item = (p: QuestionPageDTO) => ({
+  question: p.question,
+  appearances: p.appearances,
+  variations: p.variations,
+});
+
+export const MOCK_PRACTICE_SESSION: PracticeSessionDTO = practiceSessionSchema.parse({
+  heading: {
+    kind: 'chapter',
+    subject: { slug: 'physics', nameBn: 'পদার্থবিজ্ঞান' },
+    paper: { slug: '1st-paper', nameBn: 'প্রথম পত্র' },
+    chapter: { slug: 'vector', nameBn: 'ভেক্টর' },
+    topic: null,
+  },
+  seed: 'k3x9m2qa',
+  items: [item(PAGE_MCQ), item(PAGE_MULTIPLE_COMPLETION), item(PAGE_CQ)],
+});
+
+/** "চেক করো" result for PAGE_MCQ: the student picked a wrong option. */
+export function practiceResult(selectedPosition: number): PracticeCheckDTO {
+  const r = REVEAL_MCQ;
+  if (r.type !== 'MCQ') throw new Error('REVEAL_MCQ must be an MCQ reveal');
+  return practiceCheckSchema.parse({
+    publicCode: r.publicCode,
+    versionNo: r.versionNo,
+    selectedPosition,
+    correctPosition: r.correctPosition,
+    isCorrect: selectedPosition === r.correctPosition,
+    explanation: r.explanation,
+    optionNotes: r.optionNotes,
+    aiAssisted: r.aiAssisted,
+  });
+}

@@ -103,6 +103,20 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 | Timestamps | `timestamptz` | `timestamptz(3)` like every other table |
 | Rollback guard | E.8 | `ExamQuestion` and `AttemptItem` register question and version reference checks in `imports/rollback.ts` (moved out of `PENDING_REFERENCE_TABLES`) |
 
+### 0.6 As built (P2-S2): practice state
+
+`0010_practice_student_state` adds `UserQuestionState`, `MistakeEntry` and `DailyActivity` (+ `MistakeStatus`, `MistakeSource`) and the `GuestScope` value `PRACTICE_DEVICE`, mirroring the drafts below. Deviations to carry into the PR description:
+
+| Item | Draft | As built |
+| --- | --- | --- |
+| `MistakeEntry.lastSource` | `String` | enum `MistakeSource { PRACTICE EXAM }` (PRD D.5 lists the two values; the PRD wins) |
+| Foreign keys | user/question implied | every column is an FK with `ON DELETE RESTRICT`: `userId` → `User`, `questionId` → `Question`, `lastSelectedOptionId` → `McqOption`, `lastVersionId` → `QuestionVersion` |
+| Integrity | — | trigger `user_question_state_option_version`: the selected option belongs to `lastVersionId`, which belongs to `questionId` (N.4.1 #8). CHECKs: `0 ≤ consecutiveCorrect ≤ correctCount ≤ attempts`, `wrongCount ≥ 1`, `DailyActivity` counts `≥ 0` |
+| Indexes | `[userId, lastAnsweredAt desc]` | also `[questionId]` and `[lastVersionId]` on `UserQuestionState`, `[questionId]` on `MistakeEntry` (rollback reference checks and FK deletes) |
+| Guest practice budget | — | `GuestRevealCounter` rows with `scopeType = PRACTICE_DEVICE` (per device, `guestPracticeQuestionsPerDay`, default 10); the `IP_RANGE` ceiling is shared with reveals (L.4 groups practice check and reveal) |
+| `DailyActivity.goalMet` | — | left `false` until the daily goal setting exists (P2-S4) |
+| Rollback guard | E.8 | `UserQuestionState` (question and version) and `MistakeEntry` register reference checks in `imports/rollback.ts` |
+
 ## 1. Prisma schema (draft)
 
 ```prisma
@@ -122,7 +136,7 @@ enum Difficulty { EASY MEDIUM HARD }
 enum AiTriage { GREEN YELLOW RED NOT_RUN }
 enum ChangeKind { INITIAL TYPO ANSWER_KEY_CORRECTION EXPLANATION FORMATTING OTHER }
 enum McqFormat { STANDARD MULTIPLE_COMPLETION }
-enum GuestScope { DEVICE IP_RANGE }
+enum GuestScope { DEVICE IP_RANGE PRACTICE_DEVICE }
 enum ContentOrigin { HUMAN AI_DRAFTED AI_DRAFTED_HUMAN_EDITED }
 enum CqLabel { KA KHA GA GHA }
 enum CognitiveLevel { KNOWLEDGE COMPREHENSION APPLICATION HIGHER_ABILITY }
@@ -133,6 +147,7 @@ enum MappingSource { IMPORT EDITOR AI_SUGGESTED_ACCEPTED }
 enum UserStatus { ACTIVE SUSPENDED DELETED }
 enum Role { STUDENT TEACHER CONTENT_EDITOR CONTENT_ADMIN ADMIN SUPER_ADMIN }
 enum MistakeStatus { ACTIVE MASTERED REMOVED }
+enum MistakeSource { PRACTICE EXAM }
 enum ReportCategory { WRONG_ANSWER WRONG_EXPLANATION TYPO BROKEN_FORMULA_OR_IMAGE WRONG_CHAPTER DUPLICATE COPYRIGHT OTHER }
 enum ReportStatus { OPEN IN_REVIEW FIXED REJECTED DUPLICATE }
 enum ExamKind { CUSTOM BOARD_PAPER MODEL_TEST TEACHER }
@@ -451,7 +466,7 @@ model MistakeEntry {
   firstWrongAt DateTime @db.Timestamptz
   lastWrongAt DateTime @db.Timestamptz
   status MistakeStatus @default(ACTIVE)
-  lastSource String
+  lastSource MistakeSource  // PRACTICE | EXAM (PRD D.5)
   @@id([userId, questionId])
   @@index([userId, status, lastWrongAt(sort: Desc)])
 }

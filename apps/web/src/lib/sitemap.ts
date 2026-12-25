@@ -61,6 +61,7 @@ export function robotsTxt(origin: string | null): string {
     'Disallow: /me$',
     'Disallow: /me/',
     'Disallow: /exams',
+    'Disallow: /practice',
     'Disallow: /admin',
     'Disallow: /teacher',
     'Disallow: /api',

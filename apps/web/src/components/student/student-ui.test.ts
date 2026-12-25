@@ -111,6 +111,7 @@ const PAGE: QuestionPageDTO = questionPageSchema.parse({
   ],
   stimulusSiblings: [],
   chapter: null,
+  variations: [],
 });
 const CQ_PAGE: QuestionPageDTO = questionPageSchema.parse({
   ...PAGE,

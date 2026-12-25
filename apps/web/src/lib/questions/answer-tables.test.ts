@@ -16,6 +16,8 @@ const ALLOWED: Record<string, string> = {
     'writes versions; reads a version back for "Edit passage" (staff only)',
   'apps/web/src/dto/student/reveal.ts':
     'reveal DTO: key + explanation (MCQ) or sub-question answers (CQ) for one visible question (PRD L.1, L.2)',
+  'apps/web/src/dto/student/practice-check.ts':
+    'practice check DTO: key + explanation for one visible MCQ, built after the answer is recorded (PRD C.4, L.2)',
 };
 
 function walk(dir: string, out: string[] = []): string[] {

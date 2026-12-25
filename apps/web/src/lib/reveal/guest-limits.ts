@@ -100,18 +100,33 @@ export type ConsumeResult =
   | { allowed: false; reason: 'DEVICE' | 'IP_RANGE' };
 
 /**
- * Atomic check-and-increment of both counters. Rows are created at 0, locked in a fixed order (no deadlock between
- * concurrent requests), checked, then both incremented; nothing is incremented when either limit is reached, so a
- * denied request never burns quota.
+ * The per-device counter a guest action uses. Reveals and practice checks are separate K.3 budgets (DEVICE,
+ * PRACTICE_DEVICE); both share the one IP-range ceiling L.4 sets for "practice check / reveal".
  */
-export async function consumeGuestReveal(
+export type GuestBudget = 'REVEAL' | 'PRACTICE';
+const DEVICE_SCOPE = { REVEAL: 'DEVICE', PRACTICE: 'PRACTICE_DEVICE' } as const;
+
+/**
+ * Atomic check-and-increment of the device counter and the IP-range counter. Rows are created at 0, locked in a fixed
+ * order (by scope name, the same for every budget, so concurrent requests never deadlock), checked, then both
+ * incremented; nothing is incremented when either limit is reached, so a denied request never burns quota.
+ */
+export async function consumeGuestBudget(
   prisma: PrismaClient,
-  args: { deviceId: string; ipScopeKey: string; now: Date; limits: GuestLimits },
+  args: {
+    budget: GuestBudget;
+    deviceId: string;
+    ipScopeKey: string;
+    now: Date;
+    perDevicePerDay: number;
+    perIpRangePerDay: number;
+  },
 ): Promise<ConsumeResult> {
   const day = dhakaDay(args.now);
+  const deviceScope = DEVICE_SCOPE[args.budget];
   return prisma.$transaction(async (tx) => {
     for (const [scope, key] of [
-      ['DEVICE', args.deviceId],
+      [deviceScope, args.deviceId],
       ['IP_RANGE', args.ipScopeKey],
     ] as const) {
       await tx.$executeRaw`
@@ -119,23 +134,52 @@ export async function consumeGuestReveal(
         VALUES (${scope}::"GuestScope", ${key}, ${day}::date, 0)
         ON CONFLICT ("scopeType", "scopeKey", "day") DO NOTHING`;
     }
-    const rows = await tx.$queryRaw<{ scopeType: 'DEVICE' | 'IP_RANGE'; count: number }[]>`
+    const rows = await tx.$queryRaw<{ scopeType: string; count: number }[]>`
       SELECT "scopeType"::text AS "scopeType", "count"
       FROM "GuestRevealCounter"
       WHERE "day" = ${day}::date
-        AND (("scopeType" = 'DEVICE' AND "scopeKey" = ${args.deviceId})
+        AND (("scopeType" = ${deviceScope}::"GuestScope" AND "scopeKey" = ${args.deviceId})
           OR ("scopeType" = 'IP_RANGE' AND "scopeKey" = ${args.ipScopeKey}))
       ORDER BY "scopeType"
       FOR UPDATE`;
-    const device = rows.find((r) => r.scopeType === 'DEVICE')?.count ?? 0;
+    const device = rows.find((r) => r.scopeType === deviceScope)?.count ?? 0;
     const ip = rows.find((r) => r.scopeType === 'IP_RANGE')?.count ?? 0;
-    if (device >= args.limits.perDevicePerDay) return { allowed: false, reason: 'DEVICE' } as const;
-    if (ip >= args.limits.perIpRangePerDay) return { allowed: false, reason: 'IP_RANGE' } as const;
+    if (device >= args.perDevicePerDay) return { allowed: false, reason: 'DEVICE' } as const;
+    if (ip >= args.perIpRangePerDay) return { allowed: false, reason: 'IP_RANGE' } as const;
     await tx.$executeRaw`
       UPDATE "GuestRevealCounter" SET "count" = "count" + 1
       WHERE "day" = ${day}::date
-        AND (("scopeType" = 'DEVICE' AND "scopeKey" = ${args.deviceId})
+        AND (("scopeType" = ${deviceScope}::"GuestScope" AND "scopeKey" = ${args.deviceId})
           OR ("scopeType" = 'IP_RANGE' AND "scopeKey" = ${args.ipScopeKey}))`;
     return { allowed: true, deviceCount: device + 1, ipCount: ip + 1 } as const;
   });
+}
+
+/** Reveal budget (P2-S1): 10 per device per day by default. */
+export async function consumeGuestReveal(
+  prisma: PrismaClient,
+  args: { deviceId: string; ipScopeKey: string; now: Date; limits: GuestLimits },
+): Promise<ConsumeResult> {
+  return consumeGuestBudget(prisma, {
+    budget: 'REVEAL',
+    deviceId: args.deviceId,
+    ipScopeKey: args.ipScopeKey,
+    now: args.now,
+    perDevicePerDay: args.limits.perDevicePerDay,
+    perIpRangePerDay: args.limits.perIpRangePerDay,
+  });
+}
+
+/** Read-only: today's count of a guest counter (the practice session start checks it before building). */
+export async function guestCounterToday(
+  db: Db,
+  scope: 'PRACTICE_DEVICE' | 'IP_RANGE',
+  scopeKey: string,
+  now: Date,
+): Promise<number> {
+  const row = await db.guestRevealCounter.findUnique({
+    where: { scopeType_scopeKey_day: { scopeType: scope, scopeKey, day: dhakaDay(now) } },
+    select: { count: true },
+  });
+  return row?.count ?? 0;
 }

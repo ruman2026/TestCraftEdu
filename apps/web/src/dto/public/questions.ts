@@ -171,6 +171,30 @@ export function toAppearanceDTO(a: AppearanceRow): AppearanceDTO {
   });
 }
 
+// ───────── Variations (PRD C.4, D.4.1) ─────────
+
+/**
+ * Another published member of the question's family: its code, type, how it differs, and a plain-text stem lead.
+ * Shown only when the family has two or more published members; MCQ and CQ members are grouped apart by the UI.
+ * Carries no answer (members with different correct answers are allowed; their keys stay behind the APIs).
+ */
+export const variationSchema = z
+  .object({
+    publicCode: z.string().regex(PUBLIC_CODE_PATTERN),
+    type: z.enum(['MCQ', 'CQ']),
+    variantType: z.enum([
+      'EXACT_REPEAT',
+      'REWORDED',
+      'OPTIONS_CHANGED',
+      'NUMBERS_CHANGED',
+      'CONCEPT_SAME',
+    ]),
+    excerpt: z.string().max(200),
+  })
+  .strict();
+export type VariationDTO = z.infer<typeof variationSchema>;
+export const VARIATIONS_MAX = 30;
+
 // ───────── Single question page (/q/[publicCode]) ─────────
 
 export const stimulusSiblingSchema = z
@@ -195,17 +219,20 @@ export const questionPageSchema = z
     /** Other publicly visible questions of the same passage, in `stimulusOrder`. */
     stimulusSiblings: z.array(stimulusSiblingSchema).max(20),
     chapter: breadcrumbSchema.nullable(),
+    /** Other published family members (empty = no Variations tab). */
+    variations: z.array(variationSchema).max(VARIATIONS_MAX),
   })
   .strict();
 export type QuestionPageDTO = z.infer<typeof questionPageSchema>;
 
-/** The question page's side column ("কোথায় এসেছে", the rest of the passage): a strict subset of the page DTO. */
+/** The question page's side column ("কোথায় এসেছে", the rest of the passage, variations): a strict subset. */
 export const questionAsideSchema = z
   .object({
     publicCode: z.string().regex(PUBLIC_CODE_PATTERN),
     stimulusOrder: z.number().int().nullable(),
     appearances: z.array(appearanceSchema).max(100),
     stimulusSiblings: z.array(stimulusSiblingSchema).max(20),
+    variations: z.array(variationSchema).max(VARIATIONS_MAX),
   })
   .strict();
 export type QuestionAsideDTO = z.infer<typeof questionAsideSchema>;
@@ -225,6 +252,7 @@ export function toQuestionIslandProps(page: QuestionPageDTO): {
       stimulusOrder: page.question.stimulusOrder,
       appearances: page.appearances,
       stimulusSiblings: page.stimulusSiblings,
+      variations: page.variations,
     }),
   };
 }

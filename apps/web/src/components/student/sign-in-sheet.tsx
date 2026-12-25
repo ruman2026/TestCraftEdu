@@ -18,14 +18,20 @@ export function SignInSheet({
   onClose,
   googleAction,
 }: {
-  kind: 'guest-limit' | 'login-required';
+  /** OV-09 guest limit; OV-10 login prompt for a CQ answer, or for My Mistakes / Bookmarks practice (STU-01). */
+  kind: 'guest-limit' | 'login-required' | 'login-practice';
   c: StudentCopy;
   next: string;
   onClose: () => void;
   /** The Google sign-in server action; absent in the preview gallery. */
   googleAction?: (formData: FormData) => void | Promise<void>;
 }) {
-  const copy = kind === 'guest-limit' ? c.student.guestLimit : c.student.loginPrompt;
+  const copy =
+    kind === 'guest-limit'
+      ? c.student.guestLimit
+      : kind === 'login-practice'
+        ? c.student.practice.login
+        : c.student.loginPrompt;
   const s = c.student.sheet;
   return (
     <Dialog open onClose={onClose} title={copy.title} wide>

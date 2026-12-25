@@ -5,7 +5,7 @@ import { currentSession } from '@/lib/auth/guards';
 import { clientIp } from '@/lib/client-ip';
 import { getPrisma } from '@/lib/db';
 import { getEnv } from '@/lib/env';
-import { TokenBucketLimiter } from '@/lib/rate-limit';
+import { answerLimiter } from '@/lib/answer-limiter';
 import {
   DEVICE_COOKIE,
   DEVICE_COOKIE_MAX_AGE_S,
@@ -23,8 +23,8 @@ const HEADERS = { 'Cache-Control': 'private, no-store' };
 const reply = (status: number, body: unknown) =>
   NextResponse.json(body, { status, headers: HEADERS });
 
-/** PRD L.4: signed-in reveal / check 400 per hour per user. Guests are bounded by the K.3 daily counters. */
-const userLimiter = new TokenBucketLimiter(400, 60 * 60 * 1000, 5_000);
+/** PRD L.4: signed-in reveal / check share one 400 per hour bucket. Guests are bounded by the K.3 daily counters. */
+const userLimiter = answerLimiter;
 
 const bodyInput = z.object({}).strict();
 

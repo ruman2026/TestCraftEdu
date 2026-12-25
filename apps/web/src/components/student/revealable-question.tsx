@@ -7,12 +7,14 @@ import {
   SINGLE_PAPER_SLUG,
   type AppearanceDTO,
   type PublicQuestionDTO,
+  type VariationDTO,
 } from '@/dto/public/questions';
 import { revealOverlay } from '@/components/question/public-content';
 import {
   ExplanationBody,
   QuestionBlock,
   WhyWrongList,
+  type ExplanationContent,
   type QuestionContent,
 } from '@/components/question/question-view';
 import { Rich } from '@/components/question/rich';
@@ -34,6 +36,7 @@ import {
 import type { StudentCopy } from './copy';
 import { SignInSheet } from './sign-in-sheet';
 import { useStudent } from './student-context';
+import { VariationsList } from './variations';
 
 // One question in Public/SEO mode with its own "উত্তর দেখো" (PRD K.7, DESIGN_SYSTEM §4.4.1, §4.4.4), shared by PUB-07
 // `/q/[publicCode]` and every block of PUB-06 board paper pages. The server HTML holds stem, options and "Appeared
@@ -132,7 +135,7 @@ export function WhereList({
 }
 
 /** §4.4.1 409 lock notice: inline, replaces the reveal area, no modal. */
-function InExamNotice({ c }: { c: StudentCopy }) {
+export function InExamNotice({ c }: { c: StudentCopy }) {
   const q = c.student.question;
   return (
     <div
@@ -151,34 +154,42 @@ function InExamNotice({ c }: { c: StudentCopy }) {
   );
 }
 
-function RevealedTabs({
+/**
+ * The tabs under an answered MCQ (§4.4.1, PRD C.4): ব্যাখ্যা, অন্যগুলো কেন ভুল, কোথায় এসেছে and ভ্যারিয়েশন. Shared
+ * by the reveal (browse) and the practice check; a tab without data is not shown.
+ */
+export function AnswerTabs({
   content,
-  view,
+  explanation,
+  optionNotes,
   appearances,
+  variations,
   c,
   lang,
+  testId,
 }: {
   content: QuestionContent;
-  view: Extract<RevealView, { kind: 'revealed' }>;
+  explanation: ExplanationContent | null;
+  optionNotes: Array<{ position: number; noteHtml: string }>;
   appearances: AppearanceDTO[];
+  variations: VariationDTO[];
   c: StudentCopy;
   lang: Lang;
+  testId: string;
 }) {
   const q = c.student.question;
-  const r = view.data;
-  if (r.type !== 'MCQ') return null;
   const items: TabItem[] = [
     {
       id: 'why',
       title: q.tabWhy,
-      panel: <ExplanationBody explanation={r.explanation} labels={c.q} emptyText={q.whySoon} />,
+      panel: <ExplanationBody explanation={explanation} labels={c.q} emptyText={q.whySoon} />,
     },
   ];
-  if (r.optionNotes.length > 0)
+  if (optionNotes.length > 0)
     items.push({
       id: 'others',
       title: q.tabOthers,
-      panel: <WhyWrongList content={content} notes={r.optionNotes} labels={c.q} />,
+      panel: <WhyWrongList content={content} notes={optionNotes} labels={c.q} />,
     });
   if (appearances.length > 0)
     items.push({
@@ -186,14 +197,51 @@ function RevealedTabs({
       title: q.tabWhere,
       panel: <WhereList appearances={appearances} c={c} lang={lang} />,
     });
+  if (variations.length > 0)
+    items.push({
+      id: 'variations',
+      title: c.student.practice.tabVariations,
+      panel: <VariationsList variations={variations} c={c} />,
+    });
   return (
-    <div data-testid="revealed">
+    <div data-testid={testId}>
       <Tabs label={q.tabsLabel} items={items} />
     </div>
   );
 }
 
-function AiNote({ c }: { c: StudentCopy }) {
+function RevealedTabs({
+  content,
+  view,
+  appearances,
+  variations,
+  c,
+  lang,
+}: {
+  content: QuestionContent;
+  view: Extract<RevealView, { kind: 'revealed' }>;
+  appearances: AppearanceDTO[];
+  variations: VariationDTO[];
+  c: StudentCopy;
+  lang: Lang;
+}) {
+  const r = view.data;
+  if (r.type !== 'MCQ') return null;
+  return (
+    <AnswerTabs
+      content={content}
+      explanation={r.explanation}
+      optionNotes={r.optionNotes}
+      appearances={appearances}
+      variations={variations}
+      c={c}
+      lang={lang}
+      testId="revealed"
+    />
+  );
+}
+
+export function AiNote({ c }: { c: StudentCopy }) {
   return (
     <p className="flex items-start gap-2 text-caption text-ink-subtle" data-testid="ai-note">
       <InfoIcon size={16} className="mt-0.75 shrink-0" />
@@ -273,6 +321,10 @@ export interface RevealableQuestionProps {
   resumeFromUrl?: boolean;
   /** One primary action per screen (§4.2): primary on the question page, secondary on a paper page. */
   revealVariant?: ButtonVariant;
+  /** The revealed "ভ্যারিয়েশন" tab (PRD C.4); empty = no tab. */
+  variations?: VariationDTO[];
+  /** Where OV-09 / OV-10 sign-in returns; default: the question page, which finishes the reveal. */
+  signInNext?: string;
 }
 
 /** The block, its reveal button and what follows a reveal. Returns siblings, so the parent's gap spaces them. */
@@ -284,6 +336,8 @@ export function RevealableQuestion({
   preview,
   resumeFromUrl = false,
   revealVariant = 'primary',
+  variations = [],
+  signInNext,
 }: RevealableQuestionProps) {
   const { lang, c } = useStudent();
   const browserOnline = useOnline();
@@ -332,7 +386,7 @@ export function RevealableQuestion({
   const overlay = revealed ? revealOverlay(revealed.data) : undefined;
   const loading = view.kind === 'loading';
   // Sign-in always comes back to the question page, which finishes the reveal there.
-  const next = `/q/${code}?${REVEAL_PARAM}=${lastPart ?? 'mcq'}`;
+  const next = signInNext ?? `/q/${code}?${REVEAL_PARAM}=${lastPart ?? 'mcq'}`;
   const qc = c.student.question;
   const offlineId = `reveal-offline-${code}`;
 
@@ -407,6 +461,7 @@ export function RevealableQuestion({
             content={content}
             view={revealed}
             appearances={appearances}
+            variations={variations}
             c={c}
             lang={lang}
           />

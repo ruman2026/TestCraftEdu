@@ -5,8 +5,8 @@ const ORIGIN = 'https://example.test';
 
 describe('robots.txt (PRD K.7)', () => {
   const txt = robotsTxt(ORIGIN);
-  it('disallows search, dashboard, exams, admin, teacher and the API', () => {
-    for (const p of ['/search', '/exams', '/admin', '/teacher', '/api'])
+  it('disallows search, dashboard, practice, exams, admin, teacher and the API', () => {
+    for (const p of ['/search', '/exams', '/practice', '/admin', '/teacher', '/api'])
       expect(txt).toContain(`Disallow: ${p}\n`);
     expect(txt).toContain('Disallow: /me$\n');
     expect(txt).toContain('Disallow: /me/\n');
@@ -22,7 +22,15 @@ describe('robots.txt (PRD K.7)', () => {
       });
     for (const p of ['/', '/board', '/hsc/physics', '/q/Q7K2M9P', '/about', '/media/x.png'])
       expect(blocked(p), p).toBe(false);
-    for (const p of ['/me', '/me/devices', '/admin/questions', '/api/board/x', '/search?q=x'])
+    for (const p of [
+      '/me',
+      '/me/devices',
+      '/admin/questions',
+      '/api/board/x',
+      '/search?q=x',
+      '/practice',
+      '/practice/session?source=chapter',
+    ])
       expect(blocked(p), p).toBe(true);
   });
 

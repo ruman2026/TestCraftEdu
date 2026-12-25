@@ -671,7 +671,7 @@ export const bn = {
       jumpTitle: 'প্রশ্নে যাও', // DRAFT
       practice: 'এই পেপার অনুশীলন করো', // DOC (PUB-06)
       exam: 'পরীক্ষা হিসেবে দাও', // DOC (PUB-06)
-      soon: 'অনুশীলন আর পরীক্ষা শীঘ্রই চালু হবে', // DRAFT
+      examSoon: 'পরীক্ষা শীঘ্রই চালু হবে', // DRAFT (P2-S6 not built yet)
     },
     hsc: {
       title: 'অধ্যায়ভিত্তিক প্রশ্ন', // DRAFT
@@ -695,7 +695,53 @@ export const bn = {
       openQuestion: 'প্রশ্নটা দেখো', // DRAFT
       practiceChapter: 'এই অধ্যায় অনুশীলন করো', // DOC (PUB-11)
       practiceTopic: 'এই টপিক অনুশীলন করো', // DOC (PUB-12)
-      soon: 'অনুশীলন শীঘ্রই চালু হবে', // DRAFT
+    },
+    // Practice hub STU-01 and session STU-02 (P2-S2, PRD C.4).
+    practice: {
+      hubDescription: 'বিষয় আর অধ্যায় বেছে অনুশীলন শুরু করো।', // DRAFT
+      quickTitle: 'দ্রুত শুরু', // DRAFT
+      mistakes: 'আমার ভুলগুলো অনুশীলন', // DOC (STU-01)
+      bookmarks: 'বুকমার্ক অনুশীলন', // DOC (STU-01)
+      quickSoon: 'শীঘ্রই চালু হবে', // DRAFT (P2-S4 not built yet)
+      chooseSubject: 'বিষয় আর অধ্যায় বেছে নাও', // DRAFT
+      noSubjects: 'এখনো কোনো বিষয় যোগ হয়নি', // DRAFT
+      completion: 'তোমার {n}%', // DOC (PUB-09 mock)
+      chaptersOf: '{paper}-এর অধ্যায়', // DRAFT (aria)
+      noQuestions: 'এখনো প্রশ্ন যোগ হয়নি', // DRAFT (C.2 empty line)
+      sessionTitle: 'অনুশীলন', // DOC (K.1)
+      progress: '{i}/{n}', // DOC (STU-02 mock "৭/২০")
+      progressLabel: 'প্রশ্ন {i}, মোট {n}টি', // DRAFT (aria)
+      check: 'চেক করো', // DOC (STU-02)
+      next: 'পরের প্রশ্ন', // DOC (STU-02)
+      previous: 'আগের প্রশ্ন', // DRAFT
+      finish: 'ফলাফল দেখো', // DRAFT
+      chooseFirst: 'আগে একটা উত্তর বেছে নাও', // DRAFT
+      correct: 'ঠিক হয়েছে!', // DRAFT
+      wrong: 'হয়নি। সঠিক উত্তর {letter}', // DRAFT
+      yourAnswer: 'তোমার উত্তর', // DRAFT
+      needsNet: 'চেক করতে নেট লাগবে', // DOC (STU-02)
+      loading: 'প্রশ্ন আসছে…', // DRAFT (screen readers)
+      empty: 'এখানে এখনো অনুশীলনের প্রশ্ন যোগ হয়নি', // DRAFT
+      backToSource: 'ফিরে যাও', // DRAFT
+      summaryTitle: 'সেশন শেষ', // DRAFT
+      summary: '{total}টির মধ্যে {n}টি ঠিক', // DOC (STU-02)
+      restart: 'আবার শুরু করো', // DOC (STU-02)
+      guestNote: 'লগ ইন না করে দিনে {n}টি প্রশ্ন অনুশীলন করা যায়।', // DRAFT (K.3)
+      guestUsed: 'আজকের ফ্রি অনুশীলন শেষ। ফ্রি অ্যাকাউন্ট খুললে সীমা ছাড়াই অনুশীলন করো।', // DRAFT (K.3)
+      reference: 'রেফারেন্স', // DRAFT (K.8)
+      tabVariations: 'ভ্যারিয়েশন', // DRAFT (C.4 Variations tab)
+      variationsTitle: 'একই ধরনের প্রশ্ন', // DRAFT
+      variant: {
+        EXACT_REPEAT: 'হুবহু আবার এসেছে', // DRAFT
+        REWORDED: 'ভাষা বদলানো', // DRAFT
+        OPTIONS_CHANGED: 'অপশন বদলানো', // DRAFT
+        NUMBERS_CHANGED: 'সংখ্যা বদলানো', // DRAFT
+        CONCEPT_SAME: 'একই ধারণা', // DRAFT
+      },
+      login: {
+        title: 'ভুল আর বুকমার্ক অনুশীলন করতে লগ ইন করো', // DRAFT (OV-10)
+        body: 'তোমার ভুল আর বুকমার্ক মনে রাখতে একটা ফ্রি অ্যাকাউন্ট লাগে।', // DRAFT (OV-10)
+      },
     },
     guestLimit: {
       title: 'আরও দেখতে ফ্রি অ্যাকাউন্ট খোলো', // DOC (§6.2)
