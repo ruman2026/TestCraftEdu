@@ -17,7 +17,14 @@ import { Banner } from '@/components/ui/banner';
 import { Button, LinkButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/messages';
 import type { Crumb } from '@/lib/board-nav';
-import { hscChapterName, hscCrumbs, hscHref, hscPaperName } from '@/lib/hsc-nav';
+import {
+  cleanTopicName,
+  hscChapterName,
+  hscCrumbs,
+  hscHref,
+  hscPaperName,
+  numberedTopicName,
+} from '@/lib/hsc-nav';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
 import { BoardChip, chipListClass } from './board-chips';
 import { Breadcrumbs } from './breadcrumbs';
@@ -26,6 +33,8 @@ import { useStudent } from './student-context';
 import { STICKY_ACTIONS } from './sticky-actions';
 import { cn } from '@/components/ui/cn';
 import { practiceHref } from '@/dto/student/practice-session';
+import { SlidersIcon } from '@/components/ui/icons';
+import { SearchFiltersSheet } from './search-filters';
 
 // HSC chapter flow (PRD C.2, K.5, K.7; UI_PAGE_INVENTORY PUB-08…PUB-12): subject → paper → chapter → topic. Names,
 // slugs, published-question counts and, on chapter/topic pages, the first 10 stems (no options, no answers): each
@@ -154,7 +163,7 @@ function StemRow({ q }: { q: PublicQuestionDTO }) {
 }
 
 function TopicChips({ page }: { page: HscChapterPageDTO }) {
-  const { c } = useStudent();
+  const { lang, c } = useStudent();
   if (page.topics.length === 0) return null;
   return (
     <nav aria-labelledby="topic-chips" className="flex flex-col gap-2">
@@ -162,12 +171,12 @@ function TopicChips({ page }: { page: HscChapterPageDTO }) {
         {c.student.hsc.topicsTitle}
       </h2>
       <ul className={chipListClass(true)} data-testid="topic-chips">
-        {page.topics.map((t) => (
+        {page.topics.map((t, i) => (
           <li key={t.slug}>
             <BoardChip
               href={hscHref.topic(page.subject.slug, page.paper.slug, page.chapter.slug, t.slug)}
             >
-              {t.nameBn}
+              {numberedTopicName(i + 1, t.nameBn, c.student, lang)}
             </BoardChip>
           </li>
         ))}
@@ -179,6 +188,51 @@ function TopicChips({ page }: { page: HscChapterPageDTO }) {
 export interface HscChapterPreview {
   loadingMore?: boolean;
   moreFailed?: boolean;
+  searchOpen?: boolean;
+}
+
+/**
+ * OV-08 from PUB-11/12: search inside this chapter. Subject, paper and chapter are fixed; টাইপ, type and "board
+ * appeared" come from the page itself (no extra request on an ISR page). Applying opens `/search`, where board and
+ * year filters (and the student's own status) are offered too.
+ */
+function ChapterSearch({ page, open: startOpen }: { page: HscChapterPageDTO; open?: boolean }) {
+  const { c } = useStudent();
+  const f = c.student.search.filters;
+  const [open, setOpen] = useState(startOpen ?? false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className="tap inline-flex min-h-12 items-center gap-2 self-start rounded-pill border-[1.5px] border-control bg-surface px-4 text-ui text-ink hover:bg-tint"
+        data-testid="chapter-search"
+      >
+        <SlidersIcon size={18} />
+        {f.searchChapter}
+      </button>
+      <SearchFiltersSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={f.searchChapter}
+        lockScope
+        signedIn={false}
+        params={{
+          subject: page.subject.slug,
+          paper: page.paper.slug,
+          chapter: page.chapter.slug,
+          ...(page.topic ? { topic: page.topic.slug } : {}),
+        }}
+        facets={{
+          subjects: [],
+          topics: page.topics.map((t) => ({ slug: t.slug, nameBn: t.nameBn })),
+          boards: [],
+          years: null,
+        }}
+      />
+    </>
+  );
 }
 
 /**
@@ -239,9 +293,12 @@ export function HscChapterScreen({
     <div className="flex flex-col gap-6" data-testid="hsc-chapter">
       <Header
         crumbs={crumbs}
-        title={topic ? fmt(h.topicName, { name: topic.nameBn }) : page.chapter.nameBn}
+        title={
+          topic ? fmt(h.topicName, { name: cleanTopicName(topic.nameBn) }) : page.chapter.nameBn
+        }
         sub={total > 0 ? fmt(h.questionCount, { n: formatCount(total, lang) }) : undefined}
       />
+      <ChapterSearch page={page} open={preview?.searchOpen} />
       {!topic && <TopicChips page={page} />}
       {items.length === 0 ? (
         <EmptyState
@@ -348,7 +405,7 @@ export function HscTopicAside({ page }: { page: HscChapterPageDTO }) {
         {c.student.hsc.topicsTitle}
       </h2>
       <ul className="flex flex-col">
-        {page.topics.map((t) => {
+        {page.topics.map((t, i) => {
           const on = page.topic?.slug === t.slug;
           return (
             <li key={t.slug}>
@@ -357,7 +414,7 @@ export function HscTopicAside({ page }: { page: HscChapterPageDTO }) {
                 aria-current={on ? 'page' : undefined}
                 className="tap flex min-h-12 items-center justify-between gap-3 rounded-control px-2 text-ui text-brand hover:bg-tint aria-[current=page]:bg-brand-tint"
               >
-                <span>{t.nameBn}</span>
+                <span>{numberedTopicName(i + 1, t.nameBn, c.student, lang)}</span>
                 <span className="num text-caption text-ink-muted">
                   {formatCount(t.questionCount, lang)}
                 </span>

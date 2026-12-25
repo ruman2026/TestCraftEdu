@@ -27,6 +27,7 @@ import {
   type PublicQuestionDTO,
   type QuestionPageDTO,
 } from '@/dto/public/questions';
+import { searchFacetsSchema, type SearchFacetsDTO } from '@/dto/public/search';
 import { z } from 'zod';
 import { stemExcerpt } from './questions/excerpt';
 
@@ -759,6 +760,135 @@ export async function resolveHscScope(
     chapter: { slug: chapter.slug, nameBn: chapter.nameBn },
     topic: topic ? { slug: topic.slug, nameBn: topic.nameBn } : null,
   };
+}
+
+export interface SearchScopeInput {
+  subject?: string | undefined;
+  paper?: string | undefined;
+  chapter?: string | undefined;
+  topic?: string | undefined;
+  board?: string | undefined;
+}
+
+/** A named node of the search scope (ids stay on the server; names feed the filter pills). */
+interface ScopeNode {
+  id: string;
+  slug: string;
+  nameBn: string;
+}
+
+export interface SearchScope {
+  subject: ScopeNode | null;
+  paper: (ScopeNode & { chapterIds: string[] }) | null;
+  chapter: ScopeNode | null;
+  topic: ScopeNode | null;
+  board: (ScopeNode & { isAllBoards: boolean }) | null;
+}
+
+/**
+ * The search filters' academic and board nodes (PRD C.5), ACTIVE only and resolved down the hierarchy (a slug is
+ * unique only inside its parent: paper needs subject, chapter needs paper, topic needs chapter). `null` = a named
+ * node does not exist, so nothing can match.
+ */
+export async function resolveSearchScope(
+  db: Db,
+  input: SearchScopeInput,
+): Promise<SearchScope | null> {
+  const out: SearchScope = { subject: null, paper: null, chapter: null, topic: null, board: null };
+  if (input.subject !== undefined) {
+    const s = await db.subject.findFirst({
+      where: hscSubjectWhere(input.subject),
+      select: { id: true, slug: true, nameBn: true },
+      orderBy: { id: 'asc' },
+    });
+    if (!s) return null;
+    out.subject = s;
+  }
+  if (input.paper !== undefined && input.subject !== undefined) {
+    const p = await findHscPaper(db, input.subject, input.paper);
+    if (!p) return null;
+    const chapters = await db.chapter.findMany({
+      where: { paperId: p.id, status: 'ACTIVE' },
+      select: { id: true },
+      take: 60,
+    });
+    out.paper = {
+      id: p.id,
+      slug: hscPaperSlug(p),
+      nameBn: p.nameBn,
+      chapterIds: chapters.map((c) => c.id),
+    };
+  }
+  if (input.chapter !== undefined && input.subject !== undefined && input.paper !== undefined) {
+    const c = await findHscChapter(db, input.subject, input.paper, input.chapter);
+    if (!c) return null;
+    out.chapter = { id: c.id, slug: c.slug, nameBn: c.nameBn };
+    if (input.topic !== undefined) {
+      const t = await db.topic.findFirst({
+        where: { chapterId: c.id, slug: input.topic, status: 'ACTIVE' },
+        select: { id: true, slug: true, nameBn: true },
+      });
+      if (!t) return null;
+      out.topic = t;
+    }
+  }
+  if (input.board !== undefined) {
+    const b = await db.examBody.findFirst({
+      where: { slug: input.board, status: 'ACTIVE' },
+      select: { id: true, slug: true, nameBn: true, code: true },
+    });
+    if (!b) return null;
+    out.board = {
+      id: b.id,
+      slug: b.slug,
+      nameBn: b.nameBn,
+      isAllBoards: b.code === ALL_BOARDS_CODE,
+    };
+  }
+  return out;
+}
+
+/**
+ * OV-08 filter choices for `/search`: the active HSC tree (names and slugs only), the selected chapter's টাইপ list,
+ * boards that have published papers, and the span of board-paper years. No question data.
+ */
+export async function loadSearchFacets(
+  db: Db,
+  p: { subject?: string; paper?: string; chapter?: string },
+): Promise<SearchFacetsDTO> {
+  const [tree, topics, boards, years] = await Promise.all([
+    listHscTree(db),
+    p.subject && p.paper && p.chapter
+      ? listHscTopics(db, p.subject, p.paper, p.chapter)
+      : Promise.resolve(null),
+    listBoards(db),
+    db.examSource.aggregate({
+      where: boardSourceWhere(),
+      _min: { examYear: true },
+      _max: { examYear: true },
+    }),
+  ]);
+  const min = years._min?.examYear ?? null;
+  const max = years._max?.examYear ?? null;
+  return searchFacetsSchema.parse({
+    subjects: tree.map((s) => ({
+      slug: s.slug,
+      nameBn: s.nameBn,
+      papers: s.papers.map((pp) => ({
+        slug: pp.slug,
+        nameBn: pp.nameBn,
+        isSingle: pp.isSingle,
+        chapters: pp.chapters.map((c) => ({
+          slug: c.slug,
+          nameBn: c.nameBn,
+          chapterNo: c.chapterNo,
+        })),
+      })),
+    })),
+    topics: (topics?.items ?? []).map((t) => ({ slug: t.slug, nameBn: t.nameBn })),
+    boards: boards.items.map((b) => ({ slug: b.slug, nameBn: b.nameBn })),
+    years: min !== null && max !== null ? { min, max } : null,
+  });
 }
 
 export async function listHscTopics(

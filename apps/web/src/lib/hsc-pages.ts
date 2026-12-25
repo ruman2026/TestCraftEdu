@@ -9,7 +9,7 @@ import type {
 } from '@/dto/public/questions';
 import { authorize } from './auth/authorize';
 import type { BoardHead } from './board-pages';
-import { HSC_FIRST_PAGE, hscCrumbs, hscHref, hscPaperName } from './hsc-nav';
+import { HSC_FIRST_PAGE, cleanTopicName, hscCrumbs, hscHref, hscPaperName } from './hsc-nav';
 import {
   PUBLIC_PAGE_MAX,
   listHscChapters,
@@ -164,11 +164,12 @@ export function hscChapterHead(d: HscChapterPageDTO, t: Dict): BoardHead {
   const s = t.student;
   const paper = hscPaperName(d.subject, d.paper, s);
   const topic = d.topic;
+  const topicName = topic ? cleanTopicName(topic.nameBn) : '';
   const n = formatCount(topic ? topic.questionCount : d.chapter.questionCount, 'bn');
   return {
-    title: topic ? `${topic.nameBn} · ${d.chapter.nameBn}` : `${d.chapter.nameBn} · ${paper}`,
+    title: topic ? `${topicName} · ${d.chapter.nameBn}` : `${d.chapter.nameBn} · ${paper}`,
     description: topic
-      ? fmt(s.hsc.topicDescription, { paper, chapter: d.chapter.nameBn, topic: topic.nameBn, n })
+      ? fmt(s.hsc.topicDescription, { paper, chapter: d.chapter.nameBn, topic: topicName, n })
       : fmt(s.hsc.chapterDescription, { paper, chapter: d.chapter.nameBn, n }),
     path: topic
       ? hscHref.topic(d.subject.slug, d.paper.slug, d.chapter.slug, topic.slug)

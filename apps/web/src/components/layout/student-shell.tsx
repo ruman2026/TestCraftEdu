@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import type { Lang } from '@/i18n';
-import { activeTab, STUDENT_ROUTES, STUDENT_TABS, type StudentTab } from '@/lib/student-nav';
+import { activeTab, STUDENT_TABS, type StudentTab } from '@/lib/student-nav';
 import { setUiLang } from '@/lib/use-ui-lang';
 import { cn } from '@/components/ui/cn';
 import {
@@ -12,11 +12,11 @@ import {
   ChevronLeftIcon,
   FileTextIcon,
   HomeIcon,
-  SearchIcon,
   TimerIcon,
   UserIcon,
 } from '@/components/ui/icons';
 import type { ByLang, StudentCopy } from '@/components/student/copy';
+import { SearchLauncher, type SearchBoxPreview } from '@/components/student/search-box';
 import { StudentCopyProvider, useStudent } from '@/components/student/student-context';
 
 const ICON: Record<StudentTab, (p: { size?: number }) => ReactNode> = {
@@ -147,13 +147,18 @@ interface ShellProps {
   aside?: ReactNode;
   /** Path override for the preview gallery and tests; the live app reads the router. */
   pathname?: string;
+  /** No right column and no 68ch cap: the page lays out its own columns (PUB-13 filters + results). */
+  wide?: boolean;
+  /** Fixed OV-07 state for the preview gallery and tests. */
+  searchPreview?: SearchBoxPreview;
   children: ReactNode;
 }
 
-function Chrome({ title, showBack, aside, pathname, children }: ShellProps) {
+function Chrome({ title, showBack, aside, pathname, wide, searchPreview, children }: ShellProps) {
   const { lang, c } = useStudent();
   const routerPath = usePathname();
-  const active = activeTab(pathname ?? routerPath);
+  const path = pathname ?? routerPath;
+  const active = activeTab(path);
   const tb = c.student.topBar;
   return (
     <div className="min-h-dvh">
@@ -168,18 +173,19 @@ function Chrome({ title, showBack, aside, pathname, children }: ShellProps) {
         <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-1 px-2 tablet:px-4">
           {showBack ? <BackButton label={tb.back} /> : <Brand name={c.appName} />}
           <p className="min-w-0 flex-1 truncate px-1 text-ui text-ink">{title?.[lang]}</p>
-          <Link
-            href={STUDENT_ROUTES.search}
-            aria-label={tb.search}
-            className="tap flex size-12 shrink-0 items-center justify-center rounded-control text-ink hover:bg-tint"
-          >
-            <SearchIcon size={22} />
-          </Link>
+          <SearchLauncher pathname={path} preview={searchPreview} />
           <LangToggle lang={lang} c={c} />
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1280px] desktop:grid desktop:grid-cols-[240px_minmax(0,1fr)_280px] desktop:gap-x-8 desktop:pe-8">
+      <div
+        className={cn(
+          'mx-auto max-w-[1280px] desktop:grid desktop:gap-x-8 desktop:pe-8',
+          wide
+            ? 'desktop:grid-cols-[240px_minmax(0,1fr)]'
+            : 'desktop:grid-cols-[240px_minmax(0,1fr)_280px]',
+        )}
+      >
         {/* §3.5: 240 px left rail with the same five destinations */}
         <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] border-e border-hairline py-4 desktop:block">
           <nav aria-label={c.student.nav.label}>
@@ -188,11 +194,14 @@ function Chrome({ title, showBack, aside, pathname, children }: ShellProps) {
         </aside>
         <main
           id="main"
-          className="min-w-0 px-4 pt-4 pb-6 tablet:px-6 desktop:max-w-[68ch] desktop:px-0 desktop:pt-6"
+          className={cn(
+            'min-w-0 px-4 pt-4 pb-6 tablet:px-6 desktop:px-0 desktop:pt-6',
+            !wide && 'desktop:max-w-[68ch]',
+          )}
         >
           {children}
         </main>
-        {aside && (
+        {aside && !wide && (
           <div className="min-w-0 px-4 pb-6 tablet:px-6 desktop:px-0 desktop:pt-6">{aside}</div>
         )}
       </div>

@@ -18,7 +18,7 @@ import {
   type PracticeHeading,
   type PracticeSource,
 } from '@/dto/student/practice-session';
-import { hscChapterName, hscPaperName } from '@/lib/hsc-nav';
+import { cleanTopicName, hscChapterName, hscPaperName } from '@/lib/hsc-nav';
 import { newSeed } from '@/lib/practice/order';
 import { sessionOutcome, sessionScore, type SessionView } from '@/lib/practice/outcome';
 import { useOnline } from '@/lib/use-online';
@@ -185,7 +185,9 @@ export function practiceTitle(h: PracticeHeading, c: StudentCopy, lang: Lang): s
   if (h.kind === 'chapter')
     return fmt(q.titleChapter, {
       paper,
-      chapter: h.topic ? `${h.chapter.nameBn} · ${h.topic.nameBn}` : h.chapter.nameBn,
+      chapter: h.topic
+        ? `${h.chapter.nameBn} · ${cleanTopicName(h.topic.nameBn)}`
+        : h.chapter.nameBn,
     });
   return fmt(q.titleBoard, {
     board: h.body.isAllBoards ? h.body.nameBn : fmt(q.boardName, { body: h.body.nameBn }),

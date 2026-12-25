@@ -171,6 +171,23 @@ const SCREENS: Shot[] = [
   { entry: 'pub-10', states: ['success'] },
   { entry: 'pub-11', states: ['success', 'empty', 'loading-more', 'more-error'] },
   { entry: 'pub-12', states: ['success', 'empty'] },
+  {
+    entry: 'pub-13',
+    states: [
+      'signed-in',
+      'guest',
+      'start',
+      'loading',
+      'empty',
+      'too-short',
+      'needs-scope',
+      'rate-limited',
+      'error',
+      'offline',
+    ],
+  },
+  { entry: 'ov-07', states: ['open', 'offline'] },
+  { entry: 'ov-08', states: ['search', 'chapter'] },
   { entry: 'pub-15', states: ['success'] },
   {
     entry: 'pub-07-check',
@@ -198,7 +215,18 @@ const SCREENS: Shot[] = [
   { entry: 'sys-03', states: ['student', 'CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'STAFF'] },
 ];
 /** Overlay entries must actually open their dialog (a screenshot of a closed overlay proves nothing). */
-const OVERLAYS = new Set(['ov-01', 'ov-02', 'ov-03', 'ov-04', 'ov-05', 'ov-06', 'ov-09', 'ov-10']);
+const OVERLAYS = new Set([
+  'ov-01',
+  'ov-02',
+  'ov-03',
+  'ov-04',
+  'ov-05',
+  'ov-06',
+  'ov-07',
+  'ov-08',
+  'ov-09',
+  'ov-10',
+]);
 const VIEWPORTS = {
   '360': { width: 360, height: 740 },
   '1280': { width: 1280, height: 800 },
@@ -256,6 +284,8 @@ for (const entry of [
   'pub-06',
   'pub-07',
   'pub-11',
+  'pub-13',
+  'ov-07',
   'pub-15',
   'stu-01',
   'stu-02',

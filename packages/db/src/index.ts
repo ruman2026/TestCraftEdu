@@ -9,7 +9,8 @@ export { generateReferenceCode, REFERENCE_CODE_PATTERN } from './reference-code'
 export { writeAudit, maskForAudit, hashIp } from './audit';
 export type { AuditEntry, DbClient } from './audit';
 export { UserStatus, ContentLanguage } from './generated/prisma/client';
-export type { Prisma } from './generated/prisma/client';
+// Runtime value too: `Prisma.sql` / `Prisma.join` compose parameterized raw queries (never $queryRawUnsafe).
+export { Prisma } from './generated/prisma/client';
 export { applyRoleGrant } from './role-grant';
 export type { RoleGrantResult } from './role-grant';
 export { wipeAcademicForTests } from './academic-testing';

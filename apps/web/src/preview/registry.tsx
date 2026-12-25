@@ -42,6 +42,8 @@ import * as im from './import-mocks';
 import * as qm from './question-mocks';
 import * as sm from './student-mocks';
 import { StudentShell } from '@/components/layout/student-shell';
+import { SearchPageView } from '@/components/student/search-page-views';
+import type { SearchPreview } from '@/components/student/search-screen';
 import { byLang, studentCopyByLang } from '@/components/student/copy';
 import { HomeScreen } from '@/components/student/home-screen';
 import {
@@ -916,6 +918,103 @@ export const ENTRIES: readonly Entry[] = [
         fixture={{ lang, pathname: '/hsc/physics/1st-paper/dynamics/projectile' }}
       />
     ),
+  },
+  {
+    id: 'pub-13',
+    title: 'PUB-13 Search results',
+    route: '/search',
+    states: [
+      'signed-in',
+      'guest',
+      'start',
+      'loading',
+      'empty',
+      'too-short',
+      'needs-scope',
+      'rate-limited',
+      'error',
+      'offline',
+    ],
+    render: ({ state, lang }) => {
+      const base = { q: 'নিউটনের সূত্র', subject: 'physics', type: 'mcq' as const, yearFrom: 2018 };
+      const fixed: Record<string, SearchPreview> = {
+        'signed-in': {
+          status: 'ok',
+          items: sm.MOCK_SEARCH_ITEMS,
+          nextCursor: 'next',
+          total: { n: 46, capped: false },
+        },
+        guest: { status: 'ok', items: sm.MOCK_SEARCH_ITEMS, nextCursor: 'next', total: null },
+        start: { status: 'idle' },
+        loading: { status: 'loading' },
+        empty: { status: 'ok', items: [], nextCursor: null, total: { n: 0, capped: false } },
+        'too-short': { status: 'code', code: 'NO_LETTERS' },
+        'needs-scope': { status: 'code', code: 'NEEDS_SCOPE' },
+        'rate-limited': { status: 'rateLimited' },
+        error: { status: 'error' },
+        offline: { status: 'offline' },
+      };
+      const params =
+        state === 'start'
+          ? {}
+          : state === 'needs-scope'
+            ? { q: 'pH' }
+            : state === 'too-short'
+              ? { q: '১২৩' }
+              : base;
+      return (
+        <SearchPageView
+          key={state}
+          params={params}
+          facets={sm.MOCK_SEARCH_FACETS}
+          signedIn={state === 'signed-in'}
+          preview={fixed[state] ?? fixed['signed-in']}
+          fixture={{ lang, pathname: '/search' }}
+        />
+      );
+    },
+  },
+  {
+    id: 'ov-07',
+    title: 'OV-07 Search overlay',
+    route: '(top bar, every student page)',
+    states: ['open', 'offline'],
+    render: ({ state, lang }) => (
+      <HscChapterPageView
+        page={sm.MOCK_HSC_CHAPTER}
+        jsonLd={null}
+        preview={{}}
+        searchPreview={{
+          open: true,
+          recent: sm.MOCK_RECENT_SEARCHES,
+          offline: state === 'offline',
+        }}
+        fixture={{ lang, pathname: '/hsc/physics/1st-paper/dynamics' }}
+      />
+    ),
+  },
+  {
+    id: 'ov-08',
+    title: 'OV-08 Search filters',
+    route: '/search (sheet), PUB-11 (sheet)',
+    states: ['search', 'chapter'],
+    render: ({ state, lang }) =>
+      state === 'chapter' ? (
+        <HscChapterPageView
+          page={sm.MOCK_HSC_CHAPTER}
+          jsonLd={null}
+          preview={{ searchOpen: true }}
+          fixture={{ lang, pathname: '/hsc/physics/1st-paper/dynamics' }}
+        />
+      ) : (
+        <SearchPageView
+          params={{ q: 'নিউটনের সূত্র', subject: 'physics', paper: '1st-paper', chapter: 'dynamics' }}
+          facets={sm.MOCK_SEARCH_FACETS}
+          signedIn
+          preview={{ status: 'ok', items: sm.MOCK_SEARCH_ITEMS, filtersOpen: true, total: null }}
+          fixture={{ lang, pathname: '/search' }}
+        />
+      ),
   },
   {
     id: 'pub-15',
