@@ -784,9 +784,13 @@ describe('deadline, grace and sweeper (PRD G.8, G.12 #2-#4)', () => {
     const { attemptId } = await begin();
     const it = (await state(attemptId)).items[0];
     if (!it) throw new Error('item');
-    const r = await save(attemptId, [entry(it.itemId, 'k1', 1, at(10).getTime())], {
-      now: at(20 * 60 + 100),
-    });
+    const r = await save(
+      attemptId,
+      [entry(it.itemId, await keyAt(it.itemId, 1), 1, at(10).getTime())],
+      {
+        now: at(20 * 60 + 100),
+      },
+    );
     expect(r).toMatchObject({ status: 200, body: { status: 'AUTO_SUBMITTED' } });
     expect(
       (await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).wrongCount,
