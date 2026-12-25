@@ -396,7 +396,11 @@ describe('GET /api/practice/session builder (C.4, D.3.8)', () => {
 
   it('orders unseen first, then last-wrong, then the rest', async () => {
     const all = await session(CHAPTER, 'x', userCaller(student));
-    const singles = all.items.filter((i) => !i.question.stimulus).map((i) => i.question.publicCode);
+    // MCQs only: the world also has one CQ, which cannot be answered here, so picking it left no state row and
+    // made this test fail on roughly 2 runs in 23 (public codes, and with them the seeded order, differ per run).
+    const singles = all.items
+      .filter((i) => !i.question.stimulus && i.question.type === 'MCQ')
+      .map((i) => i.question.publicCode);
     const [right, wrong] = [singles[0]!, singles[1]!];
     await checkPracticeAnswer(
       prisma,
