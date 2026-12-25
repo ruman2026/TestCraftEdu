@@ -57,7 +57,13 @@ describe('authorize: PRD C.0 matrix, one role at a time', () => {
 
   it('matrix covers every C.0 action in the registry (no silently untested action)', () => {
     const covered = new Set(Object.values(MATRIX).map((m) => m.action));
-    const extra: Action[] = ['admin.access', 'user.suspend', 'session.manage', 'account.manage'];
+    const extra: Action[] = [
+      'admin.access',
+      'user.suspend',
+      'session.manage',
+      'account.manage',
+      'question.hide',
+    ];
     for (const a of Object.keys(ACTIONS) as Action[])
       expect(covered.has(a) || extra.includes(a)).toBe(true);
   });

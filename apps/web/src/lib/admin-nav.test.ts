@@ -15,28 +15,30 @@ const keys = (roles: Role[], includeUnbuilt = true) =>
 
 describe('admin nav (ADM-01, B.1 criterion 9)', () => {
   it('Content Editor sees no import or academic entries; Content Admin sees them', () => {
-    expect(keys(['CONTENT_EDITOR'])).toEqual(['home', 'questions']);
+    expect(keys(['CONTENT_EDITOR'])).toEqual(['home', 'questions', 'reports']);
     expect(keys(['CONTENT_ADMIN'])).toEqual([
       'home',
       'academic',
       'examBodies',
       'imports',
       'questions',
+      'reports',
     ]);
   });
   it('a student sees nothing (they never reach /admin)', () => {
     expect(keys(['STUDENT'])).toEqual([]);
   });
-  it('Admin (payments role) sees only the home link among the Phase 1 screens', () => {
-    expect(keys(['ADMIN'])).toEqual(['home']);
+  it('Admin (payments role) sees only Home and Reports so far (payments arrive in P2-S8)', () => {
+    expect(keys(['ADMIN'])).toEqual(['home', 'reports']);
   });
-  it('production hides unbuilt screens: Home, P1-S3, P1-S6 imports and the P1-S8 question list exist so far', () => {
+  it('production hides unbuilt screens: Home, P1-S3, P1-S6 imports, the P1-S8 question list and the P2-S5 reports queue exist so far', () => {
     expect(keys(['SUPER_ADMIN'], false)).toEqual([
       'home',
       'academic',
       'examBodies',
       'imports',
       'questions',
+      'reports',
     ]);
     expect(keys(['CONTENT_ADMIN'], false)).toEqual([
       'home',
@@ -44,9 +46,10 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
       'examBodies',
       'imports',
       'questions',
+      'reports',
     ]);
     // A Content Editor reads questions (question.edit) but cannot open import or academic screens (B.1 criterion 9).
-    expect(keys(['CONTENT_EDITOR'], false)).toEqual(['home', 'questions']);
+    expect(keys(['CONTENT_EDITOR'], false)).toEqual(['home', 'questions', 'reports']);
     expect(canStartImport(u(['CONTENT_ADMIN']))).toBe(true);
     expect(canStartImport(u(['CONTENT_EDITOR']))).toBe(false);
     expect(canStartImport(u(['CONTENT_ADMIN']), { includeUnbuilt: true })).toBe(true);

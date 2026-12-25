@@ -252,3 +252,9 @@ export function GoogleIcon({ size = 20 }: { size?: number }) {
     </svg>
   );
 }
+export const FlagIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M5 21V4" />
+    <path d="M5 4h11l-1.5 4 1.5 4H5" />
+  </Svg>
+);

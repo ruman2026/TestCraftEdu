@@ -220,6 +220,24 @@ const SCREENS: Shot[] = [
   { entry: 'stu-12', states: ['populated', 'at-limit', 'empty', 'offline', 'error'] },
   { entry: 'stu-15', states: ['idle', 'saved', 'invalid', 'error', 'offline'] },
   { entry: 'ov-20', states: ['open', 'failed'] },
+  { entry: 'stu-13', states: ['populated', 'loading', 'empty', 'offline', 'error'] },
+  { entry: 'adm-14', states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'] },
+  {
+    entry: 'ov-11',
+    states: [
+      'open',
+      'picked',
+      'sending',
+      'throttle-guest',
+      'throttle-user',
+      'failed',
+      'done',
+      'merged',
+      'offline',
+    ],
+  },
+  { entry: 'ov-34', states: ['open', 'reason-required', 'duplicate', 'fixed'] },
+  { entry: 'ov-35', states: ['open', 'failed'] },
   {
     entry: 'stu-02',
     states: [
@@ -253,6 +271,9 @@ const OVERLAYS = new Set([
   'ov-09',
   'ov-10',
   'ov-20',
+  'ov-11',
+  'ov-34',
+  'ov-35',
 ]);
 const VIEWPORTS = {
   '360': { width: 360, height: 740 },
@@ -319,6 +340,8 @@ for (const entry of [
   'stu-11',
   'stu-12',
   'stu-15',
+  'stu-13',
+  'adm-14',
   'auth-02',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {

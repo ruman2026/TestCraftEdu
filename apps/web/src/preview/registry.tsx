@@ -41,6 +41,13 @@ import {
 import * as im from './import-mocks';
 import * as qm from './question-mocks';
 import * as sm from './student-mocks';
+import * as rm from './report-mocks';
+import { ReportButton } from '@/components/student/report-button';
+import { MyReportsView } from '@/components/student/my-reports-view';
+import {
+  ReportsQueueView,
+  type ReportsQueueStatus,
+} from '@/components/admin/reports/reports-queue-view';
 import { StudentShell } from '@/components/layout/student-shell';
 import { SearchPageView } from '@/components/student/search-page-views';
 import type { SearchPreview } from '@/components/student/search-screen';
@@ -258,6 +265,37 @@ function questionListPage({ state, role, lang }: PreviewCtx) {
           : null
       }
       referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** ADM-14 and its modals OV-34 / OV-35 (P2-S5). `dialog` opens one of the modals on the success list. */
+function reportsQueuePage(
+  { state, role, lang }: PreviewCtx,
+  dialog?: Parameters<typeof ReportsQueueView>[0]['preview'],
+) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_EDITOR' : role);
+  if (state === 'forbidden' || !can(user, 'report.handle')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('report.handle') as NeededRole} />;
+  }
+  const status: ReportsQueueStatus =
+    state === 'loading' || state === 'empty' || state === 'error' || state === 'offline'
+      ? state
+      : 'success';
+  return (
+    <ReportsQueueView
+      t={t}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      status={status}
+      data={
+        status === 'empty' ? { groups: [], nextCursor: null, openCount: 0 } : rm.MOCK_REPORT_GROUPS
+      }
+      moreHref={status === 'success' ? '/admin/reports?cursor=bW9yZQ' : null}
+      canHide={can(user, 'question.hide')}
+      referenceId={REFERENCE_ID}
+      preview={dialog}
     />
   );
 }
@@ -1317,6 +1355,112 @@ export const ENTRIES: readonly Entry[] = [
         />
       </StudentShell>
     ),
+  },
+  {
+    id: 'stu-13',
+    title: 'STU-13 My reports',
+    route: '/me/reports',
+    states: ['populated', 'loading', 'empty', 'offline', 'error'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me/reports">
+        <MyReportsView
+          key={state}
+          data={state === 'empty' ? { items: [], nextCursor: null } : rm.MOCK_MY_REPORTS}
+          nextHref={state === 'populated' ? '/me/reports?cursor=bW9yZQ' : null}
+          preview={{
+            state:
+              state === 'loading' || state === 'offline' || state === 'error' ? state : undefined,
+          }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'adm-14',
+    title: 'ADM-14 Reports queue',
+    route: '/admin/reports',
+    usesRole: true,
+    states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => reportsQueuePage(c),
+  },
+  {
+    id: 'ov-11',
+    title: 'OV-11 Report a mistake',
+    route: 'PUB-07, STU-02, PUB-06 (sheet)',
+    states: [
+      'open',
+      'picked',
+      'sending',
+      'throttle-guest',
+      'throttle-user',
+      'failed',
+      'done',
+      'merged',
+      'offline',
+    ],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/q/Q3RT8WX">
+        <ReportButton
+          key={state}
+          code="Q3RT8WX"
+          preview={{
+            open: true,
+            signedIn: state !== 'throttle-guest' && state !== 'open',
+            phase:
+              state === 'sending'
+                ? 'sending'
+                : state === 'done'
+                  ? 'done'
+                  : state === 'merged'
+                    ? 'merged'
+                    : 'form',
+            category: state === 'open' ? undefined : 'WRONG_ANSWER',
+            comment: state === 'picked' ? 'উত্তর গ হওয়ার কথা।' : undefined,
+            problem:
+              state === 'throttle-guest'
+                ? 'throttleGuest'
+                : state === 'throttle-user'
+                  ? 'throttleUser'
+                  : state === 'failed'
+                    ? 'failed'
+                    : null,
+            offline: state === 'offline',
+          }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'ov-34',
+    title: 'OV-34 Not a mistake / duplicate',
+    route: '/admin/reports (modal)',
+    usesRole: true,
+    states: ['open', 'reason-required', 'duplicate', 'fixed'],
+    render: (c) =>
+      reportsQueuePage(
+        { ...c, state: 'success' },
+        {
+          dialog: {
+            kind: 'resolve',
+            outcome:
+              c.state === 'duplicate' ? 'DUPLICATE' : c.state === 'fixed' ? 'FIXED' : 'REJECTED',
+            code: 'Q3RT8WX',
+          },
+          reasonError: c.state === 'reason-required',
+        },
+      ),
+  },
+  {
+    id: 'ov-35',
+    title: 'OV-35 Hide question (copyright)',
+    route: '/admin/reports (modal)',
+    usesRole: true,
+    states: ['open', 'failed'],
+    render: (c) =>
+      reportsQueuePage(
+        { ...c, state: 'success' },
+        { dialog: { kind: 'hide', code: 'Q7BKM02' }, failed: c.state === 'failed' },
+      ),
   },
   {
     id: 'sys-01',

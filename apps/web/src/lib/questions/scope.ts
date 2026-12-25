@@ -12,7 +12,7 @@ import type { QuestionActor } from './service';
 // open it (this is how the "Needs chapter" queue gets worked), but mapping it is limited to chapters in the
 // editor's own subjects (see assertSubjectScope in the mapping service).
 
-type ScopedAction = Extract<Action, 'question.edit' | 'question.publish'>;
+type ScopedAction = Extract<Action, 'question.edit' | 'question.publish' | 'report.handle'>;
 
 /** Subjects of the question's current mappings (chapter -> paper -> subject), de-duplicated. */
 export async function mappedSubjectIds(tx: Tx, questionId: string): Promise<string[]> {
