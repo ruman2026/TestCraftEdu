@@ -27,7 +27,8 @@ describe('search URL (parseSearchParams, searchHref, withoutFilter)', () => {
     ).toEqual({ q: 'নিউটন', subject: 'physics', yearFrom: 2018, has: '1' });
     expect(parseSearchParams({ q: 'x', foo: '1' })).toBeNull();
     expect(parseSearchParams({ q: ['a', 'b'] })).toBeNull();
-    expect(parseSearchParams({ my: 'bookmarked' })).toBeNull(); // arrives with P2-S4
+    expect(parseSearchParams({ my: 'bookmarked' })).toEqual({ my: 'bookmarked' });
+    expect(parseSearchParams({ my: 'nonsense' })).toBeNull();
   });
 
   it('keeps the hierarchy: paper needs subject, chapter needs paper, টাইপ needs chapter; years in order', () => {
