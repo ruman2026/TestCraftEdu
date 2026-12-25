@@ -14,11 +14,14 @@ export function ListRow({
   Icon,
   title,
   hint,
+  badges,
 }: {
   href: string | null;
   Icon?: RowIcon;
   title: string;
   hint?: string;
+  /** Short word labels after the title (র‍্যাঙ্কড, প্রিমিয়াম): text, never colour alone. */
+  badges?: readonly string[];
 }) {
   const body = (
     <>
@@ -29,6 +32,18 @@ export function ListRow({
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={href ? 'text-ui text-ink' : 'text-ui text-ink-muted'}>{title}</span>
+        {badges && badges.length > 0 && (
+          <span className="mt-1 flex flex-wrap gap-1" data-testid="row-badges">
+            {badges.map((b) => (
+              <span
+                key={b}
+                className="rounded-pill bg-brand-tint px-2 py-0.5 text-caption text-brand"
+              >
+                {b}
+              </span>
+            ))}
+          </span>
+        )}
         {hint && <span className="text-caption text-ink-muted">{hint}</span>}
       </span>
       {href && <ChevronRightIcon size={20} className="shrink-0 text-ink-subtle" />}

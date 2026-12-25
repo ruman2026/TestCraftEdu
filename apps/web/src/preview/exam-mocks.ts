@@ -77,6 +77,7 @@ export const MOCK_HUB: HubDTO = {
       scoreTotal: 21.5,
       maxScore: 25,
       submittedAt: '2026-03-10T09:00:00.000Z',
+      releaseAt: null,
     },
     {
       attemptId: id(911),
@@ -86,11 +87,33 @@ export const MOCK_HUB: HubDTO = {
       scoreTotal: null,
       maxScore: 20,
       submittedAt: null,
+      releaseAt: null,
     },
   ],
-  modelTests: [],
+  modelTests: [
+    {
+      examId: id(920),
+      title: 'এইচএসসি ২০২৬ পদার্থ মডেল টেস্ট ১',
+      windowStartAt: '2026-03-13T03:00:00.000Z',
+      windowEndAt: '2026-03-13T05:00:00.000Z',
+      ranked: true,
+      premium: false,
+      questionCount: 25,
+      durationMinutes: 25,
+    },
+    {
+      examId: id(921),
+      title: 'রসায়ন ২য় পত্র মডেল টেস্ট ২',
+      windowStartAt: null,
+      windowEndAt: null,
+      ranked: false,
+      premium: true,
+      questionCount: 30,
+      durationMinutes: 30,
+    },
+  ],
 };
-export const MOCK_HUB_EMPTY: HubDTO = { ...MOCK_HUB, open: [], past: [] };
+export const MOCK_HUB_EMPTY: HubDTO = { ...MOCK_HUB, open: [], past: [], modelTests: [] };
 
 export const MOCK_INTRO: ExamIntroDTO = {
   examId: MOCK_EXAM_ID,
@@ -101,7 +124,27 @@ export const MOCK_INTRO: ExamIntroDTO = {
   marksPerCorrect: 1,
   negativeMarks: 0,
   ranked: false,
+  windowStartAt: null,
+  windowEndAt: null,
+  premium: false,
+  maxAttempts: null,
+  attemptsUsed: 0,
+  availability: 'OPEN',
+  releaseAt: null,
   openAttemptId: null,
+};
+export const MOCK_INTRO_MODEL: ExamIntroDTO = {
+  ...MOCK_INTRO,
+  examId: id(920),
+  title: 'এইচএসসি ২০২৬ পদার্থ মডেল টেস্ট ১',
+  kind: 'MODEL_TEST',
+  negativeMarks: 0.25,
+  ranked: true,
+  windowStartAt: '2026-03-13T03:00:00.000Z',
+  windowEndAt: '2026-03-13T05:00:00.000Z',
+  premium: true,
+  maxAttempts: 1,
+  releaseAt: '2026-03-13T16:00:00.000Z',
 };
 
 export const MOCK_RESULT: ResultDTO = {
@@ -130,6 +173,7 @@ const reviewItem = (n: number, correct: boolean | null): ReviewPageDTO['items'][
   itemId: id(n),
   position: n,
   publicCode: `Q-${n}`,
+  examOnly: false,
   language: 'BN',
   stemHtml: `<p>নমুনা প্রশ্ন ${n}: ভেক্টরের মান কোনটি?</p>`,
   mcqFormat: 'STANDARD',

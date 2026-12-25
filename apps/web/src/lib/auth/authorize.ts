@@ -72,6 +72,9 @@ export const ACTIONS = {
   // P2-S6a (PRD G.7, STU-06..08): reading, saving to and submitting an attempt. Owner only, staff included. Starting
   // an exam is `practice.use` (C.0 row "Practice, bookmarks, mistakes, exams").
   'exam.attempt': { roles: ALL_AUTHENTICATED },
+  // P2-S6b (UI inventory ADM-23/24, OV-42/43; assumption in UI_PAGE_INVENTORY §D.2): authoring platform model tests.
+  // PRD C.0 has no exam-authoring row; Content Admin, Admin and Super Admin, as the founder directed.
+  'exam.manage': { roles: ['CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN'] },
 } as const satisfies Record<string, ActionDef>;
 
 export type Action = keyof typeof ACTIONS;

@@ -216,9 +216,11 @@ export function ExamReviewScreen({
             {it.selectedIndex === null && (
               <p className="text-caption text-ink-muted">{rv.notAnswered}</p>
             )}
-            <Link href={`/q/${it.publicCode}`} className="text-ui text-brand underline">
-              {rv.openQuestion}
-            </Link>
+            {!it.examOnly && (
+              <Link href={`/q/${it.publicCode}`} className="text-ui text-brand underline">
+                {rv.openQuestion}
+              </Link>
+            )}
           </li>
         ))}
       </ol>

@@ -9,22 +9,25 @@ export type IntroOutcome =
   | { status: 404; code: 'NOT_FOUND' };
 
 /**
- * STU-05: the student's own custom or board-paper exam. Model tests and teacher exams answer 404 until P2-S6b / Phase 3
- * (the attempt start refuses them too). Explicit select; no question rows are read, only their count.
+ * STU-05: the student's own custom or board-paper exam, or a platform Model Test (P2-S6b). Teacher exams answer 404 until
+ * Phase 3. Explicit select; no question rows are read, only their count.
  */
 export async function loadExamIntro(
   prisma: PrismaClient,
   user: AuthUser | null,
   examId: string,
+  now: Date = new Date(),
 ): Promise<IntroOutcome> {
   if (!user) return { status: 401, code: 'LOGIN_REQUIRED' };
   if (!authorize(user, 'practice.use').ok) return { status: 403, code: 'FORBIDDEN' };
   const exam = await prisma.exam.findFirst({
     where: {
       id: examId,
-      createdById: user.id,
-      kind: { in: ['CUSTOM', 'BOARD_PAPER'] },
-      status: 'PUBLISHED',
+      OR: [
+        { createdById: user.id, kind: { in: ['CUSTOM', 'BOARD_PAPER'] }, status: 'PUBLISHED' },
+        // A platform Model Test is open to every signed-in student; a CLOSED one still shows "পরীক্ষার সময় শেষ".
+        { kind: 'MODEL_TEST', status: { in: ['PUBLISHED', 'CLOSED'] } },
+      ],
     },
     select: {
       id: true,
@@ -34,6 +37,12 @@ export async function loadExamIntro(
       marksPerCorrect: true,
       negativeMarksPerWrong: true,
       ranked: true,
+      status: true,
+      windowStartAt: true,
+      windowEndAt: true,
+      maxAttemptsPerUser: true,
+      requiredFeature: true,
+      resultReleaseAt: true,
       _count: { select: { questions: true } },
       attempts: {
         where: { userId: user.id, status: 'IN_PROGRESS' },
@@ -43,6 +52,18 @@ export async function loadExamIntro(
     },
   });
   if (!exam) return { status: 404, code: 'NOT_FOUND' };
+  const open = exam.attempts[0]?.id ?? null;
+  const used = await prisma.examAttempt.count({ where: { examId: exam.id, userId: user.id } });
+  const availability =
+    open !== null
+      ? 'OPEN'
+      : exam.status !== 'PUBLISHED' || (exam.windowEndAt !== null && exam.windowEndAt <= now)
+        ? 'CLOSED'
+        : exam.windowStartAt !== null && exam.windowStartAt > now
+          ? 'NOT_YET'
+          : exam.maxAttemptsPerUser !== null && used >= exam.maxAttemptsPerUser
+            ? 'ATTEMPTS_USED'
+            : 'OPEN';
   return {
     status: 200,
     body: examIntroSchema.parse({
@@ -54,7 +75,14 @@ export async function loadExamIntro(
       marksPerCorrect: Number(exam.marksPerCorrect),
       negativeMarks: Number(exam.negativeMarksPerWrong),
       ranked: exam.ranked,
-      openAttemptId: exam.attempts[0]?.id ?? null,
+      windowStartAt: exam.windowStartAt?.toISOString() ?? null,
+      windowEndAt: exam.windowEndAt?.toISOString() ?? null,
+      premium: exam.requiredFeature !== null,
+      maxAttempts: exam.maxAttemptsPerUser,
+      attemptsUsed: used,
+      availability,
+      releaseAt: exam.resultReleaseAt?.toISOString() ?? null,
+      openAttemptId: open,
     }),
   };
 }

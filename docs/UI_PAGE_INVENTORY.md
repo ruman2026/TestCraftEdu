@@ -81,8 +81,8 @@ Version 1.0 (draft for founder review) · 19 December 2026 · Derived from PRD v
 | ADM-20 | Users list | `/admin/users` | PROPOSED — founder approval required | 2 | P2-S9 |
 | ADM-21 | User detail | `/admin/users/[userId]` | PROPOSED — founder approval required | 2 | P2-S9 (entitlement viewer from P2-S8) |
 | ADM-22 | Notices admin | `/admin/notices` | PROPOSED — founder approval required | 2 | P2-S9 |
-| ADM-23 | Model tests list | `/admin/exams` | PROPOSED — founder approval required | 2 | P2-S6 |
-| ADM-24 | Model test editor | `/admin/exams/[examId]` | PROPOSED — founder approval required | 2 | P2-S6 |
+| ADM-23 | Model tests list | `/admin/model-tests` | BUILT P2-S6b (founder-directed route) | 2 | P2-S6 |
+| ADM-24 | Model test editor | `/admin/model-tests/[examId]` | BUILT P2-S6b (founder-directed route) | 2 | P2-S6 |
 | ADM-25 | Settings (feature, verification and system configuration) | `/admin/settings` | PROPOSED — founder approval required | 2 | P2-S9 (J.11, J.12) |
 | ADM-26 | Audit log | `/admin/audit` | PROPOSED — founder approval required | 2 | P2-S9 (J.14; audit table exists from P1-S2) |
 | ADM-27 | System monitor | `/admin/system` | PROPOSED — founder approval required | 2 | P2-S10 (M.12 charts; the sampling script itself is P1-S9 and has no UI) [slice assumption, see §D.2] |
@@ -964,7 +964,7 @@ Phase 1 admin screens (PRD B.1) are ADM-01 (minimal landing), ADM-02, ADM-03, AD
 
 | Field | Detail |
 | --- | --- |
-| Route | `/admin/exams` — **[PROPOSED ROUTE — FOUNDER APPROVAL REQUIRED]** |
+| Route | `/admin/model-tests` (founder-directed, P2-S6b) |
 | Phase · Slice | Phase 2 · P2-S6 |
 | Roles / access | Content Admin, Admin, Super Admin [assumption: PRD C.0 has no explicit exam-authoring row; see §D.2] |
 | Purpose · primary action | Manage admin-scheduled model tests. Primary: "নতুন মডেল টেস্ট" |
@@ -978,7 +978,7 @@ Phase 1 admin screens (PRD B.1) are ADM-01 (minimal landing), ADM-02, ADM-03, AD
 
 | Field | Detail |
 | --- | --- |
-| Route | `/admin/exams/[examId]` — **[PROPOSED ROUTE — FOUNDER APPROVAL REQUIRED]** |
+| Route | `/admin/model-tests/[examId]` (founder-directed, P2-S6b) |
 | Phase · Slice | Phase 2 · P2-S6 |
 | Roles / access | As ADM-23 |
 | Purpose · primary action | Build a model test. Primary: "প্রকাশ করো" (Publish confirm) |

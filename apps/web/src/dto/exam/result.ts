@@ -83,6 +83,8 @@ export const reviewItemSchema = z
     itemId: z.uuid(),
     position: z.number().int().positive(),
     publicCode: z.string(),
+    /** An exam-only question has no public page: the review offers no link to it (PRD D.3.1). */
+    examOnly: z.boolean(),
     language: z.enum(['BN', 'EN']),
     stemHtml: z.string(),
     mcqFormat: z.enum(['STANDARD', 'MULTIPLE_COMPLETION']).nullable(),

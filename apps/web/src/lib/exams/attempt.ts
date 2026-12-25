@@ -138,14 +138,12 @@ export async function startAttempt(
       },
     },
   });
-  // A student's own exams only in P2-S6a: custom and board-paper exams are private to their creator (D.6). Platform
-  // model tests and teacher exams arrive with P2-S6b / Phase 3 and answer 404 here until then.
-  if (
-    !exam ||
-    (exam.kind !== 'CUSTOM' && exam.kind !== 'BOARD_PAPER') ||
-    exam.createdById !== user.id
-  )
-    return { status: 404, code: 'NOT_FOUND' };
+  // Custom and board-paper exams are private to their creator (D.6). A platform Model Test (P2-S6b) is open to every
+  // signed-in student while PUBLISHED and inside its window. Teacher exams arrive with Phase 3 and answer 404 here.
+  // `requiredFeature` (Premium) is only displayed until entitlements land in P2-S8 [LD-PENDING P2-S8].
+  const mine =
+    (exam?.kind === 'CUSTOM' || exam?.kind === 'BOARD_PAPER') && exam.createdById === user.id;
+  if (!exam || !(mine || exam.kind === 'MODEL_TEST')) return { status: 404, code: 'NOT_FOUND' };
   if (exam.status !== 'PUBLISHED') return { status: 409, code: 'EXAM_CLOSED' };
   if (exam.windowStartAt && exam.windowStartAt > now) return { status: 409, code: 'NOT_OPEN_YET' };
   if (exam.windowEndAt && exam.windowEndAt <= now) return { status: 409, code: 'EXAM_CLOSED' };
@@ -423,7 +421,9 @@ async function applyEntries(
       out.rejected.push({ itemId: e.itemId, code: 'BAD_KEY' });
       continue;
     }
-    const answeredAt = new Date(Math.min(e.adjustedAnsweredAt, ceiling));
+    // Ranked attempts are strict and server-authoritative (G.8): the client's clock is ignored, the server receipt time
+    // is the answer time. Unranked attempts keep the offset-corrected client time for late sync.
+    const answeredAt = a.exam.ranked ? now : new Date(Math.min(e.adjustedAnsweredAt, ceiling));
     if (onlyBefore && answeredAt > onlyBefore) {
       out.rejected.push({ itemId: e.itemId, code: 'LATE' });
       continue;

@@ -23,8 +23,25 @@ export const hubPastSchema = z
     scoreTotal: z.number().nullable(),
     maxScore: z.number().nonnegative(),
     submittedAt: z.iso.datetime().nullable(),
+    /** A model test whose results are not released yet: no score is sent, only when it will be (PRD G.9 #9). */
+    releaseAt: z.iso.datetime().nullable(),
   })
   .strict();
+
+/** An active or upcoming platform Model Test (STU-03): schedule, ranked badge, Premium tag. No question content. */
+export const hubModelTestSchema = z
+  .object({
+    examId: z.uuid(),
+    title: z.string(),
+    windowStartAt: z.iso.datetime().nullable(),
+    windowEndAt: z.iso.datetime().nullable(),
+    ranked: z.boolean(),
+    premium: z.boolean(),
+    questionCount: z.number().int().nonnegative(),
+    durationMinutes: z.number().int().positive(),
+  })
+  .strict();
+export const HUB_MODEL_MAX = 20;
 
 export const HUB_PAST_MAX = 20;
 
@@ -33,8 +50,7 @@ export const hubSchema = z
     serverNow: z.iso.datetime(),
     open: z.array(hubOpenSchema).max(20),
     past: z.array(hubPastSchema).max(HUB_PAST_MAX),
-    /** Platform model tests arrive with P2-S6b; the list is empty until then. */
-    modelTests: z.array(z.never()).max(0),
+    modelTests: z.array(hubModelTestSchema).max(HUB_MODEL_MAX),
   })
   .strict();
 export type HubDTO = z.infer<typeof hubSchema>;

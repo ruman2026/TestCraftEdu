@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@hsc/db';
-import { HUB_PAST_MAX, hubSchema, type HubDTO } from '@/dto/exam/hub';
+import { HUB_MODEL_MAX, HUB_PAST_MAX, hubSchema, type HubDTO } from '@/dto/exam/hub';
 import { authorize, type AuthUser } from '../auth/authorize';
 
 export type HubOutcome =
@@ -15,7 +15,7 @@ export async function loadExamsHub(
 ): Promise<HubOutcome> {
   if (!user) return { status: 401, code: 'LOGIN_REQUIRED' };
   if (!authorize(user, 'practice.use').ok) return { status: 403, code: 'FORBIDDEN' };
-  const [open, past] = await Promise.all([
+  const [open, past, model] = await Promise.all([
     prisma.examAttempt.findMany({
       where: { userId: user.id, status: 'IN_PROGRESS' },
       orderBy: { deadlineAt: 'asc' },
@@ -35,7 +35,27 @@ export async function loadExamsHub(
         status: true,
         scoreTotal: true,
         submittedAt: true,
-        exam: { select: { title: true, kind: true } },
+        exam: { select: { title: true, kind: true, resultReleaseAt: true } },
+      },
+    }),
+    // Active and upcoming platform Model Tests: published, and not past their window.
+    prisma.exam.findMany({
+      where: {
+        kind: 'MODEL_TEST',
+        status: 'PUBLISHED',
+        OR: [{ windowEndAt: null }, { windowEndAt: { gt: now } }],
+      },
+      orderBy: [{ windowStartAt: { sort: 'asc', nulls: 'first' } }, { id: 'desc' }],
+      take: HUB_MODEL_MAX,
+      select: {
+        id: true,
+        title: true,
+        windowStartAt: true,
+        windowEndAt: true,
+        ranked: true,
+        requiredFeature: true,
+        durationSeconds: true,
+        _count: { select: { questions: true } },
       },
     }),
   ]);
@@ -57,16 +77,30 @@ export async function loadExamsHub(
         examKind: a.exam.kind,
         deadlineAt: a.deadlineAt.toISOString(),
       })),
-      past: past.map((a) => ({
-        attemptId: a.id,
-        examTitle: a.exam.title,
-        examKind: a.exam.kind,
-        status: a.status === 'IN_PROGRESS' ? 'EXPIRED_EMPTY' : a.status,
-        scoreTotal: a.scoreTotal === null ? null : Number(a.scoreTotal),
-        maxScore: maxOf.get(a.id) ?? 0,
-        submittedAt: a.submittedAt?.toISOString() ?? null,
+      past: past.map((a) => {
+        // Before `resultReleaseAt` nothing about the outcome leaves the server: no score, no maximum (G.9 #9).
+        const hold = a.exam.resultReleaseAt !== null && a.exam.resultReleaseAt > now;
+        return {
+          attemptId: a.id,
+          examTitle: a.exam.title,
+          examKind: a.exam.kind,
+          status: a.status === 'IN_PROGRESS' ? 'EXPIRED_EMPTY' : a.status,
+          scoreTotal: hold || a.scoreTotal === null ? null : Number(a.scoreTotal),
+          maxScore: hold ? 0 : (maxOf.get(a.id) ?? 0),
+          submittedAt: a.submittedAt?.toISOString() ?? null,
+          releaseAt: hold && a.exam.resultReleaseAt ? a.exam.resultReleaseAt.toISOString() : null,
+        };
+      }),
+      modelTests: model.map((e) => ({
+        examId: e.id,
+        title: e.title,
+        windowStartAt: e.windowStartAt?.toISOString() ?? null,
+        windowEndAt: e.windowEndAt?.toISOString() ?? null,
+        ranked: e.ranked,
+        premium: e.requiredFeature !== null,
+        questionCount: e._count.questions,
+        durationMinutes: Math.max(1, Math.round(e.durationSeconds / 60)),
       })),
-      modelTests: [],
     }),
   };
 }

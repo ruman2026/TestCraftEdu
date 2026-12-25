@@ -39,7 +39,7 @@ export async function scoreAttempt(
       startedAt: true,
       submittedAt: true,
       scoreTotal: true,
-      exam: { select: { allowNegativeTotal: true, durationSeconds: true } },
+      exam: { select: { allowNegativeTotal: true, durationSeconds: true, kind: true } },
       items: {
         select: {
           id: true,
@@ -88,6 +88,11 @@ export async function scoreAttempt(
     }
     if (previous === next) continue;
     changedItems++;
+    // A Model Test never writes student state (UserQuestionState, MistakeEntry, DailyActivity answered/correct): its
+    // results are withheld until `resultReleaseAt`, and My Mistakes / status dots would otherwise show right and wrong
+    // before then. `examOnly` questions must not enter practice state either (PRD D.3.1). [LD-PENDING: a release-time
+    // job could record released model tests into My Mistakes for the non-examOnly questions.]
+    if (attempt.exam.kind === 'MODEL_TEST') continue;
     await applyTransition(tx, {
       userId: attempt.userId,
       questionId: it.questionId,

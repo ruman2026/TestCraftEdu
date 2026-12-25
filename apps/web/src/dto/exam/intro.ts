@@ -11,6 +11,15 @@ export const examIntroSchema = z
     marksPerCorrect: z.number().nonnegative(),
     negativeMarks: z.number().nonnegative(),
     ranked: z.boolean(),
+    /** Platform model test facts (STU-05); null/false/OPEN for a student's own exam. */
+    windowStartAt: z.iso.datetime().nullable(),
+    windowEndAt: z.iso.datetime().nullable(),
+    premium: z.boolean(),
+    maxAttempts: z.number().int().positive().nullable(),
+    attemptsUsed: z.number().int().nonnegative(),
+    availability: z.enum(['OPEN', 'NOT_YET', 'CLOSED', 'ATTEMPTS_USED']),
+    /** When results open for a model test with a release time (the intro tells the student). */
+    releaseAt: z.iso.datetime().nullable(),
     /** An attempt of this exam already in progress: the screen offers "চালিয়ে যাও". */
     openAttemptId: z.uuid().nullable(),
   })
