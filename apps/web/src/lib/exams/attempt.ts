@@ -316,7 +316,7 @@ export async function loadAttempt(
       leaseEpoch: a.leaseEpoch,
       ackSeq: ack,
       items: items.map(toExamItemDTO),
-      answers: toSavedAnswers(answers, orderByItem),
+      saved: toSavedAnswers(answers, orderByItem),
     }),
   };
 }
@@ -336,13 +336,15 @@ export async function claimDevice(
   if (!user) return { status: 401, code: 'LOGIN_REQUIRED' };
   const head = await prisma.examAttempt.findUnique({
     where: { id: attemptId },
-    select: { userId: true },
+    select: { userId: true, status: true, deadlineAt: true },
   });
   if (!head) return { status: 404, code: 'NOT_FOUND' };
   if (!authorize(user, 'exam.attempt', { ownerId: head.userId }).ok)
     return { status: 403, code: 'FORBIDDEN' };
 
   const settings = await loadExamSettings(prisma);
+  if (head.status === 'IN_PROGRESS' && now.getTime() > head.deadlineAt.getTime() + graceMs(settings))
+    await settleExpired(prisma, attemptId, now);
   // One atomic statement: the new device takes the lease and the epoch moves forward, or nothing changes.
   const claimed = await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ leaseEpoch: number }[]>`

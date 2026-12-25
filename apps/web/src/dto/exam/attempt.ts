@@ -97,7 +97,8 @@ export const attemptStateSchema = z
     /** Highest `seq` the server holds for the current lease; the client re-sends only entries above it. */
     ackSeq: z.number().int().nonnegative(),
     items: z.array(examItemSchema).max(100),
-    answers: z.array(savedAnswerSchema).max(100),
+    /** The student's saved choices as option keys (named `saved` so no field is called answer*, PRD N.7). */
+    saved: z.array(savedAnswerSchema).max(100),
   })
   .strict();
 export type AttemptStateDTO = z.infer<typeof attemptStateSchema>;

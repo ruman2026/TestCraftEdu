@@ -203,7 +203,7 @@ async function applyTransition(tx: Tx, t: Transition): Promise<void> {
 /** One fewer recorded wrong answer; a question that is no longer wrong anywhere leaves My Mistakes. */
 async function takeBackMistake(tx: Tx, t: Transition): Promise<void> {
   await tx.$executeRaw`
-    UPDATE "MistakeEntry" SET "wrongCount" = greatest("wrongCount" - 1, 0),
+    UPDATE "MistakeEntry" SET "wrongCount" = greatest("wrongCount" - 1, 1),
       "status" = CASE WHEN "wrongCount" - 1 <= 0 THEN 'REMOVED'::"MistakeStatus" ELSE "status" END
     WHERE "userId" = ${t.userId}::uuid AND "questionId" = ${t.questionId}::uuid`;
 }
