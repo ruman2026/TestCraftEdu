@@ -12,11 +12,11 @@ import {
   REPORT_CATEGORIES,
   REPORT_COMMENT_MAX,
   reportResultSchema,
+  reportThrottledSchema,
   type ReportCategoryValue,
 } from '@/dto/student/reports';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
 import { useOnline } from '@/lib/use-online';
-import { useSignedIn } from '@/lib/use-signed-in';
 import { useStudent } from './student-context';
 
 // OV-11 "ভুল জানাও" (PRD C.8, UI inventory OV-11): a trigger and the bottom sheet (480 px dialog on desktop). The sheet
@@ -39,7 +39,9 @@ export interface ReportPreview {
 export function ReportButton({ code, preview }: { code: string; preview?: ReportPreview }) {
   const { lang, c } = useStudent();
   const s = c.student.reports.sheet;
-  const signedIn = useSignedIn(preview?.signedIn);
+  // Signed-in state comes back in the API's answer: asking the session endpoint from every question's button would cost
+  // one request per question on a board paper.
+  const [signedIn, setSignedIn] = useState<boolean | null>(preview?.signedIn ?? null);
   const online = useOnline();
   const offline = preview?.offline === true || !online;
   const [open, setOpen] = useState(preview?.open === true);
@@ -79,8 +81,12 @@ export function ReportButton({ code, preview }: { code: string; preview?: Report
         }),
       });
       if (res.status === 429) {
+        const throttled = reportThrottledSchema.safeParse(await res.json().catch(() => null));
         setPhase('form');
-        return setProblem(signedIn ? 'throttleUser' : 'throttleGuest');
+        if (throttled.success) setSignedIn(throttled.data.signedIn);
+        return setProblem(
+          throttled.success && throttled.data.signedIn ? 'throttleUser' : 'throttleGuest',
+        );
       }
       if (res.status === 404) {
         setPhase('form');
@@ -91,6 +97,7 @@ export function ReportButton({ code, preview }: { code: string; preview?: Report
         setPhase('form');
         return setProblem('failed');
       }
+      setSignedIn(parsed.data.signedIn);
       setPhase(parsed.data.merged ? 'merged' : 'done');
     } catch {
       setPhase('form');

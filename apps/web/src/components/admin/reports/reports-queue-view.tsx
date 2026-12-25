@@ -49,6 +49,7 @@ function GroupCard({
   t,
   lang,
   canHide,
+  canOpen,
   busy,
   disabled,
   onInReview,
@@ -58,6 +59,7 @@ function GroupCard({
   t: Dict;
   lang: 'bn';
   canHide: boolean;
+  canOpen: boolean;
   busy: boolean;
   disabled: boolean;
   onInReview: (code: string) => void;
@@ -72,12 +74,16 @@ function GroupCard({
       data-testid="report-group"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href={`/admin/questions/${g.publicCode}`}
-          className="num text-ui text-brand underline"
-        >
-          {g.publicCode}
-        </Link>
+        {canOpen ? (
+          <Link
+            href={`/admin/questions/${g.publicCode}`}
+            className="num text-ui text-brand underline"
+          >
+            {g.publicCode}
+          </Link>
+        ) : (
+          <span className="num text-ui text-ink">{g.publicCode}</span>
+        )}
         <QuestionStatusChip t={t} status={g.questionStatus as QuestionStatusDTO} />
         {g.overdue && (
           <span
@@ -125,9 +131,11 @@ function GroupCard({
       </ul>
 
       <div className="flex flex-wrap gap-2">
-        <Link href={`/admin/questions/${g.publicCode}`} className={buttonClass('primary')}>
-          {r.actions.open}
-        </Link>
+        {canOpen && (
+          <Link href={`/admin/questions/${g.publicCode}`} className={buttonClass('primary')}>
+            {r.actions.open}
+          </Link>
+        )}
         {hasOpen && (
           <Button
             variant="secondary"
@@ -180,6 +188,7 @@ export function ReportsQueueView({
   data,
   moreHref,
   canHide,
+  canOpen,
   actions,
   referenceId,
   signOutAction,
@@ -193,6 +202,8 @@ export function ReportsQueueView({
   moreHref?: string | null;
   /** Admin and Super Admin (OV-35). */
   canHide: boolean;
+  /** ADM-08 needs `question.edit`: Admin has no such right, so it gets no link into it. */
+  canOpen: boolean;
   actions?: ReportsQueueActions;
   referenceId?: string;
   signOutAction?: (formData: FormData) => void | Promise<void>;
@@ -323,6 +334,7 @@ export function ReportsQueueView({
                 t={t}
                 lang="bn"
                 canHide={canHide}
+                canOpen={canOpen}
                 busy={pending}
                 disabled={offline || !actions}
                 onInReview={(code) => run(() => actions?.markInReview({ publicCode: code }))}

@@ -14,7 +14,7 @@ export type SubmitOutcome =
   | { status: 200; body: ReportResultDTO }
   | { status: 403; code: 'FORBIDDEN' }
   | { status: 404; code: 'NOT_FOUND' }
-  | { status: 429; code: 'RATE_LIMITED'; retryAfterSeconds: number };
+  | { status: 429; code: 'RATE_LIMITED'; retryAfterSeconds: number; signedIn: boolean };
 
 export interface ReportCaller {
   user: AuthUser | null;
@@ -38,12 +38,18 @@ export async function submitReport(
   limits: ReportLimits = reportLimits,
 ): Promise<SubmitOutcome> {
   if (!authorize(caller.user, 'content.browse').ok) return { status: 403, code: 'FORBIDDEN' };
+  const signedIn = caller.user !== null;
 
   const limit = caller.user
     ? limits.user(caller.user.id)
     : limits.guest(caller.guestFingerprint ?? caller.ipScopeKey, caller.ipScopeKey);
   if (!limit.allowed)
-    return { status: 429, code: 'RATE_LIMITED', retryAfterSeconds: limit.retryAfterSeconds };
+    return {
+      status: 429,
+      code: 'RATE_LIMITED',
+      retryAfterSeconds: limit.retryAfterSeconds,
+      signedIn,
+    };
   if (!caller.user && !caller.guestFingerprint) return { status: 403, code: 'FORBIDDEN' };
 
   const question = await prisma.question.findFirst({
@@ -70,7 +76,7 @@ export async function submitReport(
         where: { id: existing.id, status: { in: [...LIVE] } },
         data: { category: input.category, ...(comment === null ? {} : { comment }) },
       });
-      if (merged.count === 1) return { status: 200, body: { ok: true, merged: true } };
+      if (merged.count === 1) return { status: 200, body: { ok: true, merged: true, signedIn } };
       continue; // resolved a moment ago: file a fresh report
     }
     try {
@@ -84,7 +90,7 @@ export async function submitReport(
           comment,
         },
       });
-      return { status: 200, body: { ok: true, merged: false } };
+      return { status: 200, body: { ok: true, merged: false, signedIn } };
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') continue; // lost the race: merge
       throw e;

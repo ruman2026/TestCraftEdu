@@ -294,6 +294,7 @@ function reportsQueuePage(
       }
       moreHref={status === 'success' ? '/admin/reports?cursor=bW9yZQ' : null}
       canHide={can(user, 'question.hide')}
+      canOpen={can(user, 'question.edit')}
       referenceId={REFERENCE_ID}
       preview={dialog}
     />

@@ -43,6 +43,7 @@ export default async function ReportsPage({
         data.nextCursor ? `/admin/reports?cursor=${encodeURIComponent(data.nextCursor)}` : null
       }
       canHide={can(user, 'question.hide')}
+      canOpen={can(user, 'question.edit')}
       actions={{
         markInReview: markInReviewAction,
         resolve: resolveReportsAction,

@@ -51,7 +51,11 @@ export async function POST(req: NextRequest) {
     outcome.status === 200
       ? reply(200, outcome.body)
       : outcome.status === 429
-        ? reply(429, { code: outcome.code }, { 'Retry-After': String(outcome.retryAfterSeconds) })
+        ? reply(
+            429,
+            { code: outcome.code, signedIn: outcome.signedIn },
+            { 'Retry-After': String(outcome.retryAfterSeconds) },
+          )
         : reply(outcome.status, { code: outcome.code });
   if (guest?.newCookieValue)
     res.cookies.set(DEVICE_COOKIE, guest.newCookieValue, {

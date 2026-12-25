@@ -95,7 +95,7 @@ const idOf = async (n: number) =>
 describe('submit (C.8)', () => {
   it('a student report pins the version reported and stores the comment', async () => {
     const out = await send(asUser(student), 3, 'TYPO', '  একটি বানান ভুল  ');
-    expect(out).toEqual({ status: 200, body: { ok: true, merged: false } });
+    expect(out).toEqual({ status: 200, body: { ok: true, merged: false, signedIn: true } });
     const row = await prisma.mistakeReport.findFirstOrThrow({ where: { userId: student.id } });
     const q = await prisma.question.findUniqueOrThrow({ where: { id: row.questionId } });
     expect(row.questionVersionId).toBe(q.currentVersionId);
@@ -121,7 +121,10 @@ describe('submit (C.8)', () => {
   });
 
   it('a guest can report; the row holds a fingerprint and no user', async () => {
-    expect((await send(asGuest('fp-1'), 4)).status).toBe(200);
+    expect(await send(asGuest('fp-1'), 4)).toEqual({
+      status: 200,
+      body: { ok: true, merged: false, signedIn: false },
+    });
     const row = await prisma.mistakeReport.findFirstOrThrow();
     expect(row).toMatchObject({ userId: null, guestFingerprint: 'fp-1' });
   });
@@ -167,8 +170,8 @@ describe('merge duplicate open reports (C.8)', () => {
     const a = await send(asUser(student), 5, 'TYPO', 'প্রথম', limits);
     const b = await send(asUser(student), 5, 'WRONG_ANSWER', undefined, limits);
     expect([a, b]).toEqual([
-      { status: 200, body: { ok: true, merged: false } },
-      { status: 200, body: { ok: true, merged: true } },
+      { status: 200, body: { ok: true, merged: false, signedIn: true } },
+      { status: 200, body: { ok: true, merged: true, signedIn: true } },
     ]);
     let rows = await prisma.mistakeReport.findMany({ where: { userId: student.id } });
     expect(rows).toHaveLength(1);
@@ -191,7 +194,7 @@ describe('merge duplicate open reports (C.8)', () => {
     });
     expect(await send(asUser(student), 6, 'TYPO', undefined, limits)).toEqual({
       status: 200,
-      body: { ok: true, merged: false },
+      body: { ok: true, merged: false, signedIn: true },
     });
     expect(await prisma.mistakeReport.count({ where: { userId: student.id } })).toBe(2);
   });
@@ -241,7 +244,10 @@ describe('throttles (L.4)', () => {
     const limits = createReportLimits(() => 1_000_000);
     for (const n of [1, 2, 3])
       expect((await send(asGuest('fp-a', 'ip-1'), n, 'TYPO', undefined, limits)).status).toBe(200);
-    expect((await send(asGuest('fp-a', 'ip-2'), 4, 'TYPO', undefined, limits)).status).toBe(429); // same device, new IP
+    expect(await send(asGuest('fp-a', 'ip-2'), 4, 'TYPO', undefined, limits)).toMatchObject({
+      status: 429,
+      signedIn: false,
+    }); // same device, new IP
     // cookies cleared on one network: every request is a new device but the IP range is the same
     for (const [i, n] of [5, 6, 7].entries())
       expect(

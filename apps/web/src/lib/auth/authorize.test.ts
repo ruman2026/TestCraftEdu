@@ -113,6 +113,23 @@ describe('authorize: guests, status, default deny', () => {
 });
 
 describe('authorize: resource rules', () => {
+  it('report.handle (P2-S5): a Content Editor with assignments is limited to them; Admin, Content Admin and Super Admin never are', () => {
+    const scoped = { editorSubjectIds: ['s1'] };
+    expect(
+      authorize(user(['CONTENT_EDITOR'], scoped), 'report.handle', { subjectId: 's1' }).ok,
+    ).toBe(true);
+    expect(
+      authorize(user(['CONTENT_EDITOR'], scoped), 'report.handle', { subjectId: 's2' }).ok,
+    ).toBe(false);
+    expect(authorize(user(['CONTENT_EDITOR']), 'report.handle', { subjectId: 's2' }).ok).toBe(true);
+    for (const r of ['CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN'] as const)
+      expect(authorize(user([r], scoped), 'report.handle', { subjectId: 's2' }).ok).toBe(true);
+    // Admin who is also a scoped editor: the wider role wins, so the queue and the actions agree.
+    expect(
+      authorize(user(['ADMIN', 'CONTENT_EDITOR'], scoped), 'report.handle', { subjectId: 's2' }).ok,
+    ).toBe(true);
+  });
+
   it('B.1 #9: Content Editor cannot import or manage academic structure; Student cannot reach /admin', () => {
     expect(authorize(user(['CONTENT_EDITOR']), 'import.run')).toEqual({
       ok: false,

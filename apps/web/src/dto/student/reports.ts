@@ -31,8 +31,15 @@ export const reportInput = z
   .strict();
 export type ReportInput = z.infer<typeof reportInput>;
 
-export const reportResultSchema = z.object({ ok: z.literal(true), merged: z.boolean() }).strict();
+/** `signedIn` tells the sheet which follow-up to show without it asking the session endpoint (one call per question otherwise). */
+export const reportResultSchema = z
+  .object({ ok: z.literal(true), merged: z.boolean(), signedIn: z.boolean() })
+  .strict();
 export type ReportResultDTO = z.infer<typeof reportResultSchema>;
+
+export const reportThrottledSchema = z
+  .object({ code: z.literal('RATE_LIMITED'), signedIn: z.boolean() })
+  .strict();
 
 export const MY_REPORTS_PAGE_SIZE = 20;
 

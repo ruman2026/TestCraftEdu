@@ -108,7 +108,9 @@ export function authorize(
     case 'question.publish':
     case 'report.handle': {
       // Content Editors are limited to their assigned subjects; Content Admin / Super Admin are not.
-      const unscoped = granting.some((r) => r === 'CONTENT_ADMIN' || r === 'SUPER_ADMIN');
+      const unscoped = granting.some(
+        (r) => r === 'CONTENT_ADMIN' || r === 'ADMIN' || r === 'SUPER_ADMIN',
+      );
       if (unscoped || user.editorSubjectIds.length === 0 || resource.subjectId === undefined)
         return ALLOW;
       return user.editorSubjectIds.includes(resource.subjectId) ? ALLOW : FORBID;
