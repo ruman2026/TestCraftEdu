@@ -10,6 +10,7 @@ import * as sm from '@/preview/student-mocks';
 import { studentCopyByLang } from './copy';
 import { HomeStripsBody } from './home-strips';
 import { PersonalListView } from './personal-list-views';
+import { PracticeSessionPageView } from './practice-page-views';
 import { PersonalStatusProvider, StatusDot, BookmarkButton } from './personal-status';
 import { SettingsView } from './settings-views';
 import { StudentCopyProvider } from './student-context';
@@ -196,6 +197,36 @@ describe('status dots and bookmark button: nothing personal in the server HTML',
       expect(h).toContain(P.status[status]);
       expect(h).toContain('<svg');
     }
+  });
+});
+
+describe('STU-02: bookmark state inside a practice session', () => {
+  const data = sm.MOCK_PRACTICE_SESSION;
+  const first = data.items[0]?.question.publicCode ?? '';
+  const render = (personal: Parameters<typeof PersonalStatusProvider>[0]['preview']) =>
+    html(
+      createElement(PracticeSessionPageView, {
+        source: { source: 'bookmarks' },
+        seed: data.seed,
+        signedIn: true,
+        guestQuestionsPerDay: 10,
+        preview: { view: { kind: 'ready', data }, personal },
+        fixture: { lang: 'bn', pathname: '/practice/session' },
+      }),
+    );
+  it('a bookmarked question shows as saved, an unsaved one does not', () => {
+    const saved = render({
+      phase: 'ready',
+      items: { [first]: { status: 'unseen', bookmarked: true } },
+    });
+    expect(saved).toContain('aria-pressed="true"');
+    expect(saved).toContain(P.bookmark.remove);
+    const none = render({
+      phase: 'ready',
+      items: { [first]: { status: 'unseen', bookmarked: false } },
+    });
+    expect(none).toContain('aria-pressed="false"');
+    expect(none).not.toContain('aria-pressed="true"');
   });
 });
 
