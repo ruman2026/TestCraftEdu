@@ -6,6 +6,7 @@ import { can } from '@/lib/auth/authorize';
 import { neededRoleFor } from '@/lib/auth/needed-role';
 import { LoginView, type LoginStatus } from '@/components/auth/login-view';
 import { ForgotView, type ForgotStatus } from '@/components/auth/forgot-view';
+import { SignupView, type SignupStatus } from '@/components/auth/signup-view';
 import { ResetView, type ResetStatus } from '@/components/auth/reset-view';
 import { VerifyView, type VerifyStatus } from '@/components/auth/verify-view';
 import { DevicesView, type DevicesStatus } from '@/components/auth/devices-view';
@@ -50,6 +51,13 @@ import {
   BoardSubjectsPageView,
   BoardYearsPageView,
 } from '@/components/student/board-page-views';
+import {
+  HscChapterPageView,
+  HscChaptersPageView,
+  HscPapersPageView,
+  HscSubjectsPageView,
+} from '@/components/student/hsc-page-views';
+import { AboutPageView } from '@/components/student/about-page-view';
 import {
   QuestionAside,
   QuestionScreen,
@@ -357,6 +365,29 @@ export const ENTRIES: readonly Entry[] = [
         status={(offline(state) ? 'idle' : state) as LoginStatus}
         offline={offline(state)}
         supportContact={SUPPORT_CONTACT}
+      />
+    ),
+  },
+  {
+    id: 'auth-02',
+    title: 'AUTH-02 Sign up',
+    route: '/signup',
+    states: [
+      'idle',
+      'loading',
+      'invalid',
+      'exists',
+      'weak-password',
+      'rate-limited',
+      'error',
+      'offline',
+    ],
+    render: ({ state, lang }) => (
+      <SignupView
+        t={getDict(lang)}
+        status={(offline(state) ? 'idle' : state) as SignupStatus}
+        offline={offline(state)}
+        fromYear={2026}
       />
     ),
   },
@@ -805,6 +836,82 @@ export const ENTRIES: readonly Entry[] = [
         fixture={{ lang, pathname: '/board/dhaka/2025/physics' }}
       />
     ),
+  },
+  {
+    id: 'pub-08',
+    title: 'PUB-08 HSC subjects',
+    route: '/hsc',
+    states: ['success'],
+    render: ({ lang }) => (
+      <HscSubjectsPageView
+        data={sm.MOCK_HSC_SUBJECTS}
+        jsonLd={null}
+        fixture={{ lang, pathname: '/hsc' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-09',
+    title: 'PUB-09 HSC subject (papers)',
+    route: '/hsc/[subject]',
+    states: ['success', 'single-paper'],
+    render: ({ state, lang }) => (
+      <HscPapersPageView
+        data={state === 'single-paper' ? sm.MOCK_HSC_PAPERS_SINGLE : sm.MOCK_HSC_PAPERS}
+        jsonLd={null}
+        fixture={{ lang, pathname: '/hsc/chemistry' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-10',
+    title: 'PUB-10 HSC paper (chapters)',
+    route: '/hsc/[subject]/[paper]',
+    states: ['success'],
+    render: ({ lang }) => (
+      <HscChaptersPageView
+        data={sm.MOCK_HSC_CHAPTERS}
+        jsonLd={null}
+        fixture={{ lang, pathname: '/hsc/physics/1st-paper' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-11',
+    title: 'PUB-11 HSC chapter page',
+    route: '/hsc/[subject]/[paper]/[chapter]',
+    states: ['success', 'empty', 'loading-more', 'more-error'],
+    render: ({ state, lang }) => (
+      <HscChapterPageView
+        key={state}
+        page={state === 'empty' ? sm.MOCK_HSC_CHAPTER_EMPTY : sm.MOCK_HSC_CHAPTER}
+        jsonLd={null}
+        preview={{ loadingMore: state === 'loading-more', moreFailed: state === 'more-error' }}
+        fixture={{ lang, pathname: '/hsc/physics/1st-paper/dynamics' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-12',
+    title: 'PUB-12 HSC topic page',
+    route: '/hsc/[subject]/[paper]/[chapter]/[topic]',
+    states: ['success', 'empty'],
+    render: ({ state, lang }) => (
+      <HscChapterPageView
+        key={state}
+        page={state === 'empty' ? sm.MOCK_HSC_TOPIC_EMPTY : sm.MOCK_HSC_TOPIC}
+        jsonLd={null}
+        preview={{}}
+        fixture={{ lang, pathname: '/hsc/physics/1st-paper/dynamics/projectile' }}
+      />
+    ),
+  },
+  {
+    id: 'pub-15',
+    title: 'PUB-15 About',
+    route: '/about',
+    states: ['success'],
+    render: ({ lang }) => <AboutPageView fixture={{ lang, pathname: '/about' }} />,
   },
   {
     id: 'pub-06',

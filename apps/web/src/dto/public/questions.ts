@@ -391,3 +391,32 @@ export const chapterQuestionPageSchema = z
   })
   .strict();
 export type ChapterQuestionPageDTO = z.infer<typeof chapterQuestionPageSchema>;
+
+const hscNodeRef = z.object({ slug: z.string(), nameBn: z.string() }).strict();
+
+/**
+ * PUB-11 chapter page and PUB-12 topic page (PRD K.7: title, description, count, first 10 stems): the topic chips,
+ * the selected topic (PUB-12) and the first page of public questions. Strict, so nothing answer-bearing can pass.
+ */
+export const hscChapterPageSchema = z
+  .object({
+    subject: hscNodeRef,
+    paper: hscNodeRef,
+    chapter: z
+      .object({ slug: z.string(), nameBn: z.string(), questionCount: countSchema })
+      .strict(),
+    topics: z.array(hscTopicSchema).max(100),
+    topic: hscTopicSchema.nullable(),
+    items: z.array(publicQuestionSchema).max(60),
+    nextCursor: cursorOut,
+  })
+  .strict();
+export type HscChapterPageDTO = z.infer<typeof hscChapterPageSchema>;
+export type HscSubjectListDTO = z.infer<typeof hscSubjectListSchema>;
+export type HscPaperListDTO = z.infer<typeof hscPaperListSchema>;
+export type HscChapterListDTO = z.infer<typeof hscChapterListSchema>;
+
+/** Everything the chapter/topic page hands to client components (N.7): the strict page schema is the boundary. */
+export function toHscChapterIslandProps(page: HscChapterPageDTO): HscChapterPageDTO {
+  return hscChapterPageSchema.parse(page);
+}

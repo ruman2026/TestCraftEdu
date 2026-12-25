@@ -9,6 +9,7 @@ import { getPrisma } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
 import { safeNextPath } from '@/lib/auth/access';
 import { AUTH_ERROR } from '@/lib/auth/config';
+import { STUDENT_MIN_PASSWORD } from '@/lib/auth/policy';
 import { revokeOwnSession } from '@/lib/auth/devices';
 import { DomainError } from '@/lib/auth/errors';
 import { currentSession, requirePageAccess } from '@/lib/auth/guards';
@@ -26,6 +27,23 @@ const loginSchema = z.object({
   next: text(512).optional(),
 });
 const emailSchema = z.object({ email: text(254).trim().toLowerCase().pipe(z.email()) });
+/** AUTH-02 (PRD C.1): display name, email, password, optional HSC year; group and version are defaults. */
+const signupSchema = z.object({
+  displayName: text(60).trim().min(1),
+  email: text(254).trim().toLowerCase().pipe(z.email()),
+  password: text(256),
+  hscYear: z
+    .union([
+      z.literal(''),
+      z
+        .string()
+        .regex(/^\d{4}$/)
+        .transform(Number)
+        .pipe(z.number().int().min(2000).max(2100)),
+    ])
+    .optional(),
+  next: text(512).optional(),
+});
 const resetSchema = z.object({
   token: text(512).min(1),
   newPassword: text(256),
@@ -81,6 +99,66 @@ export async function signInEmailAction(fd: FormData): Promise<void> {
     redirect(withNext('/login', { status }, next));
   }
   redirect(next ? safeNextPath(next, '/') : await defaultLanding(userId));
+}
+
+/**
+ * AUTH-02 sign-up: a documented guest action (account creation needs no session). Rate-limited with sign-in
+ * (`/sign-up/email` is in the `signin` group). Better Auth creates the user (STUDENT role, verification email in
+ * the background) and signs in; the C.1 profile defaults follow: HSC year if given, group Science, version Bengali
+ * (`uiLanguage` defaults to BN). Errors redirect back with a status, never echoing input.
+ */
+export async function signUpEmailAction(fd: FormData): Promise<void> {
+  const next = field(fd, 'next');
+  const parsed = signupSchema.safeParse({
+    displayName: field(fd, 'displayName'),
+    email: field(fd, 'email'),
+    password: field(fd, 'password'),
+    hscYear: field(fd, 'hscYear'),
+    next,
+  });
+  if (!parsed.success) redirect(withNext('/signup', { status: 'invalid' }, next));
+  const { displayName, email, password, hscYear } = parsed.data;
+  if (password.length < STUDENT_MIN_PASSWORD)
+    redirect(withNext('/signup', { status: 'weak-password' }, next));
+  const h = await headers();
+  const limited = getAuthGuard().limit('signin', h, email);
+  if (!limited.allowed) redirect(withNext('/signup', { status: 'rate-limited' }, next));
+
+  let userId: string;
+  try {
+    const res = await getAuth().api.signUpEmail({
+      headers: h,
+      body: { name: displayName, email, password },
+    });
+    userId = res.user.id;
+  } catch (e) {
+    const code =
+      e instanceof APIError ? (e.body as { code?: string } | undefined)?.code : undefined;
+    if (code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' || code === 'USER_ALREADY_EXISTS')
+      redirect(withNext('/signup', { status: 'exists' }, next));
+    if (code === 'PASSWORD_TOO_SHORT')
+      redirect(withNext('/signup', { status: 'weak-password' }, next));
+    getLogger().error('auth.signup_action_failed');
+    redirect(withNext('/signup', { status: 'error' }, next));
+  }
+  try {
+    const group = await getPrisma().studyGroup.findFirst({
+      where: { code: 'SCIENCE', status: 'ACTIVE', level: { slug: 'hsc' } },
+      select: { id: true },
+    });
+    await getPrisma().user.update({
+      where: { id: userId },
+      data: {
+        hscYear: typeof hscYear === 'number' ? hscYear : null,
+        groupId: group?.id ?? null,
+        uiLanguage: 'BN',
+      },
+    });
+  } catch {
+    // The account exists and is signed in; the optional profile can be set later (STU-15).
+    getLogger().error('auth.signup_profile_failed');
+  }
+  redirect(next ? safeNextPath(next, '/') : '/');
 }
 
 export async function signInGoogleAction(fd: FormData): Promise<void> {

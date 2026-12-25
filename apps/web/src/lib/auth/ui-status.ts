@@ -1,5 +1,6 @@
 import type { LoginStatus } from '@/components/auth/login-view';
 import type { ResetStatus } from '@/components/auth/reset-view';
+import type { SignupStatus } from '@/components/auth/signup-view';
 import type { VerifyStatus } from '@/components/auth/verify-view';
 
 /** Query-string -> view status. Unknown values fall back to the neutral state (never reflect input). */
@@ -50,4 +51,17 @@ export function verifyStatusFrom(
   if (q.status === 'rate-limited') return 'rate-limited';
   // Visiting without a link: verified users see success, everyone else can request a new link.
   return signedIn?.emailVerified ? 'success' : 'expired';
+}
+
+const SIGNUP: readonly SignupStatus[] = [
+  'invalid',
+  'exists',
+  'weak-password',
+  'rate-limited',
+  'error',
+];
+
+export function signupStatusFrom(q: { status?: string; error?: string }): SignupStatus {
+  if (q.error) return 'error'; // an OAuth failure redirected here
+  return SIGNUP.find((s) => s === q.status) ?? 'idle';
 }

@@ -5,12 +5,20 @@ import {
   boardPapersSchema,
   boardSubjectsSchema,
   boardYearsSchema,
+  hscChapterListSchema,
+  hscChapterPageSchema,
+  hscPaperListSchema,
+  hscSubjectListSchema,
   questionPageSchema,
   type BoardChooserDTO,
   type BoardPaperPageDTO,
   type BoardPapersDTO,
   type BoardSubjectsDTO,
   type BoardYearsDTO,
+  type HscChapterListDTO,
+  type HscChapterPageDTO,
+  type HscPaperListDTO,
+  type HscSubjectListDTO,
   type QuestionPageDTO,
 } from '@/dto/public/questions';
 import type { RevealDTO } from '@/dto/student/reveal';
@@ -344,3 +352,103 @@ export const MOCK_RECENT: RecentPaper[] = [
     section: 'MCQ',
   },
 ];
+
+// ───────── HSC chapter flow (PUB-08…PUB-12) ─────────
+
+/** PUB-08 mock: "পদার্থবিজ্ঞান · ২,৪১০টি প্রশ্ন". */
+export const MOCK_HSC_SUBJECTS: HscSubjectListDTO = hscSubjectListSchema.parse({
+  items: [
+    { slug: 'physics', nameBn: 'পদার্থবিজ্ঞান', nameEn: 'Physics', questionCount: 2410 },
+    { slug: 'chemistry', nameBn: 'রসায়ন', nameEn: 'Chemistry', questionCount: 2215 },
+    { slug: 'biology', nameBn: 'জীববিজ্ঞান', nameEn: 'Biology', questionCount: 1980 },
+    {
+      slug: 'higher-math',
+      nameBn: 'উচ্চতর গণিত',
+      nameEn: 'Higher Mathematics',
+      questionCount: 1650,
+    },
+    { slug: 'ict', nameBn: 'তথ্য ও যোগাযোগ প্রযুক্তি', nameEn: 'ICT', questionCount: 0 },
+  ],
+});
+
+/** PUB-09 mock: রসায়ন ১ম পত্র · ১,১২০টি প্রশ্ন; the 2nd paper has none yet (shown, not hidden). */
+export const MOCK_HSC_PAPERS: HscPaperListDTO = hscPaperListSchema.parse({
+  subject: { slug: 'chemistry', nameBn: 'রসায়ন' },
+  items: [
+    { slug: '1st-paper', nameBn: '১ম পত্র', nameEn: '1st paper', questionCount: 1120 },
+    { slug: '2nd-paper', nameBn: '২য় পত্র', nameEn: '2nd paper', questionCount: 0 },
+  ],
+});
+
+/** A one-paper subject: one row named after the subject, slug `single`. */
+export const MOCK_HSC_PAPERS_SINGLE: HscPaperListDTO = hscPaperListSchema.parse({
+  subject: { slug: 'ict', nameBn: 'তথ্য ও যোগাযোগ প্রযুক্তি' },
+  items: [{ slug: 'single', nameBn: 'একক পত্র', nameEn: 'Single paper', questionCount: 340 }],
+});
+
+/** PUB-10 mock: "অধ্যায় ৩: গতিবিদ্যা · ৩১২টি প্রশ্ন"; one chapter without questions keeps its row. */
+export const MOCK_HSC_CHAPTERS: HscChapterListDTO = hscChapterListSchema.parse({
+  subject: { slug: 'physics', nameBn: 'পদার্থবিজ্ঞান' },
+  paper: { slug: '1st-paper', nameBn: '১ম পত্র' },
+  items: [
+    {
+      slug: 'physical-world',
+      chapterNo: 1,
+      nameBn: 'ভৌত জগৎ ও পরিমাপ',
+      nameEn: 'Physical world',
+      questionCount: 120,
+    },
+    { slug: 'vector', chapterNo: 2, nameBn: 'ভেক্টর', nameEn: 'Vector', questionCount: 210 },
+    { slug: 'dynamics', chapterNo: 3, nameBn: 'গতিবিদ্যা', nameEn: 'Dynamics', questionCount: 312 },
+    {
+      slug: 'newtonian-mechanics',
+      chapterNo: 4,
+      nameBn: 'নিউটনিয়ান বলবিদ্যা',
+      nameEn: 'Newtonian mechanics',
+      questionCount: 0,
+    },
+  ],
+});
+
+const HSC_TOPICS = [
+  { slug: 'projectile', nameBn: 'প্রক্ষেপক গতি', nameEn: 'Projectile motion', questionCount: 48 },
+  { slug: 'circular-motion', nameBn: 'বৃত্তাকার গতি', nameEn: 'Circular motion', questionCount: 31 },
+];
+
+/** PUB-11 mock: পদার্থ ১ম · অধ্যায় ৩: গতিবিদ্যা, topic chips, first stems (a passage block of three), more to load. */
+export const MOCK_HSC_CHAPTER: HscChapterPageDTO = hscChapterPageSchema.parse({
+  subject: { slug: 'physics', nameBn: 'পদার্থবিজ্ঞান' },
+  paper: { slug: '1st-paper', nameBn: '১ম পত্র' },
+  chapter: { slug: 'dynamics', nameBn: 'গতিবিদ্যা', questionCount: 312 },
+  topics: HSC_TOPICS,
+  topic: null,
+  items: [
+    PAGE_MCQ.question,
+    PAGE_MULTIPLE_COMPLETION.question,
+    ...[0, 1, 2].map((i) => passageMember(`Q7PSG${String.fromCharCode(65 + i)}0`, i + 1)),
+  ],
+  nextCursor: '01940000-0000-7000-8000-000000000014',
+});
+
+/** PUB-12 mock: "টপিক: প্রক্ষেপক গতি · ৪৮টি প্রশ্ন". */
+export const MOCK_HSC_TOPIC: HscChapterPageDTO = hscChapterPageSchema.parse({
+  ...MOCK_HSC_CHAPTER,
+  topic: HSC_TOPICS[0],
+  items: [PAGE_MCQ.question, PAGE_MULTIPLE_COMPLETION.question],
+  nextCursor: '01940000-0000-7000-8000-000000000002',
+});
+
+export const MOCK_HSC_CHAPTER_EMPTY: HscChapterPageDTO = hscChapterPageSchema.parse({
+  ...MOCK_HSC_CHAPTER,
+  chapter: { slug: 'newtonian-mechanics', nameBn: 'নিউটনিয়ান বলবিদ্যা', questionCount: 0 },
+  topics: [],
+  items: [],
+  nextCursor: null,
+});
+
+export const MOCK_HSC_TOPIC_EMPTY: HscChapterPageDTO = hscChapterPageSchema.parse({
+  ...MOCK_HSC_CHAPTER,
+  topic: { ...HSC_TOPICS[1], questionCount: 0 },
+  items: [],
+  nextCursor: null,
+});
