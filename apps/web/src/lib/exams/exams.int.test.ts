@@ -46,9 +46,9 @@ beforeEach(async () => {
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.allow_version_delete', 'on', true)`;
     await tx.attemptItem.deleteMany();
+    await tx.examQuestion.deleteMany(); // examquestion_guard (0014) honours the same setting
   });
   await prisma.examAttempt.deleteMany();
-  await prisma.examQuestion.deleteMany();
   await prisma.exam.deleteMany();
   await prisma.appSetting.deleteMany();
   await prisma.mistakeEntry.deleteMany();

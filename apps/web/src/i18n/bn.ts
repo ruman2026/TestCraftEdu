@@ -134,6 +134,7 @@ export const bn = {
       imports: 'ইমপোর্ট',
       questions: 'প্রশ্ন',
       reports: 'রিপোর্ট',
+      modelTests: 'মডেল টেস্ট',
       devices: 'ডিভাইস',
     },
     roles: {
@@ -221,6 +222,119 @@ export const bn = {
       sources: '{n}টি পরীক্ষার কাগজ এটা ব্যবহার করে',
       none: 'আর কিছুতে প্রভাব পড়বে না',
       loading: 'কী কী প্রভাব পড়বে দেখা হচ্ছে…',
+    },
+  },
+  modelTestsAdmin: {
+    title: 'মডেল টেস্ট', // DOC (ADM-23)
+    description: 'সময় ঠিক করা মডেল টেস্ট বানাও, প্রকাশ করো আর বন্ধ করো', // DRAFT
+    newButton: 'নতুন মডেল টেস্ট', // DOC (ADM-23)
+    createTitle: 'নতুন মডেল টেস্ট', // DRAFT
+    titleLabel: 'নাম', // DRAFT
+    create: 'বানাও', // DRAFT
+    creating: 'বানানো হচ্ছে…', // DRAFT
+    empty: 'কোনো মডেল টেস্ট নেই', // DOC (ADM-23)
+    loading: 'মডেল টেস্ট আসছে…', // DRAFT
+    failed: 'মডেল টেস্টের তালিকা আনা যায়নি', // DRAFT
+    reference: 'রেফারেন্স', // DRAFT (K.8)
+    more: 'আরও দেখাও', // DRAFT
+    status: { DRAFT: 'খসড়া', PUBLISHED: 'প্রকাশিত', CLOSED: 'বন্ধ', ARCHIVED: 'আর্কাইভ' }, // DRAFT
+    ranked: 'র‍্যাঙ্কড', // DOC (ADM-23 mock)
+    premium: 'প্রিমিয়াম', // DRAFT
+    questionsCount: '{n}টি প্রশ্ন', // DRAFT
+    attemptsCount: '{n}টি চেষ্টা', // DRAFT
+    anytime: 'যেকোনো সময়', // DRAFT
+    windowRange: '{from} – {to}', // DRAFT
+    windowFrom: '{from} থেকে', // DRAFT
+    windowUntil: '{to} পর্যন্ত', // DRAFT
+    open: 'খোলো', // DRAFT
+    editor: {
+      back: 'সব মডেল টেস্ট', // DRAFT
+      settings: 'সেটিংস', // DRAFT
+      title: 'নাম', // DRAFT
+      duration: 'সময় (মিনিট)', // DRAFT
+      marks: 'প্রতি ঠিক উত্তরে নম্বর', // DRAFT
+      negative: 'প্রতি ভুলে কাটা', // DRAFT
+      windowStart: 'শুরুর সময়', // DRAFT
+      windowEnd: 'শেষের সময়', // DRAFT
+      windowHelper: 'ঢাকার সময়। ফাঁকা রাখলে যেকোনো সময়।', // DRAFT
+      release: 'ফল প্রকাশের সময়', // DOC (ADM-24 mock)
+      releaseHelper: 'এর আগে কেউ নম্বর, উত্তর বা ব্যাখ্যা দেখবে না। ফাঁকা রাখলে জমা দিলেই দেখাবে।', // DRAFT
+      maxAttempts: 'সর্বোচ্চ কতবার দেওয়া যাবে', // DRAFT
+      ranked: 'র‍্যাঙ্কড (সময় কড়াকড়ি)', // DRAFT
+      rankedHelper: 'সময় শেষের পর সার্ভারে পৌঁছানো উত্তর গণনা হবে না।', // DOC (G.8)
+      shuffleQuestions: 'প্রশ্নের ক্রম এলোমেলো', // DRAFT
+      shuffleOptions: 'অপশনের ক্রম এলোমেলো', // DRAFT
+      premium: 'প্রিমিয়াম মডেল টেস্ট', // DRAFT
+      premiumHelper: 'এখন শুধু ব্যাজ দেখায়; প্রিমিয়াম না থাকলে আটকানো হবে প্ল্যান চালু হলে।', // DRAFT [LD-PENDING P2-S8]
+      save: 'সেভ করো', // DRAFT
+      saving: 'সেভ হচ্ছে…', // DRAFT
+      saved: 'সেভ হয়েছে', // DRAFT
+      locked: 'প্রকাশের পর সেটিংস আর বদলানো যায় না।', // DRAFT
+      questionsTitle: 'প্রশ্ন', // DRAFT
+      addQuestions: 'প্রশ্ন যোগ করো', // DOC (ADM-24)
+      noQuestions: 'এখনো কোনো প্রশ্ন নেই', // DOC (ADM-24)
+      remove: 'সরাও', // DRAFT
+      moveUp: 'উপরে', // DRAFT
+      moveDown: 'নিচে', // DRAFT
+      examOnly: 'শুধু পরীক্ষার', // DRAFT
+      block: 'প্যাসেজ ব্লক', // DRAFT
+      version: 'সংস্করণ {n}', // DRAFT
+      outdated: 'নতুন সংস্করণ আছে — প্রকাশের সময় নতুনটি বসবে', // DRAFT (G.1)
+      ineligible: 'এই প্রশ্ন আর পরীক্ষার যোগ্য নয়', // DRAFT
+      publish: 'প্রকাশ করো', // DOC (ADM-24)
+      close: 'বন্ধ করো', // DRAFT
+      archive: 'আর্কাইভ করো', // DRAFT
+      attempts: '{n}টি চেষ্টা হয়েছে', // DRAFT
+      confirmDiscard: 'সেভ না করা বদল আছে', // DRAFT
+    },
+    picker: {
+      title: 'প্রশ্ন যোগ করো', // DOC (OV-42)
+      search: 'খোঁজো', // DRAFT
+      searchPlaceholder: 'কোড বা প্রশ্নের লেখা', // DRAFT
+      subject: 'বিষয়', // DRAFT
+      paper: 'পত্র', // DRAFT
+      chapter: 'অধ্যায়', // DRAFT
+      topic: 'টাইপ', // founder rule (P2-S3)
+      all: 'সব', // DRAFT
+      scopeLabel: 'কোন প্রশ্ন', // DRAFT
+      scope: { any: 'সব যোগ্য প্রশ্ন', only: 'শুধু পরীক্ষার (examOnly)', exclude: 'শুধু সবার জন্য খোলা' }, // DRAFT
+      add: 'যোগ করো', // DRAFT
+      added: 'যোগ হয়েছে', // DRAFT
+      blockNote: '{n}টি প্রশ্নের প্যাসেজ — পুরোটা একসাথে যোগ হবে', // DOC (OV-42)
+      empty: 'এই ফিল্টারে কোনো যোগ্য প্রশ্ন নেই', // DRAFT
+      loading: 'প্রশ্ন আসছে…', // DRAFT
+      failed: 'প্রশ্ন আনা যায়নি', // DRAFT
+      more: 'আরও দেখাও', // DRAFT
+      done: 'শেষ', // DRAFT
+    },
+    publishDialog: {
+      title: 'মডেল টেস্ট প্রকাশ করবে?', // DOC (OV-43)
+      body: 'প্রকাশ করলে প্রশ্নের তালিকা আর প্রতিটি প্রশ্নের সংস্করণ আটকে যাবে। পরে বদলানো যাবে না।', // DRAFT
+      questions: 'প্রশ্ন', // DRAFT
+      duration: 'সময়', // DRAFT
+      window: 'সময়সীমা', // DRAFT
+      ranked: 'র‍্যাঙ্কড', // DRAFT
+      release: 'ফল প্রকাশ', // DRAFT
+      yes: 'হ্যাঁ', // DRAFT
+      no: 'না', // DRAFT
+      immediately: 'জমা দিলেই', // DRAFT
+      repinNote: '{n}টি প্রশ্নের নতুন সংস্করণ বসবে', // DRAFT
+      confirm: 'প্রকাশ করো', // DOC (OV-43)
+      working: 'প্রকাশ হচ্ছে…', // DRAFT
+    },
+    errors: {
+      forbidden: 'এই কাজের অনুমতি নেই', // DRAFT
+      not_found: 'মডেল টেস্ট পাওয়া যায়নি', // DRAFT
+      invalid: 'তথ্য ঠিক নেই — আবার দেখো', // DRAFT
+      not_draft: 'প্রকাশের পর এটা বদলানো যায় না', // DRAFT
+      bad_transition: 'এই অবস্থা থেকে এটা করা যায় না', // DRAFT
+      no_questions: 'অন্তত একটা প্রশ্ন লাগবে', // DRAFT
+      bad_window: 'সময়সীমা ঠিক নেই — শেষ সময় শুরুর পরে আর ভবিষ্যতে হতে হবে', // DRAFT
+      ineligible: 'এই প্রশ্নগুলো পরীক্ষার যোগ্য নয়: {codes}', // DRAFT
+      block_incomplete: 'প্যাসেজের সব প্রশ্ন যোগ্য নয়: {codes}', // DRAFT
+      too_many: 'এক পরীক্ষায় এর বেশি প্রশ্ন রাখা যায় না', // DRAFT [LD-PENDING]
+      failed: 'কাজটা হয়নি। আবার চেষ্টা করো।', // DRAFT
+      offline: 'অফলাইন — সংযোগ ফিরলে আবার চেষ্টা করো', // DOC (ADM-23/24)
     },
   },
   reportsAdmin: {
@@ -899,6 +1013,16 @@ export const bn = {
         kindBoard: 'বোর্ড প্রশ্ন', // DRAFT
         kindModel: 'মডেল টেস্ট', // DRAFT
         emptyResult: 'কোনো উত্তর জমা পড়েনি', // DOC (STU-07)
+        ranked: 'র‍্যাঙ্কড', // DOC (STU-03 mock)
+        premium: 'প্রিমিয়াম', // DOC (STU-03 "Premium tag")
+        modelMeta: '{count}টি প্রশ্ন · {minutes} মিনিট', // DRAFT
+        waitingResult: 'ফলাফল প্রকাশ হবে {when}', // DOC (STU-07)
+        window: {
+          range: '{from} – {to}', // DRAFT
+          from: '{from} থেকে', // DRAFT
+          until: '{to} পর্যন্ত', // DRAFT
+          anytime: 'যেকোনো সময়', // DRAFT
+        },
       },
       builder: {
         title: 'নিজের পরীক্ষা বানাও', // DOC (STU-04)
@@ -946,6 +1070,10 @@ export const bn = {
         closed: 'পরীক্ষার সময় শেষ', // DOC (STU-05)
         used: 'এই পরীক্ষা আর দেওয়া যাবে না', // DOC (STU-05)
         minutes: '{n} মিনিট', // DRAFT
+        window: 'সময়সীমা', // DRAFT
+        attemptsLeft: 'আর কতবার দেওয়া যাবে', // DRAFT
+        notYet: 'পরীক্ষা এখনো শুরু হয়নি', // DRAFT
+        releaseNote: 'ফলাফল প্রকাশ হবে {when}', // DOC (STU-07)
       },
       runner: {
         timeLeft: 'বাকি সময়', // DRAFT

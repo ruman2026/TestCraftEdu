@@ -5,6 +5,7 @@ import { authorize, type AuthUser } from '../auth/authorize';
 import { PUBLIC_Q_SQL } from '../personal/rows';
 import { resolveBoardSource, resolveHscScope, sectionFromSlug } from '../public-browse';
 import { newSeed } from '../practice/order';
+import { HAS_KEY } from './eligibility';
 import { selectForExam, type Candidate } from './select';
 
 // Creating a student's own exam (PRD C.9, D.6, G.1, G.10). A custom or board-paper exam is private to the student who
@@ -88,8 +89,6 @@ interface PoolRow {
   fid: string | null;
   ex: boolean;
 }
-
-const HAS_KEY = Prisma.sql`EXISTS (SELECT 1 FROM "McqAnswerKey" k WHERE k."questionVersionId" = q."currentVersionId")`;
 
 async function resolveChapters(
   db: Db,

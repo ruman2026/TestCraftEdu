@@ -215,7 +215,10 @@ const SCREENS: Shot[] = [
   { entry: 'stu-01', states: ['signed-in', 'guest', 'guest-login-sheet', 'empty'] },
   { entry: 'stu-03', states: ['populated', 'empty', 'guest', 'loading', 'error'] },
   { entry: 'stu-04', states: ['idle', 'start-sheet'] },
-  { entry: 'stu-05', states: ['ready', 'resume'] },
+  {
+    entry: 'stu-05',
+    states: ['ready', 'resume', 'model', 'model-not-yet', 'model-closed', 'model-used'],
+  },
   {
     entry: 'stu-06',
     states: [
@@ -262,6 +265,16 @@ const SCREENS: Shot[] = [
       'offline',
     ],
   },
+  {
+    entry: 'adm-23',
+    states: ['success', 'create', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+  },
+  {
+    entry: 'adm-24',
+    states: ['draft', 'published', 'empty', 'loading', 'error', 'offline', 'forbidden'],
+  },
+  { entry: 'ov-42', states: ['results', 'loading', 'empty', 'error'] },
+  { entry: 'ov-43', states: ['open', 'error'] },
   { entry: 'ov-34', states: ['open', 'reason-required', 'duplicate', 'fixed'] },
   { entry: 'ov-35', states: ['open', 'failed'] },
   {
@@ -300,6 +313,8 @@ const OVERLAYS = new Set([
   'ov-11',
   'ov-34',
   'ov-35',
+  'ov-42',
+  'ov-43',
 ]);
 const VIEWPORTS = {
   '360': { width: 360, height: 740 },
@@ -372,6 +387,8 @@ for (const entry of [
   'stu-15',
   'stu-13',
   'adm-14',
+  'adm-23',
+  'adm-24',
   'auth-02',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {
@@ -401,6 +418,24 @@ for (const entry of ['adm-02', 'adm-03']) {
       await expect(page.getByRole('button', { name: /নতুন/ })).toHaveCount(allowed ? 1 : 0);
       if (!allowed && role !== 'STUDENT')
         await expect(page.getByText('এটা কনটেন্ট অ্যাডমিনের কাজ')).toBeVisible();
+      await page.screenshot({
+        path: path.join(OUT, `${entry}-360-role-${role}.png`),
+        fullPage: true,
+      });
+    });
+  }
+}
+
+// Model tests (ADM-23/24, P2-S6b): Content Admin, Admin and Super Admin; Content Editor and Student get the 403 page.
+for (const entry of ['adm-23', 'adm-24']) {
+  for (const role of ['CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'CONTENT_EDITOR', 'STUDENT']) {
+    test(`${entry} 360 role ${role}`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS['360']);
+      await page.goto(`/_preview/frame/${entry}?role=${role}`);
+      await page.evaluate(() => document.fonts.ready);
+      const allowed = role === 'CONTENT_ADMIN' || role === 'ADMIN' || role === 'SUPER_ADMIN';
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByText('এটা কনটেন্ট অ্যাডমিনের কাজ')).toHaveCount(allowed ? 0 : 1);
       await page.screenshot({
         path: path.join(OUT, `${entry}-360-role-${role}.png`),
         fullPage: true,

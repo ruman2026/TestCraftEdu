@@ -56,6 +56,12 @@ import {
   ReportsQueueView,
   type ReportsQueueStatus,
 } from '@/components/admin/reports/reports-queue-view';
+import {
+  ModelTestsListView,
+  type ModelTestsListStatus,
+} from '@/components/admin/model-tests/list-view';
+import { ModelTestEditorView, type EditorStatus } from '@/components/admin/model-tests/editor-view';
+import * as mm from './model-test-mocks';
 import { StudentShell } from '@/components/layout/student-shell';
 import { SearchPageView } from '@/components/student/search-page-views';
 import type { SearchPreview } from '@/components/student/search-screen';
@@ -305,6 +311,72 @@ function reportsQueuePage(
       canOpen={can(user, 'question.edit')}
       referenceId={REFERENCE_ID}
       preview={dialog}
+    />
+  );
+}
+
+/** ADM-23 Model tests list. */
+function modelTestsListPage({ state, role, lang }: PreviewCtx, previewCreate = false) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  if (state === 'forbidden' || !can(user, 'exam.manage')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('exam.manage') as NeededRole} />;
+  }
+  const status: ModelTestsListStatus =
+    state === 'loading' || state === 'empty' || state === 'error' || state === 'offline'
+      ? state
+      : 'success';
+  return (
+    <ModelTestsListView
+      t={t}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      status={status}
+      data={status === 'empty' ? { items: [], nextCursor: null } : mm.MOCK_MT_LIST}
+      moreHref={null}
+      referenceId={REFERENCE_ID}
+      previewCreate={previewCreate}
+    />
+  );
+}
+
+/** ADM-24 editor (+ OV-42 / OV-43 overlays). */
+function modelTestEditorPage(
+  { state, role, lang }: PreviewCtx,
+  overlay?: 'picker' | 'publish',
+  extra: {
+    picker?: Parameters<typeof ModelTestEditorView>[0]['pickerPreview'];
+    publishError?: string;
+    clean?: boolean;
+  } = {},
+) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
+  if (state === 'forbidden' || !can(user, 'exam.manage')) {
+    return <ForbiddenView t={t} neededRole={neededRoleFor('exam.manage') as NeededRole} />;
+  }
+  const status: EditorStatus =
+    state === 'loading' || state === 'error' || state === 'offline' ? state : 'success';
+  const data =
+    state === 'empty'
+      ? mm.MOCK_MT_EDITOR_EMPTY
+      : state === 'published'
+        ? mm.MOCK_MT_EDITOR_PUBLISHED
+        : extra.clean
+          ? mm.MOCK_MT_EDITOR_CLEAN
+          : mm.MOCK_MT_EDITOR;
+  return (
+    <ModelTestEditorView
+      t={t}
+      user={{ displayName, roles: user.roles }}
+      nav={visibleNav(user, { includeUnbuilt: true })}
+      data={data}
+      filters={mm.MOCK_PICKER_FILTERS}
+      status={status}
+      referenceId={REFERENCE_ID}
+      {...(overlay ? { overlay } : {})}
+      {...(extra.picker ? { pickerPreview: extra.picker } : {})}
+      {...(extra.publishError ? { publishError: extra.publishError } : {})}
     />
   );
 }
@@ -1337,7 +1409,7 @@ export const ENTRIES: readonly Entry[] = [
     id: 'stu-05',
     title: 'STU-05 Exam intro',
     route: '/exams/[examId]',
-    states: ['ready', 'resume'],
+    states: ['ready', 'resume', 'model', 'model-not-yet', 'model-closed', 'model-used'],
     render: ({ state, lang }) => (
       <StudentShell
         copy={studentCopyByLang()}
@@ -1351,7 +1423,15 @@ export const ENTRIES: readonly Entry[] = [
           intro={
             state === 'resume'
               ? { ...em.MOCK_INTRO, openAttemptId: em.MOCK_ATTEMPT_ID }
-              : em.MOCK_INTRO
+              : state === 'model'
+                ? em.MOCK_INTRO_MODEL
+                : state === 'model-not-yet'
+                  ? { ...em.MOCK_INTRO_MODEL, availability: 'NOT_YET' }
+                  : state === 'model-closed'
+                    ? { ...em.MOCK_INTRO_MODEL, availability: 'CLOSED' }
+                    : state === 'model-used'
+                      ? { ...em.MOCK_INTRO_MODEL, availability: 'ATTEMPTS_USED', attemptsUsed: 1 }
+                      : em.MOCK_INTRO
           }
         />
       </StudentShell>
@@ -1586,6 +1666,54 @@ export const ENTRIES: readonly Entry[] = [
     usesRole: true,
     states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'],
     render: (c) => reportsQueuePage(c),
+  },
+  {
+    id: 'adm-23',
+    title: 'ADM-23 Model tests list',
+    route: '/admin/model-tests',
+    usesRole: true,
+    states: ['success', 'create', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => modelTestsListPage(c, c.state === 'create'),
+  },
+  {
+    id: 'adm-24',
+    title: 'ADM-24 Model test editor',
+    route: '/admin/model-tests/[examId]',
+    usesRole: true,
+    states: ['draft', 'published', 'empty', 'loading', 'error', 'offline', 'forbidden'],
+    render: (c) => modelTestEditorPage(c),
+  },
+  {
+    id: 'ov-42',
+    title: 'OV-42 Question picker',
+    route: '/admin/model-tests/[examId] (drawer)',
+    usesRole: true,
+    states: ['results', 'loading', 'empty', 'error'],
+    render: (c) =>
+      modelTestEditorPage({ ...c, state: 'draft' }, 'picker', {
+        picker:
+          c.state === 'loading'
+            ? 'loading'
+            : c.state === 'error'
+              ? 'error'
+              : c.state === 'empty'
+                ? mm.MOCK_PICKER_EMPTY
+                : mm.MOCK_PICKER_PAGE,
+      }),
+  },
+  {
+    id: 'ov-43',
+    title: 'OV-43 Publish model test',
+    route: '/admin/model-tests/[examId] (modal)',
+    usesRole: true,
+    states: ['open', 'error'],
+    render: (c) =>
+      modelTestEditorPage({ ...c, state: 'draft' }, 'publish', {
+        clean: c.state === 'open',
+        ...(c.state === 'error'
+          ? { publishError: getDict(c.lang).modelTestsAdmin.errors.bad_window }
+          : {}),
+      }),
   },
   {
     id: 'ov-11',

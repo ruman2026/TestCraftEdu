@@ -40,6 +40,7 @@ const MATRIX: Record<string, { action: Action; cells: string }> = {
   'Feature and system settings, role assignment': { action: 'settings.manage', cells: '000001' },
   'Role assignment': { action: 'role.assign', cells: '000001' },
   'View audit log (own for Content Admin)': { action: 'audit.view', cells: '000111' },
+  'Author model tests (ADM-23/24, assumption)': { action: 'exam.manage', cells: '000111' },
 };
 
 describe('authorize: PRD C.0 matrix, one role at a time', () => {
@@ -64,6 +65,7 @@ describe('authorize: PRD C.0 matrix, one role at a time', () => {
       'account.manage',
       'exam.attempt',
       'question.hide',
+      'exam.manage',
     ];
     for (const a of Object.keys(ACTIONS) as Action[])
       expect(covered.has(a) || extra.includes(a)).toBe(true);

@@ -10,10 +10,10 @@ import { TimerIcon, FileTextIcon } from '@/components/ui/icons';
 import { EmptyState, ErrorState } from '@/components/ui/messages';
 import { DelayedSkeleton, Skeleton } from '@/components/ui/states';
 import { hubSchema, type HubDTO } from '@/dto/exam/hub';
-import { fmt } from '@/i18n';
+import { fmt, formatCount } from '@/i18n';
 import { useOnline } from '@/lib/use-online';
 import { formatClock } from './live/queue';
-import { scoreText } from './format';
+import { scoreText, whenText, windowText } from './format';
 
 // STU-03 `/exams`: open attempts, "নিজের পরীক্ষা বানাও", model tests (none until P2-S6b) and recent results. Per student,
 // fetched on the client from GET /api/exams/hub (private, no-store).
@@ -109,7 +109,31 @@ export function ExamsHubScreen({
             <h2 id="exams-model" className="text-section text-ink">
               {t.hub.modelTitle}
             </h2>
-            <EmptyState message={t.hub.noModel} />
+            {data.modelTests.length === 0 ? (
+              <EmptyState message={t.hub.noModel} />
+            ) : (
+              <ul className={LIST_CLASS} data-testid="model-tests">
+                {data.modelTests.map((m) => (
+                  <ListRow
+                    key={m.examId}
+                    href={`/exams/${m.examId}`}
+                    Icon={FileTextIcon}
+                    title={m.title}
+                    badges={[
+                      ...(m.ranked ? [t.hub.ranked] : []),
+                      ...(m.premium ? [t.hub.premium] : []),
+                    ]}
+                    hint={[
+                      windowText(m.windowStartAt, m.windowEndAt, lang, t.hub.window),
+                      fmt(t.hub.modelMeta, {
+                        count: formatCount(m.questionCount, lang),
+                        minutes: formatCount(m.durationMinutes, lang),
+                      }),
+                    ].join(' · ')}
+                  />
+                ))}
+              </ul>
+            )}
           </section>
 
           <section aria-labelledby="exams-past" className="flex flex-col gap-2">
@@ -127,9 +151,11 @@ export function ExamsHubScreen({
                     Icon={FileTextIcon}
                     title={p.examTitle}
                     hint={
-                      p.status === 'EXPIRED_EMPTY'
-                        ? t.hub.emptyResult
-                        : scoreText(t.result.score, p.scoreTotal ?? 0, p.maxScore, lang)
+                      p.releaseAt !== null
+                        ? fmt(t.hub.waitingResult, { when: whenText(p.releaseAt, lang) })
+                        : p.status === 'EXPIRED_EMPTY'
+                          ? t.hub.emptyResult
+                          : scoreText(t.result.score, p.scoreTotal ?? 0, p.maxScore, lang)
                     }
                   />
                 ))}

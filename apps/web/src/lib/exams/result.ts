@@ -175,7 +175,7 @@ export async function loadReview(
       marks: true,
       optionOrder: true,
       questionId: true,
-      question: { select: { publicCode: true } },
+      question: { select: { publicCode: true, examOnly: true } },
       answer: { select: { selectedOptionId: true, isCorrect: true, awardedMarks: true } },
       correctionNotices: {
         select: { newVersionId: true },
@@ -243,6 +243,7 @@ export async function loadReview(
         itemId: it.id,
         position: it.position,
         publicCode: it.question.publicCode,
+        examOnly: it.question.examOnly,
         language: v.language,
         stemHtml: v.stemHtml,
         mcqFormat: v.mcqFormat,

@@ -855,6 +855,47 @@ function goldenZip(): {
   };
 }
 
+/** P2-S6b N.7: exams, attempts and their rows that pin the given questions (FK Restrict, immutable items). */
+async function examArtifacts(
+  run: (sql: string, params?: unknown[]) => Promise<unknown>,
+  keys: string[],
+): Promise<void> {
+  const Q = '(SELECT id FROM "Question" WHERE "importKey" = ANY($1::text[]))';
+  await run(
+    `CREATE TEMP TABLE n7_exam ON COMMIT DROP AS
+       SELECT DISTINCT "examId" AS id FROM "ExamQuestion" WHERE "questionId" IN ${Q}`,
+    [keys],
+  );
+  const E = '(SELECT id FROM n7_exam)';
+  const A = `(SELECT id FROM "ExamAttempt" WHERE "examId" IN ${E})`;
+  const I = `(SELECT id FROM "AttemptItem" WHERE "attemptId" IN ${A})`;
+  await run(
+    `DELETE FROM "DailyActivity" WHERE "userId" IN (SELECT "userId" FROM "ExamAttempt" WHERE "examId" IN ${E})`,
+  );
+  await run(`DELETE FROM "AttemptEvent" WHERE "attemptId" IN ${A}`);
+  await run(`DELETE FROM "AttemptCorrectionNotice" WHERE "attemptItemId" IN ${I}`);
+  await run(`DELETE FROM "AttemptAnswer" WHERE "attemptItemId" IN ${I}`);
+  await run(`DELETE FROM "AttemptItem" WHERE "attemptId" IN ${A}`);
+  await run(`DELETE FROM "ExamAttempt" WHERE "examId" IN ${E}`);
+  await run(`DELETE FROM "ExamQuestion" WHERE "examId" IN ${E}`);
+  await run(`DELETE FROM "Exam" WHERE id IN ${E}`);
+}
+
+async function cleanupExamArtifacts(keys: string[]): Promise<void> {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query("SELECT set_config('app.allow_version_delete', 'on', true)");
+    await examArtifacts((sql, params) => c.query(sql, params), keys);
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => undefined);
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
 /**
  * Removes what the Golden Dataset suite imported and created, scoped by its own import keys, file names and
  * level codes (never a blanket wipe). Version rows are immutable, so the trigger bypass is the one the
@@ -867,6 +908,7 @@ async function cleanupGolden(keys: string[], shas: string[]): Promise<void> {
     await run('BEGIN');
     await run("SELECT set_config('app.allow_version_delete', 'on', true)");
     const Q = '(SELECT id FROM "Question" WHERE "importKey" = ANY($1::text[]))';
+    await examArtifacts(run, keys);
     const V = `(SELECT id FROM "QuestionVersion" WHERE "questionId" IN ${Q})`;
     const B = '(SELECT id FROM "ImportBatch" WHERE "fileName" LIKE \'golden-%.zip\')';
     const L = '(SELECT id FROM "Level" WHERE code LIKE \'GLD%\')';
@@ -1282,6 +1324,288 @@ test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
     expect(report.fonts.length).toBeGreaterThan(0); // math glyphs really were drawn from KaTeX fonts
     // The KaTeX budget (DESIGN_SYSTEM §2.5.1): 80 KiB, raised from 60 KiB on the real 50 HSC set (heaviest page 74,308 B).
     expect(katexBytes).toBeLessThanOrEqual(80 * 1024);
+  });
+
+  // ───────── P2-S6b: PRD N.7 real-browser answer-leak test ─────────
+  // A ranked Model Test built from EVERY Golden Dataset MCQ (examOnly included). A student starts it in a real browser;
+  // while the attempt is IN_PROGRESS every response body, the SSR document, localStorage, sessionStorage, every IndexedDB
+  // store and every Cache Storage entry must be free of: correct option ids, explanation / option-note text, and fields
+  // named correct* / isCorrect / answerKey* / explanation*. The detector is proven non-vacuous on the review API after
+  // the attempt is submitted. The reveal and practice-check APIs answer 409 IN_EXAM for a question in the open attempt.
+  test('N.7: no answer, key or explanation reaches the browser while the exam is IN_PROGRESS', async ({
+    browser,
+  }) => {
+    test.setTimeout(540_000);
+    const adminId = (await q<{ id: string }>('SELECT id FROM "User" WHERE email = $1', [admin]))[0]!
+      .id;
+    // 1. Publish the imported MCQs and build the model test (DRAFT while rows are inserted, then PUBLISHED: 0014 guard).
+    await q(
+      `UPDATE "Question" SET status = 'PUBLISHED', "isSample" = false, "publishedAt" = now()
+       WHERE "importKey" = ANY($1::text[]) AND type = 'MCQ' AND "currentVersionId" IS NOT NULL`,
+      [golden.keys],
+    );
+    const mcqs = await q<{
+      id: string;
+      ver: string;
+      publicCode: string;
+      examOnly: boolean;
+      vno: number;
+    }>(
+      `SELECT q.id, q."currentVersionId" AS ver, q."publicCode", q."examOnly", v."versionNo" AS vno
+       FROM "Question" q JOIN "QuestionVersion" v ON v.id = q."currentVersionId"
+       WHERE q."importKey" = ANY($1::text[]) AND q.type = 'MCQ' AND q.status = 'PUBLISHED'
+         AND EXISTS (SELECT 1 FROM "McqAnswerKey" k WHERE k."questionVersionId" = q."currentVersionId")
+         AND (SELECT count(*) FROM "McqOption" o WHERE o."questionVersionId" = q."currentVersionId") >= 2
+       ORDER BY coalesce(q."stimulusGroupId"::text, q.id::text), q."stimulusOrder" NULLS FIRST, q.id`,
+      [golden.keys],
+    );
+    expect(mcqs.length, 'Golden MCQs in the exam').toBeGreaterThanOrEqual(5);
+    const examId = uuidv7();
+    await q(
+      `INSERT INTO "Exam" (id, kind, title, "ownerType", "createdById", "durationSeconds", "marksPerCorrect",
+         "negativeMarksPerWrong", "allowNegativeTotal", "shuffleQuestions", "shuffleOptions", "linearNavigation",
+         ranked, "maxAttemptsPerUser", status)
+       VALUES ($1, 'MODEL_TEST'::"ExamKind", $2, 'PLATFORM'::"ExamOwnerType", $3, 3600, 1, 0.25, false, true, true,
+         false, true, 1, 'DRAFT'::"ExamStatus")`,
+      [examId, `N7 ${RUN}`, adminId],
+    );
+    for (const [i, m] of mcqs.entries())
+      await q(
+        `INSERT INTO "ExamQuestion" (id, "examId", position, "questionId", "questionVersionId", marks, "negativeMarks")
+         VALUES ($1, $2, $3, $4, $5, 1, 0.25)`,
+        [uuidv7(), examId, i + 1, m.id, m.ver],
+      );
+    await q(`UPDATE "Exam" SET status = 'PUBLISHED' WHERE id = $1`, [examId]);
+
+    try {
+      // 2. What must never appear: the key option ids and the explanation / option-note text of every pinned version.
+      const keyIds = (
+        await q<{ id: string }>(
+          `SELECT k."correctOptionId"::text AS id FROM "McqAnswerKey" k
+           JOIN "ExamQuestion" eq ON eq."questionVersionId" = k."questionVersionId" WHERE eq."examId" = $1`,
+          [examId],
+        )
+      ).map((r) => r.id);
+      const notes = await q<{
+        a: string | null;
+        b: string | null;
+        c: string | null;
+        d: string | null;
+      }>(
+        `SELECT e."conceptHtml" AS a, e."reasoningHtml" AS b, e."misconceptionHtml" AS c, NULL AS d
+         FROM "QuestionExplanation" e JOIN "ExamQuestion" eq ON eq."questionVersionId" = e."questionVersionId"
+         WHERE eq."examId" = $1
+         UNION ALL
+         SELECT o."noteHtml", NULL, NULL, NULL FROM "OptionExplanation" o
+         JOIN "ExamQuestion" eq ON eq."questionVersionId" = o."questionVersionId" WHERE eq."examId" = $1`,
+        [examId],
+      );
+      // A fragment of the plain text (no tags, no entities) long enough to be specific; JSON/HTML escaping cannot hide it.
+      const plain = (h: string) =>
+        h
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/&[a-z]+;/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      // Text the student legitimately sees before answering (stem, options, passage). An explanation that merely restates
+      // it would be a false positive, so a fragment must not occur in that visible text.
+      const visible = plain(
+        (
+          await q<{ t: string }>(
+            `SELECT v."stemHtml" AS t FROM "QuestionVersion" v JOIN "ExamQuestion" eq ON eq."questionVersionId" = v.id WHERE eq."examId" = $1
+             UNION ALL SELECT o."bodyHtml" FROM "McqOption" o JOIN "ExamQuestion" eq ON eq."questionVersionId" = o."questionVersionId" WHERE eq."examId" = $1
+             UNION ALL SELECT g."bodyHtml" FROM "StimulusGroup" g WHERE g.id IN (SELECT v."stimulusGroupId" FROM "QuestionVersion" v JOIN "ExamQuestion" eq ON eq."questionVersionId" = v.id WHERE eq."examId" = $1)`,
+            [examId],
+          )
+        )
+          .map((r) => r.t)
+          .join(' '),
+      );
+      const fragments = [
+        ...new Set(
+          notes
+            .flatMap((n) => [n.a, n.b, n.c, n.d])
+            .filter((x): x is string => typeof x === 'string')
+            .map((h) => plain(h))
+            .map((t) => t.slice(0, 24))
+            .filter((t) => t.length >= 18 && !visible.includes(t)),
+        ),
+      ];
+      expect(keyIds.length, 'key ids to look for').toBe(mcqs.length);
+      expect(fragments.length, 'explanation fragments to look for').toBeGreaterThan(0);
+      const needles = [...keyIds, ...fragments];
+      const hits = (text: string) => needles.filter((n) => text.includes(n));
+      const KEY_NAMES =
+        /"(correct[A-Za-z]*|isCorrect|answerKey[A-Za-z]*|answers?|explanation[A-Za-z]*)"\s*:/g;
+      const keyHits = (text: string) => [
+        ...new Set([...text.matchAll(KEY_NAMES)].map((m) => m[1])),
+      ];
+
+      // 3. The student, in a real browser, from the model test's intro to a running attempt.
+      const student = await createAccount('n7-student');
+      const ctx = await browser.newContext({
+        baseURL: BASE,
+        locale: 'bn-BD',
+        extraHTTPHeaders: ipHeader(),
+      });
+      const page = await ctx.newPage();
+      const seen: Array<{ url: string; ct: string; text: string }> = [];
+      const pending: Promise<void>[] = [];
+      page.on('response', (res) => {
+        if (!res.url().startsWith(BASE)) return;
+        pending.push(
+          res
+            .text()
+            .then((text) => {
+              seen.push({ url: res.url(), ct: res.headers()['content-type'] ?? '', text });
+            })
+            .catch(() => undefined), // redirects and aborted requests have no body
+        );
+      });
+      await signedIn(page, student);
+      await page.goto(`/exams/${examId}`);
+      await page.getByRole('button', { name: bn.student.exams.intro.start }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: bn.student.exams.startSheet.go })
+        .click();
+      await page.waitForURL(/\/exams\/attempt\/[0-9a-f-]{36}$/);
+      const attemptId = page.url().split('/').pop()!;
+      await expect(page.getByTestId('exam-question')).toBeVisible();
+
+      // Answer a few questions (choices are saved to IndexedDB and synced), then reload to exercise the resume path.
+      for (let i = 0; i < 4; i++) {
+        await page
+          .getByTestId('options')
+          .locator('label')
+          .nth(i % 4)
+          .click();
+        await expect(page.getByTestId('sync-pill')).toContainText(bn.student.exams.runner.saved, {
+          timeout: 20_000,
+        });
+        await page.getByRole('button', { name: bn.student.exams.runner.next }).click();
+      }
+      await page.reload();
+      await expect(page.getByTestId('exam-question')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await Promise.all(pending);
+
+      // 4. Everything the browser holds right now.
+      const ssr = await (await ctx.request.get(page.url())).text();
+      const dom = await page.content();
+      const store = await page.evaluate(async () => {
+        const out = {
+          local: {} as Record<string, string>,
+          session: {} as Record<string, string>,
+          idb: [] as Array<{ db: string; store: string; rows: unknown[] }>,
+          caches: [] as Array<{ cache: string; url: string; body: string }>,
+          workers: 0,
+        };
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i)!;
+          out.local[k] = localStorage.getItem(k) ?? '';
+        }
+        for (let i = 0; i < sessionStorage.length; i++) {
+          const k = sessionStorage.key(i)!;
+          out.session[k] = sessionStorage.getItem(k) ?? '';
+        }
+        for (const d of await indexedDB.databases()) {
+          if (!d.name) continue;
+          const db = await new Promise<IDBDatabase>((res, rej) => {
+            const r = indexedDB.open(d.name!);
+            r.onsuccess = () => res(r.result);
+            r.onerror = () => rej(r.error);
+          });
+          for (const name of Array.from(db.objectStoreNames)) {
+            const rows = await new Promise<unknown[]>((res, rej) => {
+              const r = db.transaction(name, 'readonly').objectStore(name).getAll();
+              r.onsuccess = () => res(r.result as unknown[]);
+              r.onerror = () => rej(r.error);
+            });
+            out.idb.push({ db: d.name, store: name, rows });
+          }
+          db.close();
+        }
+        for (const name of await caches.keys()) {
+          const c = await caches.open(name);
+          for (const req of await c.keys()) {
+            const r = await c.match(req);
+            out.caches.push({ cache: name, url: req.url, body: r ? await r.text() : '' });
+          }
+        }
+        out.workers = (await navigator.serviceWorker?.getRegistrations?.())?.length ?? 0;
+        return out;
+      });
+
+      // Non-vacuous inputs: real traffic, a real queue in IndexedDB, real documents.
+      expect(seen.length, 'network responses captured').toBeGreaterThan(5);
+      expect(seen.some((r) => /\/api\/attempts\/[0-9a-f-]{36}$/.test(r.url))).toBe(true);
+      expect(seen.some((r) => r.url.includes('/answers'))).toBe(true);
+      expect(store.idb.flatMap((d) => d.rows).length, 'IndexedDB rows').toBeGreaterThan(0);
+      expect(ssr.length).toBeGreaterThan(1000);
+
+      // 5. The assertions.
+      const surfaces: Array<[string, string]> = [
+        ...seen.map((r): [string, string] => [`response ${r.url}`, r.text]),
+        ['SSR document', ssr],
+        ['rendered DOM', dom],
+        ['localStorage', JSON.stringify(store.local)],
+        ['sessionStorage', JSON.stringify(store.session)],
+        ['IndexedDB', JSON.stringify(store.idb)],
+        ['Cache Storage', JSON.stringify(store.caches)],
+      ];
+      const leaks = surfaces.flatMap(([where, text]) => [
+        ...hits(text).map((n) => `${where}: value ${n}`),
+        // Field names are checked on JSON data and storage; HTML/RSC/JS carry the UI copy dictionary (keys like "correct"), so they get the value checks only.
+        ...(where.startsWith('response') &&
+        !/json/.test(seen.find((r) => `response ${r.url}` === where)?.ct ?? '')
+          ? []
+          : keyHits(text).map((k) => `${where}: field "${k}"`)),
+      ]);
+      expect(leaks).toEqual([]);
+      expect(await page.locator('[data-correct]').count(), 'no data-correct in the DOM').toBe(0);
+
+      // 6. reveal and practice check refuse a question that is in the open attempt (PRD G.9, K.7).
+      const open = mcqs.find((m) => !m.examOnly)!;
+      const headers = { origin: BASE, 'content-type': 'application/json' };
+      const reveal = await page.request.post(`/api/questions/${open.publicCode}/reveal`, {
+        headers,
+        data: {},
+      });
+      expect(reveal.status()).toBe(409);
+      expect(await reveal.json()).toMatchObject({ code: 'IN_EXAM' });
+      const check = await page.request.post('/api/practice/check', {
+        headers,
+        data: { publicCode: open.publicCode, versionNo: open.vno, selectedPosition: 1 },
+      });
+      expect(check.status()).toBe(409);
+      expect(await check.json()).toMatchObject({ code: 'IN_EXAM' });
+
+      // 7. Detector self-check: after submitting, the review DOES contain the explanations the needles describe.
+      // Walk to the last question, where the runner shows its own Submit button (the grid dialog's Submit is covered in the exam suite).
+      const submitBtn = page.getByRole('button', { name: bn.student.exams.runner.submit });
+      for (let i = 0; i < mcqs.length && !(await submitBtn.isVisible()); i++)
+        await page.getByRole('button', { name: bn.student.exams.runner.next }).click();
+      await submitBtn.click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: bn.student.exams.submitSheet.confirm })
+        .click({ timeout: 20_000 });
+      await page.waitForURL(/\/result$/, { timeout: 60_000 });
+      const review = await page.request.get(`/api/attempts/${attemptId}/review?limit=50`);
+      expect(review.status()).toBe(200);
+      const reviewText = await review.text();
+      expect(
+        hits(reviewText).length,
+        'the detector finds what the review legitimately shows',
+      ).toBeGreaterThan(0);
+      expect(
+        keyHits(reviewText).length + (reviewText.includes('correctIndex') ? 1 : 0),
+      ).toBeGreaterThan(0);
+      await ctx.close();
+    } finally {
+      await cleanupExamArtifacts(golden.keys); // the import rollback below cannot delete questions an exam still pins
+    }
   });
 
   // Last: removes everything the suite imported, through the real rollback (versions are immutable, so no raw DELETE).
