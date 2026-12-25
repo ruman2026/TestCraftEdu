@@ -71,4 +71,3 @@ export async function recordPracticeAnswer(
       "goalMet" = "DailyActivity"."goalMet"
         OR "DailyActivity"."answered" + 1 >= (SELECT "dailyGoal" FROM "User" WHERE id = ${a.userId}::uuid)`;
 }
-

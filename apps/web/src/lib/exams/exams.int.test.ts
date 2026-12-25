@@ -84,9 +84,15 @@ async function begin(user = student, device = DEV_A, over: Partial<Custom> = {},
   if (s.status !== 200) throw new Error(`start failed ${JSON.stringify(s)}`);
   return { examId, attemptId: s.body.attemptId };
 }
-async function state(attemptId: string, user = student, device = DEV_A, now = T0): Promise<AttemptStateDTO> {
+async function state(
+  attemptId: string,
+  user = student,
+  device = DEV_A,
+  now = T0,
+): Promise<AttemptStateDTO> {
   const r = await loadAttempt(prisma, user, attemptId, device, now);
-  if (r.status !== 200 || r.body.kind !== 'IN_PROGRESS') throw new Error(`load ${JSON.stringify(r)}`);
+  if (r.status !== 200 || r.body.kind !== 'IN_PROGRESS')
+    throw new Error(`load ${JSON.stringify(r)}`);
   return r.body;
 }
 /** The option key whose printed position is `position` for an item (test-side lookup of the server snapshot). */
@@ -121,7 +127,13 @@ const save = (
   );
 const submit = (
   attemptId: string,
-  o: { device?: string; epoch?: number; now?: Date; reason?: 'USER' | 'TIMER'; entries?: ReturnType<typeof entry>[] } = {},
+  o: {
+    device?: string;
+    epoch?: number;
+    now?: Date;
+    reason?: 'USER' | 'TIMER';
+    entries?: ReturnType<typeof entry>[];
+  } = {},
 ) =>
   submitAttempt(
     prisma,
@@ -145,12 +157,16 @@ describe('custom exam creation (PRD C.9, G.10, D.3.1)', () => {
       where: { id: examId },
       include: { questions: { include: { question: true } } },
     });
-    expect(exam).toMatchObject({ kind: 'CUSTOM', ownerType: 'STUDENT', ranked: false, status: 'PUBLISHED' });
+    expect(exam).toMatchObject({
+      kind: 'CUSTOM',
+      ownerType: 'STUDENT',
+      ranked: false,
+      status: 'PUBLISHED',
+    });
     expect(exam.createdById).toBe(student.id);
     const codes = exam.questions.map((q) => q.question.publicCode);
     for (const bad of [DRAFT, SAMPLE, EXAM_ONLY]) expect(codes).not.toContain(mcqCode(bad));
-    for (const q of exam.questions)
-      expect(q.questionVersionId).toBe(q.question.currentVersionId);
+    for (const q of exam.questions) expect(q.questionVersionId).toBe(q.question.currentVersionId);
   });
 
   it('a passage block is whole or absent, in stimulusOrder, at every count', async () => {
@@ -173,12 +189,19 @@ describe('custom exam creation (PRD C.9, G.10, D.3.1)', () => {
   });
 
   it('a pool smaller than requested is POOL_TOO_SMALL with the real count', async () => {
-    const r = await createCustomExam(prisma, student, { ...CUSTOM, chapters: ['c1'], count: 60 }, T0);
+    const r = await createCustomExam(
+      prisma,
+      student,
+      { ...CUSTOM, chapters: ['c1'], count: 60 },
+      T0,
+    );
     expect(r).toMatchObject({ status: 422, code: 'POOL_TOO_SMALL', available: 22 });
   });
 
   it('guests get 401; unknown chapters 404', async () => {
-    expect((await createCustomExam(prisma, null, { ...CUSTOM, chapters: ['c1'] }, T0)).status).toBe(401);
+    expect((await createCustomExam(prisma, null, { ...CUSTOM, chapters: ['c1'] }, T0)).status).toBe(
+      401,
+    );
     expect(
       (await createCustomExam(prisma, student, { ...CUSTOM, chapters: ['c99'] }, T0)).status,
     ).toBe(404);
@@ -188,13 +211,24 @@ describe('custom exam creation (PRD C.9, G.10, D.3.1)', () => {
     const r = await createBoardPaperExam(
       prisma,
       student,
-      { body: 'dhaka', year: 2025, subject: 'physics', paper: 'p1', section: 'mcq', negativeMarks: 0 },
+      {
+        body: 'dhaka',
+        year: 2025,
+        subject: 'physics',
+        paper: 'p1',
+        section: 'mcq',
+        negativeMarks: 0,
+      },
       T0,
     );
     if (r.status !== 201) throw new Error(JSON.stringify(r));
     expect(r.body.questionCount).toBe(22);
     const exam = await prisma.exam.findUniqueOrThrow({ where: { id: r.body.examId } });
-    expect(exam).toMatchObject({ kind: 'BOARD_PAPER', shuffleQuestions: false, shuffleOptions: false });
+    expect(exam).toMatchObject({
+      kind: 'BOARD_PAPER',
+      shuffleQuestions: false,
+      shuffleOptions: false,
+    });
     expect(exam.examSourceId).not.toBeNull();
     const s = await startAttempt(prisma, student, { examId: exam.id, deviceId: DEV_A }, null, T0);
     if (s.status !== 200) throw new Error('start');
@@ -210,7 +244,12 @@ describe('start attempt: the snapshot (PRD D.6, G.1, G.2, G.4)', () => {
       where: { id: attemptId },
       include: { items: true, events: true },
     });
-    expect(a).toMatchObject({ status: 'IN_PROGRESS', attemptNo: 1, leaseEpoch: 1, activeDeviceId: DEV_A });
+    expect(a).toMatchObject({
+      status: 'IN_PROGRESS',
+      attemptNo: 1,
+      leaseEpoch: 1,
+      activeDeviceId: DEV_A,
+    });
     expect(a.deadlineAt.getTime() - a.startedAt.getTime()).toBe(20 * 60_000);
     expect(a.events.map((e) => e.type)).toEqual(['START']);
     const eq = await prisma.examQuestion.findMany({ where: { examId } });
@@ -244,7 +283,9 @@ describe('start attempt: the snapshot (PRD D.6, G.1, G.2, G.4)', () => {
     await expect(
       prisma.attemptItem.update({ where: { id: item.id }, data: { position: 99 } }),
     ).rejects.toThrow(/immutable/);
-    await expect(prisma.attemptItem.delete({ where: { id: item.id } })).rejects.toThrow(/immutable/);
+    await expect(prisma.attemptItem.delete({ where: { id: item.id } })).rejects.toThrow(
+      /immutable/,
+    );
   });
 
   it('a second start of the same exam resumes the open attempt (one open attempt per exam)', async () => {
@@ -255,13 +296,17 @@ describe('start attempt: the snapshot (PRD D.6, G.1, G.2, G.4)', () => {
       startAttempt(prisma, student, { examId, deviceId: DEV_A }, null, at(6)),
       startAttempt(prisma, student, { examId, deviceId: DEV_B }, null, at(6)),
     ]);
-    expect(x.status === 200 && y.status === 200 && x.body.attemptId === y.body.attemptId).toBe(true);
+    expect(x.status === 200 && y.status === 200 && x.body.attemptId === y.body.attemptId).toBe(
+      true,
+    );
     expect(await prisma.examAttempt.count({ where: { examId } })).toBe(1);
   });
 
   it('another student cannot start or read it', async () => {
     const { examId, attemptId } = await begin();
-    expect((await startAttempt(prisma, other, { examId, deviceId: DEV_A }, null, T0)).status).toBe(404);
+    expect((await startAttempt(prisma, other, { examId, deviceId: DEV_A }, null, T0)).status).toBe(
+      404,
+    );
     expect((await loadAttempt(prisma, other, attemptId, DEV_A, T0)).status).toBe(403);
     expect((await loadAttempt(prisma, null, attemptId, DEV_A, T0)).status).toBe(401);
   });
@@ -280,11 +325,23 @@ describe('zero leak while IN_PROGRESS (PRD G.9, N.7)', () => {
     );
     for (const id of keyIds) expect(json).not.toContain(id);
     expect(json).not.toContain(MARK); // every explanation / option-note string of the world starts with GOLD-
-    expect(json).not.toMatch(/"(correct\w*|isCorrect|answer\w*|explanation\w*|awardedMarks|optionOrder)"/i);
+    expect(json).not.toMatch(
+      /"(correct\w*|isCorrect|answer\w*|explanation\w*|awardedMarks|optionOrder)"/i,
+    );
     for (const item of st.items) {
       expect(item.options.map((o) => o.key)).toEqual(['k1', 'k2', 'k3', 'k4']);
       expect(Object.keys(item).sort()).toEqual(
-        ['itemId', 'language', 'marks', 'mcqFormat', 'negativeMarks', 'options', 'position', 'stemHtml', 'stimulus'].sort(),
+        [
+          'itemId',
+          'language',
+          'marks',
+          'mcqFormat',
+          'negativeMarks',
+          'options',
+          'position',
+          'stemHtml',
+          'stimulus',
+        ].sort(),
       );
     }
     // The next responses (save ack) are equally clean.
@@ -301,16 +358,22 @@ describe('zero leak while IN_PROGRESS (PRD G.9, N.7)', () => {
       select: { question: { select: { publicCode: true } } },
     });
     const code = items[0]?.question.publicCode as string;
-    expect(await revealQuestion(prisma, code, { user: student, guest: null, ipScopeKey: 'ip' })).toMatchObject({
+    expect(
+      await revealQuestion(prisma, code, { user: student, guest: null, ipScopeKey: 'ip' }),
+    ).toMatchObject({
       status: 409,
       code: 'IN_EXAM',
     });
     expect(
-      await checkPracticeAnswer(prisma, { publicCode: code, versionNo: 1, selectedPosition: 3 }, {
-        user: student,
-        guest: null,
-        ipScopeKey: 'ip',
-      }),
+      await checkPracticeAnswer(
+        prisma,
+        { publicCode: code, versionNo: 1, selectedPosition: 3 },
+        {
+          user: student,
+          guest: null,
+          ipScopeKey: 'ip',
+        },
+      ),
     ).toMatchObject({ status: 409, code: 'IN_EXAM' });
     // Another student is not locked out.
     expect(
@@ -325,7 +388,10 @@ describe('zero leak while IN_PROGRESS (PRD G.9, N.7)', () => {
 
   it('result and review refuse while the attempt is open', async () => {
     const { attemptId } = await begin();
-    expect(await loadResult(prisma, student, attemptId)).toMatchObject({ status: 409, code: 'NOT_FINISHED' });
+    expect(await loadResult(prisma, student, attemptId)).toMatchObject({
+      status: 409,
+      code: 'NOT_FINISHED',
+    });
     expect(await loadReview(prisma, student, attemptId, { after: 0, limit: 50 })).toMatchObject({
       status: 409,
       code: 'NOT_FINISHED',
@@ -340,7 +406,10 @@ describe('save answers: seq guard and idempotency (PRD G.6)', () => {
     const [a, b] = st.items;
     if (!a || !b) throw new Error('items');
     const r1 = await save(attemptId, [entry(a.itemId, 'k1', 1), entry(b.itemId, 'k2', 2)]);
-    expect(r1).toMatchObject({ status: 200, body: { ackSeq: 2, status: 'IN_PROGRESS', rejected: [] } });
+    expect(r1).toMatchObject({
+      status: 200,
+      body: { ackSeq: 2, status: 'IN_PROGRESS', rejected: [] },
+    });
     // a stale seq changes nothing, a newer one wins, repeats are harmless
     await save(attemptId, [entry(a.itemId, 'k4', 1)]);
     await save(attemptId, [entry(a.itemId, 'k3', 3)]);
@@ -374,7 +443,10 @@ describe('save answers: seq guard and idempotency (PRD G.6)', () => {
     const { attemptId } = await begin();
     const first = (await state(attemptId)).items[0];
     if (!first) throw new Error('item');
-    const item = await prisma.attemptItem.findUniqueOrThrow({ where: { id: first.itemId }, select: { optionOrder: true } });
+    const item = await prisma.attemptItem.findUniqueOrThrow({
+      where: { id: first.itemId },
+      select: { optionOrder: true },
+    });
     const r = await save(attemptId, [entry(first.itemId, item.optionOrder[0] as string, 1)]);
     // zod would reject at the route; the service treats anything not k1..k6 as BAD_KEY
     expect(r).toMatchObject({ status: 200, body: { rejected: [{ code: 'BAD_KEY' }] } });
@@ -399,22 +471,45 @@ describe('Single Active Device Lease (PRD G.7.1, G.12 #5a)', () => {
     expect(claim.body.saved.find((s) => s.itemId === first.itemId)?.optionKey).toBe('k2');
 
     // the old device: stale epoch AND stale device id
-    expect(await save(attemptId, [entry(first.itemId, 'k4', 9)], { device: DEV_A, epoch: 1, now: at(95) })).toMatchObject({
+    expect(
+      await save(attemptId, [entry(first.itemId, 'k4', 9)], {
+        device: DEV_A,
+        epoch: 1,
+        now: at(95),
+      }),
+    ).toMatchObject({
       status: 409,
       code: 'DEVICE_SUPERSEDED',
     });
-    expect(await save(attemptId, [entry(first.itemId, 'k4', 9)], { device: DEV_A, epoch: 2, now: at(95) })).toMatchObject({
+    expect(
+      await save(attemptId, [entry(first.itemId, 'k4', 9)], {
+        device: DEV_A,
+        epoch: 2,
+        now: at(95),
+      }),
+    ).toMatchObject({
       status: 409,
     });
     // ...even with the new epoch number but the wrong device the write is refused; nothing was written
-    expect((await state(attemptId, student, DEV_B)).saved.find((s) => s.itemId === first.itemId)?.optionKey).toBe('k2');
+    expect(
+      (await state(attemptId, student, DEV_B)).saved.find((s) => s.itemId === first.itemId)
+        ?.optionKey,
+    ).toBe('k2');
     expect(await submit(attemptId, { device: DEV_A, epoch: 1, now: at(100) })).toMatchObject({
       status: 409,
       code: 'DEVICE_SUPERSEDED',
     });
     // the new device writes with a fresh seq counter from 1
-    expect(await save(attemptId, [entry(first.itemId, 'k3', 1)], { device: DEV_B, epoch: 2, now: at(100) })).toMatchObject({ status: 200 });
-    const events = (await prisma.attemptEvent.findMany({ where: { attemptId } })).map((e) => e.type);
+    expect(
+      await save(attemptId, [entry(first.itemId, 'k3', 1)], {
+        device: DEV_B,
+        epoch: 2,
+        now: at(100),
+      }),
+    ).toMatchObject({ status: 200 });
+    const events = (await prisma.attemptEvent.findMany({ where: { attemptId } })).map(
+      (e) => e.type,
+    );
     expect(events).toContain('DEVICE_CLAIMED');
     expect(events.filter((t) => t === 'DEVICE_SUPERSEDED_WRITE')).toHaveLength(3);
   });
@@ -457,7 +552,13 @@ describe('submit and scoring (PRD D.6, G.11, G.12 #5)', () => {
     expect(s3.status).toBe(200);
 
     const a = await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } });
-    expect(a).toMatchObject({ status: 'SUBMITTED', correctCount: 4, wrongCount: 3, unansweredCount: 3, submitSource: 'USER' });
+    expect(a).toMatchObject({
+      status: 'SUBMITTED',
+      correctCount: 4,
+      wrongCount: 3,
+      unansweredCount: 3,
+      submitSource: 'USER',
+    });
     expect(Number(a.scoreTotal)).toBe(4 - 0.75);
     expect(a.finalizedAt).not.toBeNull();
 
@@ -467,7 +568,9 @@ describe('submit and scoring (PRD D.6, G.11, G.12 #5)', () => {
     expect(states.filter((s) => s.lastWasCorrect === true)).toHaveLength(4);
     const mistakes = await prisma.mistakeEntry.findMany({ where: { userId: student.id } });
     expect(mistakes).toHaveLength(3);
-    expect(mistakes.every((m) => m.wrongCount === 1 && m.lastSource === 'EXAM' && m.status === 'ACTIVE')).toBe(true);
+    expect(
+      mistakes.every((m) => m.wrongCount === 1 && m.lastSource === 'EXAM' && m.status === 'ACTIVE'),
+    ).toBe(true);
     const day = await prisma.dailyActivity.findMany({ where: { userId: student.id } });
     expect(day).toHaveLength(1);
     expect(day[0]).toMatchObject({ answered: 7, correct: 4 });
@@ -475,7 +578,15 @@ describe('submit and scoring (PRD D.6, G.11, G.12 #5)', () => {
 
     const res = await loadResult(prisma, student, attemptId, at(400));
     if (res.status !== 200 || res.body.state !== 'READY') throw new Error('result');
-    expect(res.body).toMatchObject({ scoreTotal: 3.25, maxScore: 10, correctCount: 4, wrongCount: 3, unansweredCount: 3, negativeTotal: 0.75, mayUpdate: false });
+    expect(res.body).toMatchObject({
+      scoreTotal: 3.25,
+      maxScore: 10,
+      correctCount: 4,
+      wrongCount: 3,
+      unansweredCount: 3,
+      negativeTotal: 0.75,
+      mayUpdate: false,
+    });
     expect(res.body.chapters[0]).toMatchObject({ total: 10, correct: 4 });
   });
 
@@ -523,15 +634,27 @@ describe('deadline, grace and sweeper (PRD G.8, G.12 #2-#4)', () => {
     if (!it) throw new Error('item');
     await save(full.attemptId, [entry(it.itemId, await keyAt(it.itemId, 3), 1)], { now: at(100) });
     // before deadline + grace nothing happens
-    expect(await sweepExpiredAttempts(prisma, at(20 * 60 + 29))).toMatchObject({ autoSubmitted: 0 });
+    expect(await sweepExpiredAttempts(prisma, at(20 * 60 + 29))).toMatchObject({
+      autoSubmitted: 0,
+    });
     const r = await sweepExpiredAttempts(prisma, at(20 * 60 + 31));
     expect(r.autoSubmitted).toBe(2);
     const a1 = await prisma.examAttempt.findUniqueOrThrow({ where: { id: full.attemptId } });
     const a2 = await prisma.examAttempt.findUniqueOrThrow({ where: { id: empty.attemptId } });
-    expect(a1).toMatchObject({ status: 'AUTO_SUBMITTED', submitSource: 'AUTO_SERVER_SWEEP', correctCount: 1 });
-    expect(a2).toMatchObject({ status: 'EXPIRED_EMPTY', scoreTotal: expect.anything(), correctCount: 0 });
+    expect(a1).toMatchObject({
+      status: 'AUTO_SUBMITTED',
+      submitSource: 'AUTO_SERVER_SWEEP',
+      correctCount: 1,
+    });
+    expect(a2).toMatchObject({
+      status: 'EXPIRED_EMPTY',
+      scoreTotal: expect.anything(),
+      correctCount: 0,
+    });
     // running the sweeper again does nothing (idempotent)
-    expect(await sweepExpiredAttempts(prisma, at(20 * 60 + 40))).toMatchObject({ autoSubmitted: 0 });
+    expect(await sweepExpiredAttempts(prisma, at(20 * 60 + 40))).toMatchObject({
+      autoSubmitted: 0,
+    });
   });
 
   it('ranked attempts are strict: late entries are rejected and logged, and finalized at once', async () => {
@@ -544,11 +667,22 @@ describe('deadline, grace and sweeper (PRD G.8, G.12 #2-#4)', () => {
     const a = await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } });
     expect(a).toMatchObject({ status: 'AUTO_SUBMITTED', correctCount: 1 });
     expect(a.finalizedAt).not.toBeNull();
-    const it2 = (await prisma.attemptItem.findFirstOrThrow({ where: { attemptId, id: { not: it.itemId } } })).id;
-    const late = await save(attemptId, [entry(it2, await keyAt(it2, 3), 2, at(10).getTime())], { now: at(20 * 60 + 60) });
-    expect(late).toMatchObject({ status: 200, body: { status: 'AUTO_SUBMITTED', rejected: [{ code: 'LATE' }] } });
-    expect((await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).correctCount).toBe(1);
-    expect((await prisma.attemptEvent.findMany({ where: { attemptId } })).map((e) => e.type)).toContain('LATE_REJECTED');
+    const it2 = (
+      await prisma.attemptItem.findFirstOrThrow({ where: { attemptId, id: { not: it.itemId } } })
+    ).id;
+    const late = await save(attemptId, [entry(it2, await keyAt(it2, 3), 2, at(10).getTime())], {
+      now: at(20 * 60 + 60),
+    });
+    expect(late).toMatchObject({
+      status: 200,
+      body: { status: 'AUTO_SUBMITTED', rejected: [{ code: 'LATE' }] },
+    });
+    expect(
+      (await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).correctCount,
+    ).toBe(1);
+    expect(
+      (await prisma.attemptEvent.findMany({ where: { attemptId } })).map((e) => e.type),
+    ).toContain('LATE_REJECTED');
   });
 
   it('unranked late sync: EXPIRED_EMPTY becomes AUTO_SUBMITTED, a wrong phone clock does not matter, the same batch x3 scores once', async () => {
@@ -571,19 +705,32 @@ describe('deadline, grace and sweeper (PRD G.8, G.12 #2-#4)', () => {
     ];
     const now = at(20 * 60 + 300);
     const r1 = await save(attemptId, batch, { now });
-    expect(r1).toMatchObject({ status: 200, body: { status: 'AUTO_SUBMITTED', rejected: [{ code: 'LATE' }] } });
+    expect(r1).toMatchObject({
+      status: 200,
+      body: { status: 'AUTO_SUBMITTED', rejected: [{ code: 'LATE' }] },
+    });
     await save(attemptId, batch, { now: at(20 * 60 + 301) });
     await save(attemptId, batch, { now: at(20 * 60 + 302) });
 
     a = await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } });
-    expect(a).toMatchObject({ status: 'AUTO_SUBMITTED', lateSyncApplied: true, correctCount: 1, wrongCount: 1, unansweredCount: a.unansweredCount });
+    expect(a).toMatchObject({
+      status: 'AUTO_SUBMITTED',
+      lateSyncApplied: true,
+      correctCount: 1,
+      wrongCount: 1,
+      unansweredCount: a.unansweredCount,
+    });
     const states = await prisma.userQuestionState.findMany({ where: { userId: student.id } });
     expect(states).toHaveLength(2);
     expect(states.every((s) => s.attempts === 1)).toBe(true);
-    expect(await prisma.mistakeEntry.findMany({ where: { userId: student.id } })).toMatchObject([{ wrongCount: 1 }]);
+    expect(await prisma.mistakeEntry.findMany({ where: { userId: student.id } })).toMatchObject([
+      { wrongCount: 1 },
+    ]);
     const day = await prisma.dailyActivity.findFirstOrThrow({ where: { userId: student.id } });
     expect(day).toMatchObject({ answered: 2, correct: 1 });
-    const events = (await prisma.attemptEvent.findMany({ where: { attemptId } })).map((e) => e.type);
+    const events = (await prisma.attemptEvent.findMany({ where: { attemptId } })).map(
+      (e) => e.type,
+    );
     expect(events.filter((t) => t === 'LATE_APPLIED')).toHaveLength(1);
 
     // the result page says it may still update
@@ -594,9 +741,18 @@ describe('deadline, grace and sweeper (PRD G.8, G.12 #2-#4)', () => {
     // after the window the sweeper finalizes; later entries are rejected and the attempt never reopens
     const sw = await sweepExpiredAttempts(prisma, at(20 * 60 + 15 * 60 + 5));
     expect(sw.finalized).toBe(1);
-    const closed = await save(attemptId, [entry(i3.itemId, await keyAt(i3.itemId, 3), 4, at(300).getTime())], { now: at(20 * 60 + 15 * 60 + 10) });
-    expect(closed).toMatchObject({ status: 200, body: { status: 'AUTO_SUBMITTED', rejected: [{ code: 'LATE' }] } });
-    expect((await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).correctCount).toBe(1);
+    const closed = await save(
+      attemptId,
+      [entry(i3.itemId, await keyAt(i3.itemId, 3), 4, at(300).getTime())],
+      { now: at(20 * 60 + 15 * 60 + 10) },
+    );
+    expect(closed).toMatchObject({
+      status: 200,
+      body: { status: 'AUTO_SUBMITTED', rejected: [{ code: 'LATE' }] },
+    });
+    expect(
+      (await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).correctCount,
+    ).toBe(1);
   });
 
   it('an answer changed by a late sync moves student state by the difference only', async () => {
@@ -606,28 +762,38 @@ describe('deadline, grace and sweeper (PRD G.8, G.12 #2-#4)', () => {
     await save(attemptId, [entry(i1.itemId, await keyAt(i1.itemId, 1), 1)], { now: at(100) }); // wrong
     await sweepExpiredAttempts(prisma, at(20 * 60 + 31));
     expect(await prisma.mistakeEntry.count({ where: { userId: student.id } })).toBe(1);
-    await save(attemptId, [entry(i1.itemId, await keyAt(i1.itemId, 3), 2, at(110).getTime())], { now: at(20 * 60 + 100) });
+    await save(attemptId, [entry(i1.itemId, await keyAt(i1.itemId, 3), 2, at(110).getTime())], {
+      now: at(20 * 60 + 100),
+    });
     const a = await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } });
     expect(a).toMatchObject({ correctCount: 1, wrongCount: 0 });
     const q = await prisma.userQuestionState.findFirstOrThrow({ where: { userId: student.id } });
     expect(q).toMatchObject({ attempts: 1, correctCount: 1, lastWasCorrect: true });
-    expect(await prisma.mistakeEntry.findFirstOrThrow({ where: { userId: student.id } })).toMatchObject({ wrongCount: 1, status: 'REMOVED' });
+    expect(
+      await prisma.mistakeEntry.findFirstOrThrow({ where: { userId: student.id } }),
+    ).toMatchObject({ wrongCount: 1, status: 'REMOVED' });
   });
 
   it('a save after deadline + grace on an open attempt settles it first (no sweeper needed)', async () => {
     const { attemptId } = await begin();
     const it = (await state(attemptId)).items[0];
     if (!it) throw new Error('item');
-    const r = await save(attemptId, [entry(it.itemId, 'k1', 1, at(10).getTime())], { now: at(20 * 60 + 100) });
+    const r = await save(attemptId, [entry(it.itemId, 'k1', 1, at(10).getTime())], {
+      now: at(20 * 60 + 100),
+    });
     expect(r).toMatchObject({ status: 200, body: { status: 'AUTO_SUBMITTED' } });
-    expect((await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).wrongCount).toBe(1);
+    expect(
+      (await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).wrongCount,
+    ).toBe(1);
   });
 
   it('claim is refused after deadline + grace', async () => {
     const { attemptId } = await begin();
     const r = await claimDevice(prisma, student, attemptId, DEV_B, at(20 * 60 + 100));
     expect(r.status === 200 && r.body.kind === 'FINISHED').toBe(true);
-    expect((await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).leaseEpoch).toBe(1);
+    expect(
+      (await prisma.examAttempt.findUniqueOrThrow({ where: { id: attemptId } })).leaseEpoch,
+    ).toBe(1);
   });
 });
 

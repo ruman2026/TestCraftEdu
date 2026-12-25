@@ -104,25 +104,51 @@ describe('selectForExam (PRD G.10)', () => {
     expect(r.overshot).toBe(false);
   });
   it('takes a block whole, in stimulusOrder, or not at all', () => {
-    const pool = [cand('s1'), cand('p2', 'G', 2), cand('p1', 'G', 1), cand('p3', 'G', 3), cand('s2')];
+    const pool = [
+      cand('s1'),
+      cand('p2', 'G', 2),
+      cand('p1', 'G', 1),
+      cand('p3', 'G', 3),
+      cand('s2'),
+    ];
     // 4 wanted: s1, the block fits (4 total) in stimulusOrder, s2 would be the fifth and is left out
     expect(selectForExam(pool, 4).ids).toEqual(['s1', 'p1', 'p2', 'p3']);
     // 2 wanted: the block does not fit and never splits; s1 and s2 fill the count
     expect(selectForExam(pool, 2).ids).toEqual(['s1', 's2']);
   });
   it('may overshoot by at most two to keep a block intact, then says so', () => {
-    const pool = [cand('s1'), cand('s2'), cand('p1', 'G', 1), cand('p2', 'G', 2), cand('p3', 'G', 3)];
+    const pool = [
+      cand('s1'),
+      cand('s2'),
+      cand('p1', 'G', 1),
+      cand('p2', 'G', 2),
+      cand('p3', 'G', 3),
+    ];
     const r = selectForExam(pool, 3);
     expect(r.ids).toEqual(['s1', 's2', 'p1', 'p2', 'p3']);
     expect(r.overshot).toBe(true);
     // a block of 4 would overshoot 3 by more than 2: not taken
-    const big = [cand('s1'), cand('s2'), cand('b1', 'B', 1), cand('b2', 'B', 2), cand('b3', 'B', 3), cand('b4', 'B', 4)];
+    const big = [
+      cand('s1'),
+      cand('s2'),
+      cand('b1', 'B', 1),
+      cand('b2', 'B', 2),
+      cand('b3', 'B', 3),
+      cand('b4', 'B', 4),
+    ];
     const r2 = selectForExam(big, 3);
     expect(r2.ids).toEqual(['s1', 's2']);
     expect(r2.ids).not.toContain('b1');
   });
   it('never splits a block, whatever the count', () => {
-    const pool = [cand('p1', 'G', 1), cand('p2', 'G', 2), cand('p3', 'G', 3), cand('s1'), cand('s2'), cand('s3')];
+    const pool = [
+      cand('p1', 'G', 1),
+      cand('p2', 'G', 2),
+      cand('p3', 'G', 3),
+      cand('s1'),
+      cand('s2'),
+      cand('s3'),
+    ];
     for (let n = 1; n <= 6; n++) {
       const ids = selectForExam(pool, n).ids;
       const inBlock = ids.filter((i) => i.startsWith('p'));

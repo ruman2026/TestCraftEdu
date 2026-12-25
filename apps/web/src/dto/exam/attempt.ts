@@ -139,9 +139,7 @@ export function toSavedAnswers(
 
 const deviceId = z.string().min(8).max(64);
 
-export const startAttemptInput = z
-  .object({ examId: z.uuid(), deviceId })
-  .strict();
+export const startAttemptInput = z.object({ examId: z.uuid(), deviceId }).strict();
 
 export const claimDeviceInput = z.object({ deviceId }).strict();
 
@@ -189,9 +187,7 @@ export const saveResultSchema = z
     /** Entries that could not apply (unknown item or key); the others still did. */
     rejected: z
       .array(
-        z
-          .object({ itemId: z.string(), code: z.enum(['BAD_ITEM', 'BAD_KEY', 'LATE']) })
-          .strict(),
+        z.object({ itemId: z.string(), code: z.enum(['BAD_ITEM', 'BAD_KEY', 'LATE']) }).strict(),
       )
       .max(SAVE_BATCH_MAX),
   })

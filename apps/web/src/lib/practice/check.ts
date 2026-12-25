@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@hsc/db';
+import type { PrismaClient } from '@hsc/db';
 import { PUBLIC_QUESTION_WHERE } from '@/dto/public/questions';
 import {
   gradeAnswer,
@@ -9,7 +9,7 @@ import {
 } from '@/dto/student/practice-check';
 import { authorize, type AuthUser } from '../auth/authorize';
 import { hasOpenAttemptWith } from '../reveal/reveal';
-import { consumeGuestBudget, dhakaDay, type GuestIdentity } from '../reveal/guest-limits';
+import { consumeGuestBudget, type GuestIdentity } from '../reveal/guest-limits';
 import { recordPracticeAnswer } from './record';
 import { loadPracticeSettings } from './settings';
 
@@ -35,7 +35,6 @@ export interface PracticeCaller {
 }
 
 export { recordPracticeAnswer };
-type Tx = Prisma.TransactionClient;
 
 export async function checkPracticeAnswer(
   prisma: PrismaClient,

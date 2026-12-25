@@ -31,31 +31,22 @@ import { loadExamSettings, type ExamSettings } from './settings';
 type Tx = Prisma.TransactionClient;
 
 export type Fail<C extends string, S extends number> = { status: S; code: C };
-type Common =
-  | Fail<'LOGIN_REQUIRED', 401>
-  | Fail<'FORBIDDEN', 403>
-  | Fail<'NOT_FOUND', 404>;
+type Common = Fail<'LOGIN_REQUIRED', 401> | Fail<'FORBIDDEN', 403> | Fail<'NOT_FOUND', 404>;
 
 export type StartOutcome =
   | { status: 200; body: StartResultDTO }
   | Common
   | Fail<'EXAM_CLOSED' | 'NOT_OPEN_YET' | 'ATTEMPTS_USED', 409>;
 
-export type LoadOutcome =
-  | { status: 200; body: AttemptStateDTO | AttemptFinishedDTO }
-  | Common;
+export type LoadOutcome = { status: 200; body: AttemptStateDTO | AttemptFinishedDTO } | Common;
 
 export type ClaimOutcome = LoadOutcome | Fail<'NOT_IN_PROGRESS', 409>;
 
 export type SaveOutcome =
-  | { status: 200; body: SaveResultDTO }
-  | Common
-  | Fail<'DEVICE_SUPERSEDED', 409>;
+  { status: 200; body: SaveResultDTO } | Common | Fail<'DEVICE_SUPERSEDED', 409>;
 
 export type SubmitOutcome =
-  | { status: 200; body: SubmitResultDTO }
-  | Common
-  | Fail<'DEVICE_SUPERSEDED', 409>;
+  { status: 200; body: SubmitResultDTO } | Common | Fail<'DEVICE_SUPERSEDED', 409>;
 
 const TX_OPTS = { timeout: 20_000, maxWait: 10_000 } as const;
 
@@ -97,7 +88,12 @@ const event = (
   at?: Date,
 ) =>
   tx.attemptEvent.create({
-    data: { attemptId, type, ...(payload !== undefined ? { payload } : {}), ...(at ? { createdAt: at } : {}) },
+    data: {
+      attemptId,
+      type,
+      ...(payload !== undefined ? { payload } : {}),
+      ...(at ? { createdAt: at } : {}),
+    },
     select: { id: true },
   });
 
@@ -245,7 +241,10 @@ export async function startAttempt(
     }
     throw e;
   }
-  return { status: 200, body: startResultSchema.parse({ attemptId, resumed: false, serverNow: iso(now) }) };
+  return {
+    status: 200,
+    body: startResultSchema.parse({ attemptId, resumed: false, serverNow: iso(now) }),
+  };
 }
 
 const resumed = (attemptId: string, now: Date): StartOutcome => ({
@@ -273,7 +272,10 @@ export async function loadAttempt(
 
   const settings = await loadExamSettings(prisma);
   // The deadline passed and the sweeper has not run yet: settle it now so the student never sees a stale open attempt.
-  if (head.status === 'IN_PROGRESS' && now.getTime() > head.deadlineAt.getTime() + graceMs(settings))
+  if (
+    head.status === 'IN_PROGRESS' &&
+    now.getTime() > head.deadlineAt.getTime() + graceMs(settings)
+  )
     await settleExpired(prisma, attemptId, now);
 
   const a = await prisma.examAttempt.findUniqueOrThrow({
@@ -343,7 +345,10 @@ export async function claimDevice(
     return { status: 403, code: 'FORBIDDEN' };
 
   const settings = await loadExamSettings(prisma);
-  if (head.status === 'IN_PROGRESS' && now.getTime() > head.deadlineAt.getTime() + graceMs(settings))
+  if (
+    head.status === 'IN_PROGRESS' &&
+    now.getTime() > head.deadlineAt.getTime() + graceMs(settings)
+  )
     await settleExpired(prisma, attemptId, now);
   // One atomic statement: the new device takes the lease and the epoch moves forward, or nothing changes.
   const claimed = await prisma.$transaction(async (tx) => {
@@ -362,7 +367,8 @@ export async function claimDevice(
       where: { id: attemptId },
       select: { status: true },
     });
-    if (cur && cur.status !== 'IN_PROGRESS') return { status: 200, body: finished(attemptId, cur.status) };
+    if (cur && cur.status !== 'IN_PROGRESS')
+      return { status: 200, body: finished(attemptId, cur.status) };
     return { status: 409, code: 'NOT_IN_PROGRESS' };
   }
   return loadAttempt(prisma, user, attemptId, deviceId, now);
@@ -540,7 +546,13 @@ export async function saveAnswers(
       (a.status === 'AUTO_SUBMITTED' || a.status === 'EXPIRED_EMPTY') &&
       now.getTime() <= a.deadlineAt.getTime() + settings.unrankedLateSyncSeconds * 1000;
     if (!inWindow) {
-      await event(tx, a.id, 'LATE_REJECTED', { entries: input.entries.length, status: a.status }, now);
+      await event(
+        tx,
+        a.id,
+        'LATE_REJECTED',
+        { entries: input.entries.length, status: a.status },
+        now,
+      );
       return reply({
         applied: 0,
         appliedNonNull: 0,
@@ -555,7 +567,10 @@ export async function saveAnswers(
       const becomesAuto = a.status === 'EXPIRED_EMPTY' && late.appliedNonNull > 0;
       await tx.examAttempt.update({
         where: { id: a.id },
-        data: { lateSyncApplied: true, ...(becomesAuto ? { status: 'AUTO_SUBMITTED' as const } : {}) },
+        data: {
+          lateSyncApplied: true,
+          ...(becomesAuto ? { status: 'AUTO_SUBMITTED' as const } : {}),
+        },
         select: { id: true },
       });
       await event(tx, a.id, 'LATE_APPLIED', { applied: late.applied }, now);

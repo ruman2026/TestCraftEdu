@@ -871,6 +871,11 @@ export const en: Dict = {
       loading: 'Loading the exam…',
       error: 'Could not load the exam',
       reference: 'Reference',
+      boardNoMcq: 'This paper has no MCQ section, so it cannot be taken as an exam', // DRAFT
+      loginPrompt: {
+        title: 'Sign in to take an exam',
+        body: 'A free account is needed to take a timed exam and keep your result.',
+      }, // DRAFT (K.4)
       hub: {
         description: 'Timed MCQ exams',
         openTitle: 'Exam in progress',
@@ -937,6 +942,8 @@ export const en: Dict = {
       },
       runner: {
         timeLeft: 'Time left',
+        left: '{time} left', // DRAFT (aria announcement)
+        submitPendingShort: 'Submit pending', // DRAFT
         progress: '{i}/{n}',
         progressLabel: 'Question {i} of {n}',
         saved: 'Saved',
@@ -1009,7 +1016,8 @@ export const en: Dict = {
         reviewAll: 'See all answers',
         practiceMistakes: 'Practise this exam’s mistakes',
         empty: 'No answers were submitted',
-        emptyHint: 'If you reconnect in time, answers given before the deadline can still be added.',
+        emptyHint:
+          'If you reconnect in time, answers given before the deadline can still be added.',
         lateSync: 'Answers sent after you reconnected were added.',
         mayUpdate: 'Some answers may still arrive — this result can change.',
         building: 'Preparing your result…',
@@ -1029,7 +1037,8 @@ export const en: Dict = {
         correctAnswer: 'Correct answer',
         notAnswered: 'Not answered',
         correction: 'The answer to this question was corrected later: correct answer {letter}',
-        correctionPosition: 'The answer to this question was corrected later. See the question page for the current answer.',
+        correctionPosition:
+          'The answer to this question was corrected later. See the question page for the current answer.',
         next: 'Next question',
         more: 'Show more',
         marks: '{n} marks',

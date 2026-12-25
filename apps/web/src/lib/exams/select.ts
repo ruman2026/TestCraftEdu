@@ -70,7 +70,11 @@ export function selectForExam(candidates: readonly Candidate[], target: number):
   let overshot = false;
   units.forEach((u, i) => {
     if (ids.length >= target || taken.has(i)) return;
-    if (u.length > 1 && ids.length + u.length <= target + EXAM_OVERSHOOT_MAX && admissible(u, false)) {
+    if (
+      u.length > 1 &&
+      ids.length + u.length <= target + EXAM_OVERSHOOT_MAX &&
+      admissible(u, false)
+    ) {
       take(i, u);
       overshot = ids.length > target;
     }

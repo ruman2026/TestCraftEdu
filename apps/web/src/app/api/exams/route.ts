@@ -2,7 +2,12 @@ import { type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { currentSession } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/db';
-import { boardExamInput, createBoardPaperExam, createCustomExam, customExamInput } from '@/lib/exams/create';
+import {
+  boardExamInput,
+  createBoardPaperExam,
+  createCustomExam,
+  customExamInput,
+} from '@/lib/exams/create';
 import { generalLimited, readBody, reply } from '@/lib/exams/http';
 
 export const dynamic = 'force-dynamic';

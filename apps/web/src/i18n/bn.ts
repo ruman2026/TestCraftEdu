@@ -878,6 +878,11 @@ export const bn = {
       loading: 'পরীক্ষা আসছে…', // DRAFT (screen readers)
       error: 'পরীক্ষার তথ্য আনা যায়নি', // DRAFT
       reference: 'রেফারেন্স', // DRAFT (K.8)
+      boardNoMcq: 'এই পেপারে MCQ নেই, তাই পরীক্ষা দেওয়া যাবে না', // DRAFT
+      loginPrompt: {
+        title: 'পরীক্ষা দিতে লগ ইন করো',
+        body: 'সময় ধরে পরীক্ষা দিতে আর ফলাফল রাখতে একটা ফ্রি অ্যাকাউন্ট লাগে।',
+      }, // DRAFT (K.4)
       hub: {
         description: 'সময় ধরে MCQ পরীক্ষা দাও', // DOC (K.1)
         openTitle: 'চলমান পরীক্ষা', // DRAFT
@@ -944,6 +949,8 @@ export const bn = {
       },
       runner: {
         timeLeft: 'বাকি সময়', // DRAFT
+        left: 'বাকি {time}', // DRAFT (aria announcement)
+        submitPendingShort: 'সাবমিট বাকি', // DOC (§4.4.5 pill)
         progress: '{i}/{n}', // DOC
         progressLabel: 'প্রশ্ন {i}, মোট {n}টি', // DRAFT (aria)
         saved: 'সেভ হয়েছে', // DRAFT (STU-06 "Saved pill")

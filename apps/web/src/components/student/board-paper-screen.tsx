@@ -26,6 +26,8 @@ import {
   sectionSlug,
 } from '@/lib/board-nav';
 import { practiceHref } from '@/dto/student/practice-session';
+import { createAndStart, StartSheet } from '@/components/exam/start-exam';
+import { SignInSheet } from './sign-in-sheet';
 import { recordRecent } from '@/lib/recent-papers';
 import { cn } from '@/components/ui/cn';
 import { STICKY_ACTIONS } from './sticky-actions';
@@ -219,13 +221,20 @@ function SectionTabs({ page }: { page: BoardPaperPageDTO }) {
 }
 
 /**
- * "এই পেপার অনুশীলন করো" opens a practice session of this section (P2-S2, STU-02). The exam (P2-S6) is not built
- * yet: shown, disabled, with the reason (§4.1).
+ * "এই পেপার অনুশীলন করো" opens a practice session of this section (P2-S2, STU-02). "পরীক্ষা হিসেবে দাও" (P2-S6a) builds an
+ * exam of the paper's MCQs in printed order and opens OV-14; a guest who confirms gets the login sheet. The exam covers
+ * the MCQ section only (CQ never appears in exams in Phase 2, PRD D.6), so it is disabled, with the reason, on a paper
+ * that has no MCQ section.
  */
-function PaperActions() {
+function PaperActions({
+  googleAction,
+}: {
+  googleAction?: (formData: FormData) => void | Promise<void>;
+}) {
   const { c } = useStudent();
   const { page } = usePaper();
   const b = c.student.board;
+  const [sheet, setSheet] = useState<'none' | 'start' | 'login'>('none');
   const practice = practiceHref({
     source: 'paper',
     body: page.body.slug,
@@ -234,19 +243,60 @@ function PaperActions() {
     paper: page.paper.slug,
     section: sectionSlug(page.section),
   });
+  const mcq = page.sections.find((s) => s.section === 'MCQ')?.count ?? 0;
   return (
     <div className={cn('flex flex-col gap-2', STICKY_ACTIONS)} data-testid="paper-actions">
       <div className="flex flex-wrap gap-2">
         <LinkButton href={practice} variant="primary">
           {b.practice}
         </LinkButton>
-        <Button variant="ghost" disabled aria-describedby="paper-exam-soon">
+        <Button
+          variant="secondary"
+          disabled={mcq === 0}
+          aria-describedby={mcq === 0 ? 'paper-exam-none' : undefined}
+          onClick={() => setSheet('start')}
+        >
           {b.exam}
         </Button>
       </div>
-      <p id="paper-exam-soon" className="text-caption text-ink-muted">
-        {b.examSoon}
-      </p>
+      {mcq === 0 && (
+        <p id="paper-exam-none" className="text-caption text-ink-muted">
+          {c.student.exams.boardNoMcq}
+        </p>
+      )}
+      {sheet === 'start' && (
+        <StartSheet
+          facts={{ count: mcq, minutes: Math.max(10, mcq), negativeMarks: 0 }}
+          onClose={() => setSheet('none')}
+          begin={async () => {
+            const r = await createAndStart({
+              kind: 'BOARD_PAPER',
+              body: page.body.slug,
+              year: page.year,
+              subject: page.subject.slug,
+              paper: page.paper.slug,
+              section: 'mcq',
+            });
+            if (!r.ok && r.code === 'LOGIN_REQUIRED') setSheet('login');
+            return r;
+          }}
+        />
+      )}
+      {sheet === 'login' && (
+        <SignInSheet
+          kind="login-exam"
+          c={c}
+          next={boardHref.paper(
+            page.body.slug,
+            page.year,
+            page.subject.slug,
+            page.paper.slug,
+            page.section,
+          )}
+          onClose={() => setSheet('none')}
+          googleAction={googleAction}
+        />
+      )}
     </div>
   );
 }
@@ -322,7 +372,7 @@ export function BoardPaperScreen({
           />
         ) : (
           <>
-            <PaperActions />
+            <PaperActions googleAction={googleAction} />
             <ol className="flex flex-col gap-10" data-testid="paper-questions">
               {paperBlocks(items).flatMap((blk) =>
                 blk.stimulus

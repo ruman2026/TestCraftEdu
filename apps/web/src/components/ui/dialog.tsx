@@ -12,6 +12,8 @@ interface DialogProps {
   wide?: boolean;
   /** 640 px on tablet and up (OV-05); tall content scrolls inside the sheet. */
   xwide?: boolean;
+  /** `false` = no backdrop tap or Esc close: a decision sheet that must be answered (OV-17 device switch). */
+  dismissible?: boolean;
 }
 
 /**
@@ -19,7 +21,15 @@ interface DialogProps {
  * returns focus to the opener. Mobile = bottom sheet (16 px top corners), tablet+ = 400 px centred
  * dialog (OV-06). One overlay at a time; a backdrop tap closes it.
  */
-export function Dialog({ open, onClose, title, children, wide, xwide }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  children,
+  wide,
+  xwide,
+  dismissible = true,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -35,8 +45,11 @@ export function Dialog({ open, onClose, title, children, wide, xwide }: DialogPr
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
+      onCancel={(e) => {
+        if (!dismissible) e.preventDefault(); // Esc
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose(); // click on the backdrop, not the panel
+        if (dismissible && e.target === e.currentTarget) onClose(); // click on the backdrop, not the panel
       }}
       className={cn(
         'mt-auto mb-0 w-full max-w-none rounded-t-sheet rounded-b-none bg-surface p-0 text-ink shadow-sheet tablet:m-auto tablet:rounded-sheet',

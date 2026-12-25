@@ -23,6 +23,11 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const limited = saveLimited(params.data.attemptId);
   if (limited) return limited;
   const session = await currentSession();
-  const out = await saveAnswers(getPrisma(), session?.user ?? null, params.data.attemptId, input.data);
+  const out = await saveAnswers(
+    getPrisma(),
+    session?.user ?? null,
+    params.data.attemptId,
+    input.data,
+  );
   return out.status === 200 ? reply(200, out.body) : reply(out.status, { code: out.code });
 }

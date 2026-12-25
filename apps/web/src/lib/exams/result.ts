@@ -22,7 +22,8 @@ type Common =
   | Fail<'NOT_FINISHED', 409>;
 
 export type ResultOutcome = { status: 200; body: ResultResponseDTO } | Common;
-export type ReviewOutcome = { status: 200; body: ReviewPageDTO } | Common | Fail<'WAITING' | 'NO_REVIEW', 409>;
+export type ReviewOutcome =
+  { status: 200; body: ReviewPageDTO } | Common | Fail<'WAITING' | 'NO_REVIEW', 409>;
 
 const iso = (d: Date) => d.toISOString();
 
@@ -139,10 +140,7 @@ export async function loadResult(
       wrongCount: a.wrongCount ?? 0,
       unansweredCount: a.unansweredCount ?? 0,
       negativeTotal,
-      secondsUsed: Math.max(
-        0,
-        Math.round((submittedAt.getTime() - a.startedAt.getTime()) / 1000),
-      ),
+      secondsUsed: Math.max(0, Math.round((submittedAt.getTime() - a.startedAt.getTime()) / 1000)),
       submittedAt: iso(submittedAt),
       mayUpdate,
       chapters: [...byChapter.values()].sort((x, y) => x.chapterNo - y.chapterNo),
@@ -161,8 +159,10 @@ export async function loadReview(
   if (!r.ok) return r.fail;
   const a = r.a;
   // G.9 #9: answers and explanations only for a submitted attempt, and for a model test only after its release time.
-  if (a.exam.resultReleaseAt && a.exam.resultReleaseAt > now) return { status: 409, code: 'WAITING' };
-  if (a.status !== 'SUBMITTED' && a.status !== 'AUTO_SUBMITTED') return { status: 409, code: 'NO_REVIEW' };
+  if (a.exam.resultReleaseAt && a.exam.resultReleaseAt > now)
+    return { status: 409, code: 'WAITING' };
+  if (a.status !== 'SUBMITTED' && a.status !== 'AUTO_SUBMITTED')
+    return { status: 409, code: 'NO_REVIEW' };
 
   const limit = Math.min(page.limit, REVIEW_PAGE_MAX);
   const rows = await db.attemptItem.findMany({
@@ -193,7 +193,12 @@ export async function loadReview(
             select: { tier: true, conceptHtml: true, reasoningHtml: true, misconceptionHtml: true },
           },
           options: {
-            select: { id: true, position: true, bodyHtml: true, explanation: { select: { noteHtml: true } } },
+            select: {
+              id: true,
+              position: true,
+              bodyHtml: true,
+              explanation: { select: { noteHtml: true } },
+            },
           },
         },
       },
@@ -203,7 +208,9 @@ export async function loadReview(
   const pageRows = rows.slice(0, limit);
 
   // Correction notices point at the corrected version: fetch each one's key option (position and text) once.
-  const newIds = [...new Set(pageRows.flatMap((x) => x.correctionNotices.map((n) => n.newVersionId)))];
+  const newIds = [
+    ...new Set(pageRows.flatMap((x) => x.correctionNotices.map((n) => n.newVersionId))),
+  ];
   const newVersions = newIds.length
     ? await db.questionVersion.findMany({
         where: { id: { in: newIds } },

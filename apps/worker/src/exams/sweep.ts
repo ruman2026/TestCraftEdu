@@ -15,8 +15,9 @@ export async function runExamSweep(cfg: {
   let eventsDeleted = 0;
   if (now.getUTCMinutes() === 0) {
     const cutoff = new Date(now.getTime() - ATTEMPT_EVENT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
-    eventsDeleted = (await cfg.prisma.attemptEvent.deleteMany({ where: { createdAt: { lt: cutoff } } }))
-      .count;
+    eventsDeleted = (
+      await cfg.prisma.attemptEvent.deleteMany({ where: { createdAt: { lt: cutoff } } })
+    ).count;
   }
   if (swept.autoSubmitted > 0 || swept.finalized > 0 || eventsDeleted > 0)
     cfg.log.info('exam sweep', { ...swept, eventsDeleted });

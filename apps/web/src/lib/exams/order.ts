@@ -108,7 +108,10 @@ export function resolveOptionKey(optionOrder: readonly string[], key: string): s
 }
 
 /** The key the student saw for a saved option id, or null (cleared, or not in the order). */
-export function keyOfOption(optionOrder: readonly string[], optionId: string | null): string | null {
+export function keyOfOption(
+  optionOrder: readonly string[],
+  optionId: string | null,
+): string | null {
   if (optionId === null) return null;
   const i = optionOrder.indexOf(optionId);
   return i < 0 ? null : optionKey(i);

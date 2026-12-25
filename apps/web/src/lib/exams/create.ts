@@ -73,7 +73,10 @@ export type CreateExamOutcome =
   | { status: 422; code: 'POOL_TOO_SMALL'; available: number };
 
 export type PreviewOutcome =
-  | { status: 200; body: { available: number; selected: number; overshoot: boolean; capped: boolean } }
+  | {
+      status: 200;
+      body: { available: number; selected: number; overshoot: boolean; capped: boolean };
+    }
   | { status: 401; code: 'LOGIN_REQUIRED' }
   | { status: 403; code: 'FORBIDDEN' }
   | { status: 404; code: 'NOT_FOUND' };
@@ -282,9 +285,7 @@ export async function createBoardPaperExam(
   });
   if (!source) return { status: 404, code: 'NOT_FOUND' };
 
-  const rows = await prisma.$queryRaw<
-    { id: string; gid: string | null; so: number | null }[]
-  >`
+  const rows = await prisma.$queryRaw<{ id: string; gid: string | null; so: number | null }[]>`
     SELECT q.id::text AS id, q."stimulusGroupId"::text AS gid, q."stimulusOrder" AS so
     FROM "QuestionAppearance" a
     JOIN "Question" q ON q.id = a."questionId"

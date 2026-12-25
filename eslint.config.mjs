@@ -68,7 +68,10 @@ export default tseslint.config(
   {
     // PRD G.9 #5: the live exam shell (app/(exam)/** and components/exam/live/**) must never be able to import an
     // answer-bearing module. Answers reach a finished attempt only through dto/exam/result and lib/exams/result.
-    files: ['apps/web/src/app/(exam)/**/*.{ts,tsx}', 'apps/web/src/components/exam/live/**/*.{ts,tsx}'],
+    files: [
+      'apps/web/src/app/(exam)/**/*.{ts,tsx}',
+      'apps/web/src/components/exam/live/**/*.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

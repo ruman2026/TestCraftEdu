@@ -130,6 +130,13 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 | Streak freeze | — | no table: derived from `DailyActivity.goalMet` days (see `lib/personal/streak.ts`) |
 | Rollback guard | E.8 | `Bookmark` registers a question reference check in `imports/rollback.ts` (moved out of `PENDING_REFERENCE_TABLES`) |
 
+### P2-S6a (migration `0013_exam_engine`): exam engine
+
+- `Exam`, `ExamQuestion`, `ExamAttempt`, `AttemptItem` and the partial unique index `attempt_one_open` (one `IN_PROGRESS` attempt per exam and user) already exist from `0009`; `0013` adds only `AttemptAnswer`, `AttemptEvent` and `AttemptCorrectionNotice`.
+- `attemptitem_immutable`: `BEFORE UPDATE OR DELETE` on `AttemptItem` calls `forbid_mutation()`; a delete passes only inside a transaction that set `app.allow_version_delete` (test and rollback helpers).
+- `check_attempt_answer_option`: trigger that refuses an `AttemptAnswer.selectedOptionId` that is not an option of the item's own version. CHECK `attemptanswer_seq_range` bounds `clientSeq`.
+- Deviations: `AttemptEvent.type` is a string (not an enum); per-request `SAVE_BATCH` events are not stored (storage); there is no `lastAckSeq` column, `ackSeq` is the highest `clientSeq` of the current lease epoch.
+
 ## 1. Prisma schema (draft)
 
 ```prisma

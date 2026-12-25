@@ -38,14 +38,30 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/exams/new', kind: 'page', action: 'practice.use' }, // STU-04
   { path: '/exams/[examId]', kind: 'page', action: 'practice.use' }, // STU-05
   { path: '/exams/attempt/[attemptId]', kind: 'page', action: 'exam.attempt', resource: own }, // STU-06
-  { path: '/exams/attempt/[attemptId]/result', kind: 'page', action: 'exam.attempt', resource: own }, // STU-07
-  { path: '/exams/attempt/[attemptId]/review', kind: 'page', action: 'exam.attempt', resource: own }, // STU-08
+  {
+    path: '/exams/attempt/[attemptId]/result',
+    kind: 'page',
+    action: 'exam.attempt',
+    resource: own,
+  }, // STU-07
+  {
+    path: '/exams/attempt/[attemptId]/review',
+    kind: 'page',
+    action: 'exam.attempt',
+    resource: own,
+  }, // STU-08
   { path: '/api/exams', kind: 'api', action: 'practice.use' }, // create custom / board-paper exam (POST)
   { path: '/api/exams/preview', kind: 'api', action: 'practice.use' }, // STU-04 count
   { path: '/api/exams/hub', kind: 'api', action: 'practice.use' }, // STU-03
+  { path: '/api/exams/topics', kind: 'api', action: 'practice.use' }, // STU-04 টাইপ list
   { path: '/api/attempts', kind: 'api', action: 'practice.use' }, // start (POST)
   { path: '/api/attempts/[attemptId]', kind: 'api', action: 'exam.attempt', resource: own }, // load (GET)
-  { path: '/api/attempts/[attemptId]/claim-device', kind: 'api', action: 'exam.attempt', resource: own },
+  {
+    path: '/api/attempts/[attemptId]/claim-device',
+    kind: 'api',
+    action: 'exam.attempt',
+    resource: own,
+  },
   { path: '/api/attempts/[attemptId]/answers', kind: 'api', action: 'exam.attempt', resource: own },
   { path: '/api/attempts/[attemptId]/submit', kind: 'api', action: 'exam.attempt', resource: own },
   { path: '/api/attempts/[attemptId]/result', kind: 'api', action: 'exam.attempt', resource: own },
