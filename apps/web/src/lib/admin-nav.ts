@@ -36,6 +36,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
     built: true,
     slice: 'P1-S8',
   },
+  { key: 'reports', href: '/admin/reports', action: 'report.handle', built: true, slice: 'P2-S5' },
 ];
 
 /** Items this user may open. `includeUnbuilt` is only for the preview gallery (shows the role differences). */

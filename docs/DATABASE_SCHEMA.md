@@ -484,6 +484,13 @@ model MistakeEntry {
   @@index([userId, status, lastWrongAt(sort: Desc)])
 }
 
+// P2-S5 (migration 0012_mistake_reports) adds, beyond what Prisma expresses: a CHECK that exactly one of userId /
+// guestFingerprint is set, a CHECK that comment is at most 500 characters, an index on (userId, createdAt DESC) for
+// 'My reports', foreign keys to Question, QuestionVersion (questionVersionId, fixedInVersionId) and User, and two PARTIAL
+// UNIQUE indexes that hold one live (OPEN or IN_REVIEW) report per reporter and question:
+//   (questionId, userId) WHERE userId IS NOT NULL AND status IN ('OPEN','IN_REVIEW')
+//   (questionId, guestFingerprint) WHERE guestFingerprint IS NOT NULL AND status IN ('OPEN','IN_REVIEW')
+// guestFingerprint is an HMAC of the signed device id, never the raw cookie value or an IP.
 model MistakeReport {
   id String @id @default(uuid(7)) @db.Uuid
   questionId String @db.Uuid

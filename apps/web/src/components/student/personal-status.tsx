@@ -21,6 +21,7 @@ import {
   type QuestionStatus,
 } from '@/dto/student/personal';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
+import { ReportButton } from './report-button';
 import { SignInSheet } from './sign-in-sheet';
 import { useStudent } from './student-context';
 
@@ -244,7 +245,7 @@ export function BookmarkButton({
   );
 }
 
-/** The row above a question: its status dot on the left, the bookmark button on the right. */
+/** The row above a question: its status dot on the left, "report a mistake" and the bookmark button on the right. */
 export function PersonalBar({
   code,
   signInNext,
@@ -255,11 +256,17 @@ export function PersonalBar({
   googleAction?: GoogleAction;
 }) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3" data-testid="personal-bar">
+    <div
+      className="flex min-h-12 flex-wrap items-center justify-between gap-x-3"
+      data-testid="personal-bar"
+    >
       <div className="min-w-0">
         <StatusDot code={code} />
       </div>
-      <BookmarkButton code={code} signInNext={signInNext} googleAction={googleAction} />
+      <div className="flex shrink-0 items-center gap-1">
+        <ReportButton code={code} />
+        <BookmarkButton code={code} signInNext={signInNext} googleAction={googleAction} />
+      </div>
     </div>
   );
 }

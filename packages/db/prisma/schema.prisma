@@ -102,6 +102,8 @@ model User {
   mistakes           MistakeEntry[]
   dailyActivity      DailyActivity[]
   bookmarks          Bookmark[]
+  reports            MistakeReport[]           @relation("ReportReporter")
+  reportsResolved    MistakeReport[]           @relation("ReportResolver")
 }
 
 model Session {
@@ -557,6 +559,7 @@ model Question {
   userStates       UserQuestionState[]
   mistakeEntries   MistakeEntry[]
   bookmarks        Bookmark[]
+  reports          MistakeReport[]
 
   @@index([status, type])
   @@index([stimulusGroupId, stimulusOrder])
@@ -626,6 +629,8 @@ model QuestionVersion {
   examQuestions ExamQuestion[]
   attemptItems  AttemptItem[]
   userStates    UserQuestionState[]
+  reportsOn     MistakeReport[]        @relation("ReportedVersion")
+  reportsFixed  MistakeReport[]        @relation("FixedInVersion")
 
   @@unique([questionId, versionNo])
   @@index([duplicateHash])
@@ -1337,4 +1342,56 @@ model Bookmark {
   @@id([userId, questionId])
   @@index([userId, createdAt(sort: Desc)])
   @@index([questionId])
+}
+
+/// PRD C.8: why a student or guest flagged a question.
+enum ReportCategory {
+  WRONG_ANSWER
+  WRONG_EXPLANATION
+  TYPO
+  BROKEN_FORMULA_OR_IMAGE
+  WRONG_CHAPTER
+  DUPLICATE
+  COPYRIGHT
+  OTHER
+}
+
+/// PRD D.5. Student labels: OPEN, IN_REVIEW, FIXED, REJECTED ("Not a mistake"), DUPLICATE.
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  FIXED
+  REJECTED
+  DUPLICATE
+}
+
+/// PRD C.8, D.5. Pins the version reported. Exactly one of userId / guestFingerprint is set (CHECK in 0012). At most one
+/// OPEN or IN_REVIEW row per (question, reporter) by partial unique indexes in 0012, which Prisma cannot express; that is
+/// what makes "merge duplicate open reports" safe under concurrency.
+model MistakeReport {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  questionId        String         @db.Uuid
+  questionVersionId String         @db.Uuid
+  userId            String?        @db.Uuid
+  /// HMAC of the signed device id; never the raw id or an IP.
+  guestFingerprint  String?
+  category          ReportCategory
+  comment           String?
+  status            ReportStatus   @default(OPEN)
+  resolvedById      String?        @db.Uuid
+  resolvedAt        DateTime?      @db.Timestamptz(3)
+  /// Shown to the reporter in My reports.
+  resolutionNote    String?
+  fixedInVersionId  String?        @db.Uuid
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+
+  question        Question         @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  questionVersion QuestionVersion  @relation("ReportedVersion", fields: [questionVersionId], references: [id], onDelete: Restrict)
+  fixedInVersion  QuestionVersion? @relation("FixedInVersion", fields: [fixedInVersionId], references: [id], onDelete: Restrict)
+  user            User?            @relation("ReportReporter", fields: [userId], references: [id], onDelete: Restrict)
+  resolvedBy      User?            @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([questionId])
+  @@index([userId, createdAt(sort: Desc)])
 }

@@ -26,6 +26,8 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/me/mistakes', kind: 'page', action: 'practice.use' }, // STU-11
   { path: '/me/bookmarks', kind: 'page', action: 'practice.use' }, // STU-12
   { path: '/me/settings', kind: 'page', action: 'account.manage', resource: own }, // STU-15, OV-20
+  { path: '/me/reports', kind: 'page', action: 'practice.use' }, // STU-13
+  { path: '/admin/reports', kind: 'page', action: 'report.handle' }, // ADM-14
   { path: '/api/bookmarks', kind: 'api', action: 'practice.use' }, // list (GET)
   { path: '/api/bookmarks/[publicCode]', kind: 'api', action: 'practice.use' }, // toggle (POST, DELETE)
   { path: '/api/mistakes', kind: 'api', action: 'practice.use' }, // list (GET)

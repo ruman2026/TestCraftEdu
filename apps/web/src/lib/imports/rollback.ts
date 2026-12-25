@@ -47,7 +47,6 @@ export function registerVersionReferenceCheck(c: ReferenceCheck): void {
 
 /** Phase 2/3 tables E.8 names; each registers its check in its own slice (see the guard test). */
 export const PENDING_REFERENCE_TABLES: readonly string[] = [
-  'MistakeReport',
   'TeacherPaperItem',
   'PaperSnapshotSet',
   'AttemptCorrectionNotice',
@@ -188,6 +187,25 @@ registerQuestionReferenceCheck({
   count: async (tx, questionId) =>
     n(
       await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "Bookmark" WHERE "questionId" = ${questionId}::uuid`,
+    ),
+});
+// P2-S5: a mistake report pins the Question and the exact version reported (PRD C.8, E.8).
+registerQuestionReferenceCheck({
+  id: 'mistake-report',
+  tables: ['MistakeReport'],
+  describe: (c) => `has ${c} mistake report(s)`,
+  count: async (tx, questionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "MistakeReport" WHERE "questionId" = ${questionId}::uuid`,
+    ),
+});
+registerVersionReferenceCheck({
+  id: 'mistake-report-version',
+  tables: ['MistakeReport'],
+  describe: (c) => `was reported by ${c} student(s)`,
+  count: async (tx, versionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "MistakeReport" WHERE "questionVersionId" = ${versionId}::uuid OR "fixedInVersionId" = ${versionId}::uuid`,
     ),
 });
 registerVersionReferenceCheck({

@@ -133,6 +133,7 @@ export const bn = {
       examBodies: 'পরীক্ষা বোর্ড',
       imports: 'ইমপোর্ট',
       questions: 'প্রশ্ন',
+      reports: 'রিপোর্ট',
       devices: 'ডিভাইস',
     },
     roles: {
@@ -220,6 +221,59 @@ export const bn = {
       sources: '{n}টি পরীক্ষার কাগজ এটা ব্যবহার করে',
       none: 'আর কিছুতে প্রভাব পড়বে না',
       loading: 'কী কী প্রভাব পড়বে দেখা হচ্ছে…',
+    },
+  },
+  reportsAdmin: {
+    title: 'রিপোর্ট', // DRAFT (ADM-14)
+    empty: 'কোনো খোলা রিপোর্ট নেই', // DOC (ADM-14)
+    loading: 'রিপোর্ট আসছে', // DRAFT
+    failed: 'রিপোর্টগুলো আনা যায়নি।', // DRAFT
+    more: 'আরও দেখাও', // DRAFT
+    count: '{n}টি প্রশ্নে খোলা রিপোর্ট আছে', // DRAFT
+    reporters: '{n} জন রিপোর্ট করেছে', // DOC (ADM-14 mock)
+    signedIn: '{n} জন সাইন-ইন করা', // DRAFT
+    hours: '{n} ঘণ্টা', // DOC (ADM-14 mock)
+    overdue: 'বিলম্বিত', // DOC (ADM-14 mock)
+    moreReports: 'আরও {n}টি রিপোর্ট আছে', // DRAFT
+    version: 'সংস্করণ {n}', // DRAFT
+    currentVersion: 'এখন সংস্করণ {n}', // DRAFT
+    noComment: 'মন্তব্য নেই', // DRAFT
+    reporter: { student: 'শিক্ষার্থী', guest: 'অতিথি' }, // DRAFT
+    status: { OPEN: 'খোলা', IN_REVIEW: 'দেখা হচ্ছে' }, // DRAFT
+    actions: {
+      open: 'প্রশ্ন খোলো', // DRAFT (editor arrives in P2-S9)
+      inReview: 'দেখছি', // DRAFT
+      fixed: 'ঠিক করা হয়েছে', // DRAFT
+      notMistake: 'ভুল নয়', // DOC (J.8 "Not a mistake")
+      duplicate: 'ডুপ্লিকেট', // DOC (J.8)
+      hide: 'লুকাও', // DOC (ADM-14 / OV-35)
+    },
+    resolve: {
+      fixedTitle: 'রিপোর্টগুলো ঠিক হিসেবে বন্ধ করবে?', // DRAFT
+      notMistakeTitle: 'এটা ভুল নয়', // DRAFT (OV-34)
+      duplicateTitle: 'এটা ডুপ্লিকেট', // DRAFT (OV-34)
+      fixedBody: 'এই প্রশ্নের সব খোলা রিপোর্ট "ঠিক করা হয়েছে" হবে এবং রিপোর্টকারী নিজের তালিকায় দেখবে।', // DRAFT
+      reasonBody: 'এই প্রশ্নের সব খোলা রিপোর্ট বন্ধ হবে। কারণটা রিপোর্টকারী নিজের তালিকায় দেখবে।', // DRAFT
+      reasonLabel: 'কারণ (রিপোর্টকারী দেখবে)', // DOC (OV-34)
+      noteLabel: 'নোট (ঐচ্ছিক, রিপোর্টকারী দেখবে)', // DRAFT
+      reasonRequired: 'কারণ লিখতে হবে', // DRAFT
+      confirm: 'নিশ্চিত করো', // DOC (OV-34)
+      cancel: 'বাদ দাও', // DRAFT
+      count: '{n}', // DRAFT
+    },
+    hide: {
+      title: 'প্রশ্নটি লুকাবে?', // DRAFT (OV-35)
+      body: 'প্রশ্নটি এখনই শিক্ষার্থীদের কাছ থেকে লুকানো হবে (পর্যালোচনার অপেক্ষায়)। কিছু মুছবে না; পরে আবার প্রকাশ করা যাবে।', // DRAFT
+      noteLabel: 'নোট (ঐচ্ছিক)', // DRAFT
+      confirm: 'লুকাও', // DOC (OV-35 destructive)
+    },
+    toast: {
+      done: 'হয়ে গেছে', // DRAFT
+      nothing: 'এই প্রশ্নে আর খোলা রিপোর্ট নেই', // DRAFT
+      forbidden: 'এটা করার অনুমতি তোমার নেই', // DRAFT
+      notFound: 'প্রশ্নটি পাওয়া যায়নি', // DRAFT
+      notPublished: 'প্রশ্নটি এখন প্রকাশিত নেই', // DRAFT
+      failed: 'কাজটা হয়নি। আবার চেষ্টা করো।', // DRAFT
     },
   },
   examBodies: {
@@ -815,6 +869,58 @@ export const bn = {
       },
     },
     // Personal study (P2-S4, PRD C.6, C.7, C.10, C.14): bookmarks, My Mistakes, status dots, Home strips, settings.
+    reports: {
+      title: 'আমার রিপোর্ট', // DRAFT
+      empty: 'তুমি এখনো কোনো ভুল জানাওনি', // DOC (STU-13)
+      emptyAction: 'প্রশ্ন খুঁজে দেখো', // DRAFT
+      loading: 'রিপোর্ট আসছে', // DRAFT
+      failed: 'রিপোর্টগুলো আনা যায়নি।', // DRAFT
+      offline: 'নেট নেই। আগে যা এসেছিল তা দেখানো হচ্ছে।', // DRAFT
+      more: 'আরও দেখাও', // DRAFT
+      reported: 'জানিয়েছ: {when}', // DRAFT
+      resolved: 'বন্ধ হয়েছে: {when}', // DRAFT
+      note: 'আমাদের উত্তর', // DRAFT
+      openQuestion: 'প্রশ্নটি খোলো', // DRAFT
+      hidden: 'প্রশ্নটি এখন দেখা যাচ্ছে না', // DRAFT
+      statusLabel: 'অবস্থা', // DRAFT
+      status: {
+        OPEN: 'খোলা', // DOC (C.8)
+        IN_REVIEW: 'দেখা হচ্ছে', // DOC (C.8)
+        FIXED: 'ঠিক করা হয়েছে', // DOC (STU-13)
+        REJECTED: 'ভুল নয়', // DOC (C.8 "Not a mistake")
+        DUPLICATE: 'ডুপ্লিকেট', // DRAFT
+      },
+      category: {
+        WRONG_ANSWER: 'উত্তর ভুল', // DOC (STU-13 mock)
+        WRONG_EXPLANATION: 'ব্যাখ্যা ভুল', // DRAFT
+        TYPO: 'বানান বা টাইপের ভুল', // DRAFT
+        BROKEN_FORMULA_OR_IMAGE: 'সূত্র বা ছবি ঠিকমতো দেখা যায় না', // DRAFT
+        WRONG_CHAPTER: 'ভুল অধ্যায়ে আছে', // DRAFT
+        DUPLICATE: 'একই প্রশ্ন আরও আছে', // DRAFT
+        COPYRIGHT: 'কপিরাইট নিয়ে আপত্তি', // DRAFT
+        OTHER: 'অন্য কিছু', // DRAFT
+      },
+      sheet: {
+        trigger: 'ভুল জানাও', // DOC (OV-11)
+        title: 'ভুল জানাও', // DOC (OV-11)
+        legend: 'কী ভুল?', // DRAFT
+        commentLabel: 'আরও কিছু বলবে? (ঐচ্ছিক)', // DRAFT
+        commentCount: '{n}/{max}', // DRAFT
+        submit: 'জমা দাও', // DOC (OV-11)
+        success: 'ধন্যবাদ! আমরা দেখছি', // DOC (OV-11)
+        merged: 'ধন্যবাদ! আগের রিপোর্টটি নতুন করে জমা হয়েছে', // DRAFT
+        seeReports: 'আমার রিপোর্ট দেখো', // DRAFT
+        done: 'ঠিক আছে', // DRAFT
+        pick: 'একটি ধরন বেছে নাও', // DRAFT
+        failed: 'রিপোর্ট জমা হয়নি। আবার চেষ্টা করো।', // DRAFT
+        offline: 'নেট নেই। জমা দিতে নেট লাগবে।', // DRAFT
+        notFound: 'এই প্রশ্নটি আর পাওয়া যাচ্ছে না।', // DRAFT
+        throttleUser: 'এক ঘণ্টায় অনেক রিপোর্ট হয়ে গেছে। কিছুক্ষণ পরে আবার চেষ্টা করো।', // DRAFT [LD-PENDING]
+        throttleGuest:
+          'এক ঘণ্টায় বেশি রিপোর্ট হয়ে গেছে। সাইন ইন করলে আরও জানাতে পারবে, অথবা কিছুক্ষণ পরে চেষ্টা করো।', // DRAFT [LD-PENDING]
+        signIn: 'সাইন ইন করো', // DRAFT
+      },
+    },
     personal: {
       status: {
         unseen: 'না দেখা', // DOC (DESIGN_SYSTEM status dot)

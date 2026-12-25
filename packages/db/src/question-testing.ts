@@ -10,6 +10,7 @@ export async function wipeQuestionsForTests(prisma: PrismaClient): Promise<void>
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.allow_version_delete', 'on', true)`;
     // Student state (P2-S2) pins questions, versions, options and users.
+    await tx.mistakeReport.deleteMany();
     await tx.userQuestionState.deleteMany();
     await tx.bookmark.deleteMany();
     await tx.mistakeEntry.deleteMany();

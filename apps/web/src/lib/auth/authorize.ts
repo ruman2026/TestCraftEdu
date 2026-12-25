@@ -54,6 +54,8 @@ export const ACTIONS = {
   'import.run': { roles: ['CONTENT_ADMIN', 'SUPER_ADMIN'] },
   'academic.manage': { roles: ['CONTENT_ADMIN', 'SUPER_ADMIN'] },
   'report.handle': { roles: STAFF },
+  // P2-S5 (PRD C.8, J.8, UI inventory OV-35): hide a question on a copyright concern. Admin and Super Admin only.
+  'question.hide': { roles: ['ADMIN', 'SUPER_ADMIN'] },
   'payment.review': { roles: ['ADMIN', 'SUPER_ADMIN'] },
   'plan.manage': { roles: ['ADMIN', 'SUPER_ADMIN'] },
   'teacher.approve': { roles: ['ADMIN', 'SUPER_ADMIN'] },
@@ -103,9 +105,12 @@ export function authorize(
       return resource.ownerId === user.id ? ALLOW : FORBID;
 
     case 'question.edit':
-    case 'question.publish': {
+    case 'question.publish':
+    case 'report.handle': {
       // Content Editors are limited to their assigned subjects; Content Admin / Super Admin are not.
-      const unscoped = granting.some((r) => r === 'CONTENT_ADMIN' || r === 'SUPER_ADMIN');
+      const unscoped = granting.some(
+        (r) => r === 'CONTENT_ADMIN' || r === 'ADMIN' || r === 'SUPER_ADMIN',
+      );
       if (unscoped || user.editorSubjectIds.length === 0 || resource.subjectId === undefined)
         return ALLOW;
       return user.editorSubjectIds.includes(resource.subjectId) ? ALLOW : FORBID;
