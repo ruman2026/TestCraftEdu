@@ -869,6 +869,190 @@ export const bn = {
       },
     },
     // Personal study (P2-S4, PRD C.6, C.7, C.10, C.14): bookmarks, My Mistakes, status dots, Home strips, settings.
+    // Exams (P2-S6a, PRD C.9, G, UI_PAGE_INVENTORY STU-03..STU-08, OV-14..OV-18).
+    exams: {
+      title: 'পরীক্ষা', // DOC (K.1)
+      customTitle: '{subject} · কাস্টম পরীক্ষা', // DRAFT
+      boardTitle: '{body} {year} · {subject}', // DRAFT
+      offline: 'নেট নেই। আগে যা এসেছিল তা দেখানো হচ্ছে।', // DRAFT
+      loading: 'পরীক্ষা আসছে…', // DRAFT (screen readers)
+      error: 'পরীক্ষার তথ্য আনা যায়নি', // DRAFT
+      reference: 'রেফারেন্স', // DRAFT (K.8)
+      hub: {
+        description: 'সময় ধরে MCQ পরীক্ষা দাও', // DOC (K.1)
+        openTitle: 'চলমান পরীক্ষা', // DRAFT
+        resume: 'চালিয়ে যাও', // DRAFT
+        left: 'বাকি {time}', // DRAFT
+        createOwn: 'নিজের পরীক্ষা বানাও', // DOC (STU-03)
+        modelTitle: 'মডেল টেস্ট', // DOC (STU-03)
+        noModel: 'এখন কোনো মডেল টেস্ট চালু নেই', // DOC (STU-03)
+        pastTitle: 'আগের পরীক্ষা', // DRAFT
+        noPast: 'প্রথম পরীক্ষাটা দিয়ে দেখো', // DOC (STU-03)
+        guestTitle: 'পরীক্ষা দিতে লগ ইন করো', // DRAFT (K.4)
+        guestBody: 'সময় ধরে পরীক্ষা দিতে আর ফলাফল রাখতে একটা ফ্রি অ্যাকাউন্ট লাগে।', // DRAFT
+        kindCustom: 'কাস্টম', // DRAFT
+        kindBoard: 'বোর্ড প্রশ্ন', // DRAFT
+        kindModel: 'মডেল টেস্ট', // DRAFT
+        emptyResult: 'কোনো উত্তর জমা পড়েনি', // DOC (STU-07)
+      },
+      builder: {
+        title: 'নিজের পরীক্ষা বানাও', // DOC (STU-04)
+        subject: 'বিষয়', // DRAFT
+        paper: 'পত্র', // DRAFT
+        chapters: 'অধ্যায়', // DRAFT
+        topic: 'টাইপ', // founder rule (P2-S3)
+        allTopics: 'সব টাইপ', // DRAFT
+        count: 'প্রশ্ন', // DRAFT
+        duration: 'সময় (মিনিট)', // DRAFT
+        negative: 'ভুল উত্তরে নম্বর কাটা', // DRAFT (Q6)
+        negNone: 'কাটা হবে না', // DRAFT
+        neg025: '−০.২৫', // DRAFT
+        neg05: '−০.৫', // DRAFT
+        pickSubject: 'আগে একটা বিষয় বেছে নাও', // DRAFT
+        pickChapter: 'অন্তত একটা অধ্যায় বেছে নাও', // DRAFT
+        summary: '{count}টি প্রশ্ন · {minutes} মিনিট', // DOC (STU-04 mock)
+        summaryBlock: '{count}টি প্রশ্ন · {minutes} মিনিট (পুরো প্যাসেজ রাখতে প্রশ্ন একটু বেশি)', // DRAFT (G.10)
+        poolSmall: 'এই অধ্যায়গুলোতে মাত্র {n}টি প্রশ্ন আছে', // DOC (STU-04)
+        adjust: 'প্রশ্ন সংখ্যা কমিয়ে নাও', // DRAFT
+        start: 'পরীক্ষা শুরু করো', // DOC (STU-04)
+        needsNet: 'পরীক্ষা শুরু করতে নেট লাগবে', // DRAFT
+        checking: 'প্রশ্ন গুনছি…', // DRAFT
+      },
+      startSheet: {
+        title: 'পরীক্ষা শুরু করবে?', // DRAFT (OV-14)
+        facts: '{count}টি প্রশ্ন · {minutes} মিনিট', // DRAFT
+        negative: 'ভুল উত্তরে প্রতিটিতে {n} কাটা যাবে', // DRAFT
+        noNegative: 'ভুল উত্তরে নম্বর কাটা যাবে না', // DRAFT
+        timerNote: 'শুরু করলে সময় চলতে থাকবে — বের হলেও থামবে না।', // DRAFT
+        go: 'শুরু করো', // DOC (OV-14)
+        failed: 'শুরু করা যায়নি', // DOC (OV-14)
+        closed: 'এই পরীক্ষা এখন আর শুরু করা যাবে না', // DRAFT
+        needsNet: 'শুরু করতে নেট লাগবে', // DRAFT
+      },
+      intro: {
+        title: 'পরীক্ষার নিয়ম', // DRAFT (STU-05)
+        questions: 'প্রশ্ন', // DRAFT
+        duration: 'সময়', // DRAFT
+        marks: 'প্রতি ঠিক উত্তরে নম্বর', // DRAFT
+        negative: 'প্রতি ভুলে কাটা', // DRAFT
+        start: 'শুরু করো', // DOC (STU-05)
+        resume: 'চালিয়ে যাও', // DRAFT
+        notFound: 'এই পরীক্ষা পাওয়া যায়নি', // DRAFT
+        closed: 'পরীক্ষার সময় শেষ', // DOC (STU-05)
+        used: 'এই পরীক্ষা আর দেওয়া যাবে না', // DOC (STU-05)
+        minutes: '{n} মিনিট', // DRAFT
+      },
+      runner: {
+        timeLeft: 'বাকি সময়', // DRAFT
+        progress: '{i}/{n}', // DOC
+        progressLabel: 'প্রশ্ন {i}, মোট {n}টি', // DRAFT (aria)
+        saved: 'সেভ হয়েছে', // DRAFT (STU-06 "Saved pill")
+        saving: 'সেভ হচ্ছে…', // DOC (STU-06)
+        offlinePill: 'অফলাইন — ফোনে সেভ হচ্ছে', // DOC (STU-06)
+        serverBanner: 'সার্ভারে সমস্যা — উত্তর ফোনে সেভ আছে', // DOC (STU-06)
+        submitPending: 'সাবমিট হবে নেট এলে — উত্তর ফোনে সেভ আছে', // DOC (G.7)
+        noStorage: 'এই ব্রাউজারে অফলাইন সেভ চলবে না — নেট চালু রাখো', // DOC (G.5)
+        rankedNote: 'সময় শেষ হলে নেট না থাকলে শেষ সেভ হওয়া উত্তর গণনা হবে', // DOC (G.8)
+        prev: 'আগের প্রশ্ন', // DRAFT
+        next: 'পরের প্রশ্ন', // DRAFT
+        mark: 'পরে দেখব', // DRAFT
+        unmark: 'চিহ্ন সরাও', // DRAFT
+        marked: 'চিহ্নিত', // DRAFT
+        grid: 'প্রশ্ন তালিকা', // DOC (OV-15)
+        submit: 'জমা দাও', // DOC (OV-15, OV-16)
+        clearAnswer: 'উত্তর মুছে দাও', // DRAFT
+        option: 'অপশন {n}', // DRAFT (aria)
+        loading: 'পরীক্ষা খোলা হচ্ছে…', // DRAFT
+        loadFailed: 'পরীক্ষা খোলা যায়নি', // DRAFT
+        timeUp: 'সময় শেষ। উত্তর জমা হচ্ছে…', // DRAFT
+        negativeNote: 'ভুল উত্তরে নম্বর কাটা যাবে', // DRAFT
+        stimulus: 'প্যাসেজ', // DRAFT
+      },
+      grid: {
+        title: 'প্রশ্ন তালিকা', // DOC (OV-15)
+        answered: 'উত্তর দেওয়া', // DRAFT
+        unanswered: 'বাকি', // DRAFT
+        marked: 'চিহ্নিত', // DRAFT
+        current: 'এখন এখানে', // DRAFT
+        jump: 'প্রশ্ন {n}-এ যাও', // DRAFT (aria)
+      },
+      submitSheet: {
+        title: 'জমা দেবে?', // DRAFT (OV-16)
+        counts: 'উত্তর দেওয়া {a}টি · বাকি {u}টি · চিহ্নিত {m}টি', // DOC (G.11)
+        confirm: 'জমা দাও', // DOC (OV-16)
+        back: 'ফিরে যাও', // DOC (OV-16)
+        failed: 'জমা দেওয়া যায়নি। আবার চেষ্টা করো।', // DRAFT
+        working: 'জমা হচ্ছে…', // DRAFT
+      },
+      leaveSheet: {
+        body: 'পরীক্ষা চলছে। বের হলেও সময় চলতে থাকবে।', // DOC (§3.3)
+        stay: 'পরীক্ষায় থাকো', // DOC (OV-18)
+        leave: 'বের হও', // DOC (OV-18)
+      },
+      deviceSheet: {
+        title: 'পরীক্ষা অন্য জায়গায় খোলা আছে', // DRAFT (OV-17)
+        body: 'পরীক্ষাটা অন্য একটা ডিভাইসে/ট্যাবে খোলা আছে। এখানে চালালে আগেরটা বন্ধ হয়ে যাবে, আর ওই ডিভাইসে নেট ছাড়া দেওয়া কিছু উত্তর থাকলে সেগুলো এখানে আসবে না।', // DOC (G.7.1)
+        confirm: 'এই ডিভাইসে পরীক্ষা চালিয়ে যাও', // DOC (OV-17)
+        cancel: 'বাতিল', // DOC (OV-17)
+        needsNet: 'নেট লাগবে', // DOC (OV-17)
+        failed: 'এখানে চালানো যায়নি। আবার চেষ্টা করো।', // DRAFT
+      },
+      superseded: {
+        title: 'পরীক্ষাটা এখন অন্য ডিভাইসে চলছে।', // DOC (G.7.1 #4)
+        lost: 'এই ডিভাইসের {n}টি উত্তর পাঠানো যায়নি।', // DRAFT
+        again: 'এখানে আবার চালাও', // DOC (G.7.1 #4)
+      },
+      result: {
+        title: 'ফলাফল', // DRAFT
+        score: '{score}/{max}', // DOC (STU-07 mock)
+        correct: 'ঠিক', // DOC
+        wrong: 'ভুল', // DOC
+        unanswered: 'বাকি', // DOC
+        negative: '(−{n})', // DOC
+        timeUsed: 'সময় {n} মিনিট', // DOC (STU-07 mock)
+        chapters: 'অধ্যায় অনুযায়ী', // DRAFT
+        chapterLine: 'অধ্যায় {no}: {pct}%', // DOC (STU-07 mock)
+        reviewMistakes: 'ভুলগুলো দেখো', // DOC (STU-07)
+        reviewAll: 'সব উত্তর দেখো', // DRAFT
+        practiceMistakes: 'এই পরীক্ষার ভুলগুলো অনুশীলন', // DOC (STU-07)
+        empty: 'কোনো উত্তর জমা পড়েনি', // DOC (STU-07)
+        emptyHint: 'নেট ফিরলে সময়ের মধ্যে দেওয়া উত্তর যোগ হতে পারে।', // DRAFT
+        lateSync: 'নেট ফেরার পর পাঠানো উত্তর যোগ হয়েছে।', // DRAFT
+        mayUpdate: 'কিছু উত্তর এখনো আসতে পারে — ফলাফল বদলাতে পারে।', // DRAFT
+        building: 'ফলাফল তৈরি হচ্ছে…', // DOC (STU-07)
+        waiting: 'ফলাফল প্রকাশ হবে {time}', // DOC (STU-07)
+        home: 'পরীক্ষা তালিকায় যাও', // DRAFT
+        notFinished: 'পরীক্ষা এখনো চলছে', // DRAFT
+        negativeNote: 'ভুল উত্তরে কাটা: {n}', // DRAFT
+      },
+      review: {
+        title: 'উত্তর দেখো', // DRAFT
+        filterAll: 'সব', // DOC (STU-08)
+        filterWrong: 'ভুল', // DOC (STU-08)
+        filterUnanswered: 'বাকি', // DOC (STU-08)
+        emptyWrong: 'কোনো ভুল নেই — দারুণ!', // DOC (STU-08)
+        emptyUnanswered: 'কোনো প্রশ্ন বাকি নেই', // DRAFT
+        yourAnswer: 'তোমার উত্তর', // DRAFT
+        correctAnswer: 'সঠিক উত্তর', // DRAFT
+        notAnswered: 'উত্তর দাওনি', // DRAFT
+        correction: 'এই প্রশ্নের উত্তর পরে সংশোধন করা হয়েছে: সঠিক উত্তর {letter}', // DOC (E.2)
+        correctionPosition: 'এই প্রশ্নের উত্তর পরে সংশোধন করা হয়েছে। প্রশ্ন পাতায় এখনকার উত্তর দেখো।', // DRAFT
+        next: 'পরের প্রশ্ন', // DOC (STU-08)
+        more: 'আরও দেখাও', // DRAFT
+        marks: '{n} নম্বর', // DRAFT
+        notAvailable: 'এই পরীক্ষার উত্তর দেখা যাবে না', // DRAFT
+        waiting: 'ফলাফল প্রকাশ হলে উত্তর দেখা যাবে', // DOC (STU-08)
+        openQuestion: 'প্রশ্নের পাতা', // DRAFT
+        explanation: 'ব্যাখ্যা', // DRAFT
+        conceptTitle: 'ধারণা', // DRAFT
+        reasoningTitle: 'যুক্তি', // DRAFT
+        misconceptionTitle: 'সাধারণ ভুল', // DRAFT
+      },
+      errors: {
+        IN_EXAM: 'আগে পরীক্ষাটা শেষ করো', // DOC (G.9)
+        RATE_LIMITED: 'একটু পরে আবার চেষ্টা করো', // DOC
+      },
+    },
     reports: {
       title: 'আমার রিপোর্ট', // DRAFT
       empty: 'তুমি এখনো কোনো ভুল জানাওনি', // DOC (STU-13)

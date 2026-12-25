@@ -18,6 +18,12 @@ const ALLOWED: Record<string, string> = {
     'reveal DTO: key + explanation (MCQ) or sub-question answers (CQ) for one visible question (PRD L.1, L.2)',
   'apps/web/src/dto/student/practice-check.ts':
     'practice check DTO: key + explanation for one visible MCQ, built after the answer is recorded (PRD C.4, L.2)',
+  'apps/web/src/dto/exam/result.ts':
+    'post-submission exam result/review DTO comments name the tables; built only for a finished attempt (PRD G.9 #9)',
+  'apps/web/src/lib/exams/score.ts':
+    'scores an attempt against the pinned version key inside the submit / sweeper / late-sync transaction (PRD D.6)',
+  'apps/web/src/lib/exams/create.ts':
+    'existence check only: an exam never pins a question whose version has no key (no key content is read)',
 };
 
 function walk(dir: string, out: string[] = []): string[] {
