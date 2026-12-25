@@ -102,6 +102,7 @@ model User {
   mistakes           MistakeEntry[]
   dailyActivity      DailyActivity[]
   noticesCreated     Notice[]                  @relation("NoticeCreatedBy")
+  noticesAddressed   Notice[]                  @relation("NoticeAudienceUser")
   noticeReads        NoticeRead[]
   bookmarks          Bookmark[]
   reports            MistakeReport[]           @relation("ReportReporter")
@@ -1466,6 +1467,8 @@ enum NoticeAudience {
   TEACHERS
   PREMIUM
   HSC_YEAR
+  /// One user (P2-S8b: payment decisions); `audienceUserId` is set exactly for this value.
+  USER
 }
 
 enum NoticeStatus {
@@ -1482,6 +1485,8 @@ model Notice {
   audience        NoticeAudience
   /// Set exactly when audience = HSC_YEAR (CHECK in 0015).
   audienceHscYear Int?
+  /// Set exactly when audience = USER (CHECK in 0017).
+  audienceUserId  String?        @db.Uuid
   startsAt        DateTime       @default(now()) @db.Timestamptz(3)
   endsAt          DateTime?      @db.Timestamptz(3)
   isPinned        Boolean        @default(false)
@@ -1489,11 +1494,13 @@ model Notice {
   createdById     String         @db.Uuid
   createdAt       DateTime       @default(now()) @db.Timestamptz(3)
 
-  createdBy User         @relation("NoticeCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  reads     NoticeRead[]
+  createdBy    User         @relation("NoticeCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  audienceUser User?        @relation("NoticeAudienceUser", fields: [audienceUserId], references: [id], onDelete: Restrict)
+  reads        NoticeRead[]
 
   @@index([status, startsAt(sort: Desc)])
   @@index([createdById])
+  @@index([audienceUserId])
 }
 
 /// One row per (user, notice): read state, written idempotently (ON CONFLICT DO NOTHING keeps the first readAt).

@@ -33,7 +33,10 @@ export function visibleNoticeWhere(
   now: Date,
   premium = false,
 ): Prisma.NoticeWhereInput {
-  const audience: Prisma.NoticeWhereInput[] = [{ audience: 'ALL' }];
+  const audience: Prisma.NoticeWhereInput[] = [
+    { audience: 'ALL' },
+    { audience: 'USER', audienceUserId: user.id }, // addressed to this user only (P2-S8b payment decisions)
+  ];
   if (user.roles.includes('STUDENT')) audience.push({ audience: 'STUDENTS' });
   if (user.roles.includes('TEACHER')) audience.push({ audience: 'TEACHERS' });
   if (premium) audience.push({ audience: 'PREMIUM' });

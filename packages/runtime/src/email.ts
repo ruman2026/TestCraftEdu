@@ -25,5 +25,15 @@ export const emailJobSchema = z.discriminatedUnion('kind', [
   z
     .object({ kind: z.literal('reset-password'), to: z.string().email(), url: z.string().url() })
     .strict(),
+  // P2-S8b (PRD I.4): the decision on a payment. No link, no transaction id; the plan name and the admin's note only.
+  z
+    .object({
+      kind: z.literal('payment-status'),
+      to: z.string().email(),
+      outcome: z.enum(['APPROVED', 'REJECTED', 'REVERSED']),
+      planNameBn: z.string().min(1).max(120),
+      note: z.string().max(500).optional(),
+    })
+    .strict(),
 ]);
 export type EmailJob = z.infer<typeof emailJobSchema>;
