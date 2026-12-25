@@ -47,6 +47,7 @@ const page = (over: Partial<QuestionPageDTO> = {}, type: 'MCQ' | 'CQ' = 'MCQ'): 
     appearances: [],
     stimulusSiblings: [],
     chapter: null,
+    variations: [],
     ...over,
   });
 

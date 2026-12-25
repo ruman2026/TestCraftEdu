@@ -14,6 +14,9 @@ import {
   type QuestionScreenPreview,
 } from './revealable-question';
 import { useStudent } from './student-context';
+import { PracticeQuestion, type PracticeQuestionPreview } from './practice-question';
+import { VariationsList } from './variations';
+import { useSignedIn } from '@/lib/use-signed-in';
 
 // PUB-07 (P2-S1): the question in Public/SEO mode. The server HTML holds stem, options and "Appeared in" only; the
 // answer arrives on tap from the reveal API (RevealableQuestion, shared with the board paper page; PRD K.7,
@@ -65,7 +68,12 @@ export function QuestionAsideView({
   lang: Lang;
 }) {
   const q = c.student.question;
-  if (aside.appearances.length === 0 && aside.stimulusSiblings.length === 0) return null;
+  if (
+    aside.appearances.length === 0 &&
+    aside.stimulusSiblings.length === 0 &&
+    aside.variations.length === 0
+  )
+    return null;
   return (
     <div className="flex flex-col gap-6">
       {aside.appearances.length > 0 && (
@@ -82,6 +90,14 @@ export function QuestionAsideView({
             {q.siblingsTitle}
           </h2>
           <SiblingList aside={aside} c={c} lang={lang} />
+        </section>
+      )}
+      {aside.variations.length > 0 && (
+        <section aria-labelledby="q-variations" className="flex flex-col gap-1">
+          <h2 id="q-variations" className="text-section text-ink">
+            {c.student.practice.variationsTitle}
+          </h2>
+          <VariationsList variations={aside.variations} c={c} />
         </section>
       )}
     </div>
@@ -110,12 +126,24 @@ export interface QuestionScreenProps {
   googleAction?: (formData: FormData) => void | Promise<void>;
   /** Preview gallery and tests: a fixed state, no network. */
   preview?: QuestionScreenPreview;
+  /** Preview gallery and tests: the signed-in "চেক করো" mode instead of the reveal. */
+  practicePreview?: PracticeQuestionPreview;
 }
 
-export function QuestionScreen({ page, googleAction, preview }: QuestionScreenProps) {
+export function QuestionScreen({
+  page,
+  googleAction,
+  preview,
+  practicePreview,
+}: QuestionScreenProps) {
   const { lang, c } = useStudent();
   const qc = c.student.question;
   const crumbs = chapterCrumbs(page, c);
+  // P2-S2 (PUB-07): a signed-in student chooses an option and checks it; guests keep "উত্তর দেখো" (reveal).
+  // Known only after hydration (the ISR HTML is the guest view, K.7).
+  const signedIn = useSignedIn(preview || practicePreview ? !!practicePreview : undefined);
+  const content = publicContent(page);
+  const practise = signedIn === true && page.question.type === 'MCQ';
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -124,14 +152,27 @@ export function QuestionScreen({ page, googleAction, preview }: QuestionScreenPr
         <Badges appearances={page.appearances} c={c} lang={lang} />
       </div>
 
-      <RevealableQuestion
-        question={page.question}
-        content={publicContent(page)}
-        appearances={page.appearances}
-        googleAction={googleAction}
-        preview={preview}
-        resumeFromUrl
-      />
+      {practise ? (
+        <PracticeQuestion
+          question={page.question}
+          content={content}
+          appearances={page.appearances}
+          variations={page.variations}
+          signInNext={`/q/${page.question.publicCode}`}
+          googleAction={googleAction}
+          preview={practicePreview}
+        />
+      ) : (
+        <RevealableQuestion
+          question={page.question}
+          content={content}
+          appearances={page.appearances}
+          variations={page.variations}
+          googleAction={googleAction}
+          preview={preview}
+          resumeFromUrl
+        />
+      )}
 
       {/* Reference for mistake reports and support only; the heading never shows the code. */}
       <p className="text-caption text-ink-subtle" data-testid="question-code">

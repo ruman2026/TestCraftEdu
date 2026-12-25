@@ -94,6 +94,9 @@ model User {
   examsCreated       Exam[]                    @relation("ExamCreatedBy")
   examAttempts       ExamAttempt[]
   settingsUpdated    AppSetting[]              @relation("AppSettingUpdatedBy")
+  questionStates     UserQuestionState[]
+  mistakes           MistakeEntry[]
+  dailyActivity      DailyActivity[]
 }
 
 model Session {
@@ -546,6 +549,8 @@ model Question {
   importRows       ImportRow[]               @relation("ImportRowQuestion")
   examQuestions    ExamQuestion[]
   attemptItems     AttemptItem[]
+  userStates       UserQuestionState[]
+  mistakeEntries   MistakeEntry[]
 
   @@index([status, type])
   @@index([stimulusGroupId, stimulusOrder])
@@ -614,6 +619,7 @@ model QuestionVersion {
   importRows    ImportRow[]            @relation("ImportRowVersion")
   examQuestions ExamQuestion[]
   attemptItems  AttemptItem[]
+  userStates    UserQuestionState[]
 
   @@unique([questionId, versionNo])
   @@index([duplicateHash])
@@ -630,9 +636,11 @@ model McqOption {
   bodyHtml          String
   searchText        String
 
-  version     QuestionVersion    @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  version     QuestionVersion     @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
   answerKey   McqAnswerKey?
   explanation OptionExplanation?
+  /// Practice history keeps the option id, not its position (PRD D.5, N.4.1 #8).
+  selectedBy  UserQuestionState[]
 
   @@unique([questionVersionId, position])
 }
@@ -1057,9 +1065,12 @@ model ImportRow {
 // `409 IN_EXAM` guard reads a real table. Their behaviour (start, save, submit) arrives in P2-S6.
 // Deviation: Exam.requiredFeature is a plain nullable FeatureKey; the entitlement tables that use it arrive in P2-S8.
 
+/// DEVICE counts reveals, PRACTICE_DEVICE guest practice checks (P2-S2; separate K.3 budgets); IP_RANGE is the one
+/// anti-abuse ceiling L.4 sets for "practice check / reveal" together.
 enum GuestScope {
   DEVICE
   IP_RANGE
+  PRACTICE_DEVICE
 }
 
 enum ExamKind {
@@ -1132,28 +1143,28 @@ model GuestRevealCounter {
 }
 
 model Exam {
-  id                    String         @id @default(uuid(7)) @db.Uuid
+  id                    String        @id @default(uuid(7)) @db.Uuid
   kind                  ExamKind
   title                 String
   ownerType             ExamOwnerType
-  createdById           String         @db.Uuid
+  createdById           String        @db.Uuid
   durationSeconds       Int
-  marksPerCorrect       Decimal        @default(1) @db.Decimal(5, 2)
-  negativeMarksPerWrong Decimal        @default(0) @db.Decimal(5, 2)
-  allowNegativeTotal    Boolean        @default(false)
-  shuffleQuestions      Boolean        @default(true)
-  shuffleOptions        Boolean        @default(true)
-  linearNavigation      Boolean        @default(false)
-  windowStartAt         DateTime?      @db.Timestamptz(3)
-  windowEndAt           DateTime?      @db.Timestamptz(3)
-  resultReleaseAt       DateTime?      @db.Timestamptz(3)
-  ranked                Boolean        @default(false)
+  marksPerCorrect       Decimal       @default(1) @db.Decimal(5, 2)
+  negativeMarksPerWrong Decimal       @default(0) @db.Decimal(5, 2)
+  allowNegativeTotal    Boolean       @default(false)
+  shuffleQuestions      Boolean       @default(true)
+  shuffleOptions        Boolean       @default(true)
+  linearNavigation      Boolean       @default(false)
+  windowStartAt         DateTime?     @db.Timestamptz(3)
+  windowEndAt           DateTime?     @db.Timestamptz(3)
+  resultReleaseAt       DateTime?     @db.Timestamptz(3)
+  ranked                Boolean       @default(false)
   maxAttemptsPerUser    Int?
   requiredFeature       FeatureKey?
-  examSourceId          String?        @db.Uuid
-  joinCode              String?        @unique
-  status                ExamStatus     @default(DRAFT)
-  createdAt             DateTime       @default(now()) @db.Timestamptz(3)
+  examSourceId          String?       @db.Uuid
+  joinCode              String?       @unique
+  status                ExamStatus    @default(DRAFT)
+  createdAt             DateTime      @default(now()) @db.Timestamptz(3)
 
   createdBy  User           @relation("ExamCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   examSource ExamSource?    @relation(fields: [examSourceId], references: [id], onDelete: Restrict)
@@ -1233,4 +1244,77 @@ model AttemptItem {
   @@unique([attemptId, questionId])
   @@index([questionId])
   @@index([questionVersionId])
+}
+
+// ───────── P2-S2: per-question student state (PRD D.5, C.4, C.7, C.10) ─────────
+// Practice never writes a row per answer event: it upserts one UserQuestionState per (user, question) and
+// increments DailyActivity (D.5 storage growth control). Increments are atomic SQL upserts (lib/practice/record.ts).
+
+enum MistakeStatus {
+  ACTIVE
+  MASTERED
+  REMOVED
+}
+
+enum MistakeSource {
+  PRACTICE
+  EXAM
+}
+
+model UserQuestionState {
+  userId               String    @db.Uuid
+  questionId           String    @db.Uuid
+  firstSeenAt          DateTime  @db.Timestamptz(3)
+  lastAnsweredAt       DateTime? @db.Timestamptz(3)
+  /// The option id, not its position: history stays right when a newer version reorders options (N.4.1 #8).
+  lastSelectedOptionId String?   @db.Uuid
+  lastWasCorrect       Boolean?
+  attempts             Int       @default(0)
+  correctCount         Int       @default(0)
+  consecutiveCorrect   Int       @default(0)
+  /// The version the last answer was given on; lastSelectedOptionId belongs to it.
+  lastVersionId        String?   @db.Uuid
+
+  user               User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  question           Question         @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  lastSelectedOption McqOption?       @relation(fields: [lastSelectedOptionId], references: [id], onDelete: Restrict)
+  lastVersion        QuestionVersion? @relation(fields: [lastVersionId], references: [id], onDelete: Restrict)
+
+  @@id([userId, questionId])
+  @@index([userId, lastAnsweredAt(sort: Desc)])
+  /// Rollback reference checks count by question and by version (E.8).
+  @@index([questionId])
+  @@index([lastVersionId])
+}
+
+/// My Mistakes (PRD C.7): one row per (user, question); repeated mistakes increment wrongCount.
+model MistakeEntry {
+  userId       String        @db.Uuid
+  questionId   String        @db.Uuid
+  wrongCount   Int           @default(1)
+  firstWrongAt DateTime      @db.Timestamptz(3)
+  lastWrongAt  DateTime      @db.Timestamptz(3)
+  status       MistakeStatus @default(ACTIVE)
+  lastSource   MistakeSource
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([userId, questionId])
+  @@index([userId, status, lastWrongAt(sort: Desc)])
+  @@index([questionId])
+}
+
+/// Per Asia/Dhaka calendar day (PRD C.10). goalMet is computed once the daily goal setting exists (P2-S4).
+model DailyActivity {
+  userId      String   @db.Uuid
+  day         DateTime @db.Date
+  answered    Int      @default(0)
+  correct     Int      @default(0)
+  examMinutes Int      @default(0)
+  goalMet     Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, day])
 }

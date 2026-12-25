@@ -197,13 +197,18 @@ describe('PUB-06 board paper page', () => {
       if (s) expect(h).not.toContain(s);
   });
 
-  it('MCQ/CQ tabs are route links; practice and exam are shown disabled with the reason', () => {
+  it('MCQ/CQ tabs are route links; practice opens a session, the exam is disabled with the reason', () => {
     const h = paper();
     expect(h).toMatch(/aria-current="page"[^>]*>MCQ ২৩</);
     expect(h).toContain('href="/board/dhaka/2025/physics/1st-paper/cq"');
-    expect(h).toContain(B.soon);
+    // P2-S2: the sticky primary action is a link to STU-02 for this paper section.
+    expect(h).toContain(
+      'href="/practice/session?source=paper&amp;body=dhaka&amp;year=2025&amp;subject=physics&amp;paper=1st-paper&amp;section=mcq"',
+    );
+    expect(h).toContain(`>${B.practice}<`);
+    expect(h).toContain(B.examSoon);
     expect(h).toMatch(
-      /<button[^>]*disabled=""[^>]*aria-describedby="paper-soon"|<button[^>]*aria-describedby="paper-soon"[^>]*disabled=""/,
+      /<button[^>]*disabled=""[^>]*aria-describedby="paper-exam-soon"|<button[^>]*aria-describedby="paper-exam-soon"[^>]*disabled=""/,
     );
     expect(h).not.toContain('role="tab"');
   });

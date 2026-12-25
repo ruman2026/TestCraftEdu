@@ -23,6 +23,9 @@ import { BoardChip, chipListClass } from './board-chips';
 import { Breadcrumbs } from './breadcrumbs';
 import { LIST_CLASS, ListRow } from './list-row';
 import { useStudent } from './student-context';
+import { STICKY_ACTIONS } from './sticky-actions';
+import { cn } from '@/components/ui/cn';
+import { practiceHref } from '@/dto/student/practice-session';
 
 // HSC chapter flow (PRD C.2, K.5, K.7; UI_PAGE_INVENTORY PUB-08…PUB-12): subject → paper → chapter → topic. Names,
 // slugs, published-question counts and, on chapter/topic pages, the first 10 stems (no options, no answers): each
@@ -181,7 +184,7 @@ export interface HscChapterPreview {
 /**
  * PUB-11 `/hsc/[subject]/[paper]/[chapter]` and PUB-12 `…/[topic]`: heading, count, topic chips (chapter page),
  * first 10 stems from the ISR HTML, then "আরও দেখাও" from GET /api/hsc/…, re-validated with the strict schema.
- * Practice (P2-S2) is shown disabled with the reason.
+ * The sticky primary "এই অধ্যায় / টপিক অনুশীলন করো" opens a practice session (P2-S2, STU-02).
  */
 export function HscChapterScreen({
   page,
@@ -251,13 +254,31 @@ export function HscChapterScreen({
         />
       ) : (
         <>
-          <div className="flex flex-col items-start gap-2" data-testid="chapter-actions">
-            <Button variant="secondary" disabled aria-describedby="chapter-soon">
+          <div
+            className={cn('flex flex-col items-start gap-2', STICKY_ACTIONS)}
+            data-testid="chapter-actions"
+          >
+            <LinkButton
+              href={practiceHref(
+                topic
+                  ? {
+                      source: 'topic',
+                      subject: page.subject.slug,
+                      paper: page.paper.slug,
+                      chapter: page.chapter.slug,
+                      topic: topic.slug,
+                    }
+                  : {
+                      source: 'chapter',
+                      subject: page.subject.slug,
+                      paper: page.paper.slug,
+                      chapter: page.chapter.slug,
+                    },
+              )}
+              variant="primary"
+            >
               {topic ? h.practiceTopic : h.practiceChapter}
-            </Button>
-            <p id="chapter-soon" className="text-caption text-ink-muted">
-              {h.soon}
-            </p>
+            </LinkButton>
           </div>
           <ol className="flex flex-col gap-8" data-testid="chapter-questions">
             {blocks(items).flatMap((b) =>

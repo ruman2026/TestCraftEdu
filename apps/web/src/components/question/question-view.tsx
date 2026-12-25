@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { fmt, formatCount, type Dict, type Lang } from '@/i18n';
 import type { CqLabelDTO, QuestionPreviewDTO } from '@/dto/admin/questions';
 import { cn } from '@/components/ui/cn';
-import { CheckCircleIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, XOctagonIcon } from '@/components/ui/icons';
 import { Rich, type RichLabels } from './rich';
 
 // The student renderer (DESIGN_SYSTEM §4.4). Pure markup, no state and no data access, so every mode shares it:
@@ -137,6 +137,103 @@ export function StimulusBlock({
       {s.titleBn && <p className="mb-1 text-ui font-semibold">{s.titleBn}</p>}
       <Rich html={s.bodyHtml} labels={rl} className="text-body" />
     </section>
+  );
+}
+
+/**
+ * Practice mode (STU-02, PUB-07 check): options become real radio inputs (K.9). After a check the overlay carries
+ * `correctPosition`; the student's wrong pick is marked with an icon and text, never by colour alone.
+ */
+export interface McqChoice {
+  /** Radio group name, unique per question on the page. */
+  name: string;
+  /** Accessible name of the radio group. */
+  groupLabel: string;
+  selected: number | null;
+  onSelect: (position: number) => void;
+  /** Locked after a check (or while one is in flight). */
+  disabled: boolean;
+  /** "তোমার উত্তর" on a wrong pick. */
+  yourAnswer: string;
+}
+
+function ChoiceOptions({
+  content,
+  overlay,
+  labels,
+  choice,
+}: {
+  content: QuestionContent;
+  overlay: QuestionOverlay | undefined;
+  labels: QuestionLabels;
+  choice: McqChoice;
+}) {
+  const letters = optionLetters(content.language);
+  const rl = richLabels(labels);
+  const checked = overlay?.correctPosition !== undefined;
+  return (
+    <div
+      role="radiogroup"
+      aria-label={choice.groupLabel}
+      className="flex flex-col gap-2"
+      data-testid="options"
+    >
+      {content.options.map((o, i) => {
+        const correct = overlay?.correctPosition === o.position;
+        const picked = choice.selected === o.position;
+        const wrongPick = checked && picked && !correct;
+        return (
+          <label
+            key={o.position}
+            data-correct={correct ? 'true' : undefined}
+            data-picked={picked ? 'true' : undefined}
+            className={cn(
+              'flex min-h-14 items-center gap-3 rounded-control px-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand',
+              choice.disabled ? 'cursor-default' : 'cursor-pointer hover:bg-tint',
+              correct
+                ? 'border-2 border-success-ui bg-success-tint [--rich-bg:var(--color-success-tint)]'
+                : wrongPick
+                  ? 'border-2 border-danger-ui bg-danger-tint [--rich-bg:var(--color-danger-tint)]'
+                  : picked
+                    ? 'border-2 border-brand bg-brand-tint [--rich-bg:var(--color-brand-tint)]'
+                    : 'border-[1.5px] border-control bg-surface [--rich-bg:var(--color-surface)]',
+            )}
+          >
+            <input
+              type="radio"
+              name={choice.name}
+              value={o.position}
+              checked={picked}
+              disabled={choice.disabled}
+              onChange={() => choice.onSelect(o.position)}
+              className="sr-only"
+            />
+            <span
+              aria-hidden="true"
+              className={cn(
+                'flex size-8 shrink-0 items-center justify-center rounded-pill border text-ui',
+                picked && !checked ? 'border-brand bg-brand text-on-brand' : 'border-control',
+              )}
+            >
+              {letters[i] ?? String(i + 1)}
+            </span>
+            <Rich html={o.html} labels={rl} className="min-w-0 flex-1 text-body" />
+            {correct && (
+              <span className="flex shrink-0 items-center gap-1 text-caption text-success-text">
+                <CheckCircleIcon size={18} />
+                {labels.correct}
+              </span>
+            )}
+            {wrongPick && (
+              <span className="flex shrink-0 items-center gap-1 text-caption text-danger-text">
+                <XOctagonIcon size={18} />
+                {choice.yourAnswer}
+              </span>
+            )}
+          </label>
+        );
+      })}
+    </div>
   );
 }
 
@@ -336,6 +433,8 @@ export interface QuestionBlockProps {
   mode: 'admin' | 'public';
   /** Public CQ: what sits under each sub-question (its own "উত্তর দেখো" disclosure, §4.4.4). */
   cqSlot?: (label: CqLabelDTO) => ReactNode;
+  /** Practice mode for an MCQ: selectable options (radio inputs). */
+  choice?: McqChoice;
 }
 
 /** One question block: MCQ, Multiple-Completion, Passage member or CQ (DESIGN_SYSTEM §4.4.1–4.4.4). */
@@ -346,6 +445,7 @@ export function QuestionBlock({
   overlay,
   mode,
   cqSlot,
+  choice,
 }: QuestionBlockProps) {
   const rl = richLabels(labels);
   return (
@@ -388,7 +488,11 @@ export function QuestionBlock({
         ) : (
           <>
             <Rich html={content.stemHtml} labels={rl} className="text-body" />
-            <McqOptions content={content} overlay={overlay} labels={labels} />
+            {choice ? (
+              <ChoiceOptions content={content} overlay={overlay} labels={labels} choice={choice} />
+            ) : (
+              <McqOptions content={content} overlay={overlay} labels={labels} />
+            )}
             {mode === 'admin' && (
               <AdminExplanation content={content} overlay={overlay} labels={labels} />
             )}

@@ -48,8 +48,6 @@ export function registerVersionReferenceCheck(c: ReferenceCheck): void {
 /** Phase 2/3 tables E.8 names; each registers its check in its own slice (see the guard test). */
 export const PENDING_REFERENCE_TABLES: readonly string[] = [
   'Bookmark',
-  'UserQuestionState',
-  'MistakeEntry',
   'MistakeReport',
   'TeacherPaperItem',
   'PaperSnapshotSet',
@@ -160,6 +158,36 @@ registerVersionReferenceCheck({
   count: async (tx, versionId) =>
     n(
       await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "AttemptItem" WHERE "questionVersionId" = ${versionId}::uuid`,
+    ),
+});
+
+// P2-S2: practice state and My Mistakes reference the question; practice state also pins the version (and one of
+// its options) the last answer was given on (PRD D.5, E.8).
+registerQuestionReferenceCheck({
+  id: 'user-question-state',
+  tables: ['UserQuestionState'],
+  describe: (c) => `was practised by ${c} student(s)`,
+  count: async (tx, questionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "UserQuestionState" WHERE "questionId" = ${questionId}::uuid`,
+    ),
+});
+registerQuestionReferenceCheck({
+  id: 'mistake-entry',
+  tables: ['MistakeEntry'],
+  describe: (c) => `is in ${c} student(s)' mistake notebook`,
+  count: async (tx, questionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "MistakeEntry" WHERE "questionId" = ${questionId}::uuid`,
+    ),
+});
+registerVersionReferenceCheck({
+  id: 'user-question-state-version',
+  tables: ['UserQuestionState'],
+  describe: (c) => `holds the last practice answer of ${c} student(s)`,
+  count: async (tx, versionId) =>
+    n(
+      await tx.$queryRaw`SELECT count(*)::bigint AS n FROM "UserQuestionState" WHERE "lastVersionId" = ${versionId}::uuid`,
     ),
 });
 

@@ -23,8 +23,12 @@ import {
   paperCountLine,
   paperHeading,
   printedNumber,
+  sectionSlug,
 } from '@/lib/board-nav';
+import { practiceHref } from '@/dto/student/practice-session';
 import { recordRecent } from '@/lib/recent-papers';
+import { cn } from '@/components/ui/cn';
+import { STICKY_ACTIONS } from './sticky-actions';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
 import { Breadcrumbs } from './breadcrumbs';
 import { Badges, RevealableQuestion, WhereList } from './revealable-question';
@@ -211,22 +215,34 @@ function SectionTabs({ page }: { page: BoardPaperPageDTO }) {
   );
 }
 
-/** Practice (P2-S2) and exam (P2-S6) are not built yet: shown, disabled, with the reason (§4.1). */
+/**
+ * "এই পেপার অনুশীলন করো" opens a practice session of this section (P2-S2, STU-02). The exam (P2-S6) is not built
+ * yet: shown, disabled, with the reason (§4.1).
+ */
 function PaperActions() {
   const { c } = useStudent();
+  const { page } = usePaper();
   const b = c.student.board;
+  const practice = practiceHref({
+    source: 'paper',
+    body: page.body.slug,
+    year: page.year,
+    subject: page.subject.slug,
+    paper: page.paper.slug,
+    section: sectionSlug(page.section),
+  });
   return (
-    <div className="flex flex-col gap-2" data-testid="paper-actions">
+    <div className={cn('flex flex-col gap-2', STICKY_ACTIONS)} data-testid="paper-actions">
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" disabled aria-describedby="paper-soon">
+        <LinkButton href={practice} variant="primary">
           {b.practice}
-        </Button>
-        <Button variant="ghost" disabled aria-describedby="paper-soon">
+        </LinkButton>
+        <Button variant="ghost" disabled aria-describedby="paper-exam-soon">
           {b.exam}
         </Button>
       </div>
-      <p id="paper-soon" className="text-caption text-ink-muted">
-        {b.soon}
+      <p id="paper-exam-soon" className="text-caption text-ink-muted">
+        {b.examSoon}
       </p>
     </div>
   );

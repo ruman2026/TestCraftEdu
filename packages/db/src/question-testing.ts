@@ -9,6 +9,10 @@ import type { PrismaClient } from './generated/prisma/client';
 export async function wipeQuestionsForTests(prisma: PrismaClient): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.allow_version_delete', 'on', true)`;
+    // Student state (P2-S2) pins questions, versions, options and users.
+    await tx.userQuestionState.deleteMany();
+    await tx.mistakeEntry.deleteMany();
+    await tx.dailyActivity.deleteMany();
     // Exam core (P2-S1a): attempts pin question versions and users, so they go first.
     await tx.attemptItem.deleteMany();
     await tx.examAttempt.deleteMany();
