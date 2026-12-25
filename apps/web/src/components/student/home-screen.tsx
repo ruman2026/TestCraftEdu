@@ -7,14 +7,17 @@ import type { RecentPaper } from '@/lib/recent-papers';
 import { useSignedIn } from '@/lib/use-signed-in';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
 import {
+  BookmarkIcon,
   BookOpenIcon,
   ChevronRightIcon,
   FileTextIcon,
   RotateCcwIcon,
   TimerIcon,
+  UserIcon,
 } from '@/components/ui/icons';
 import { BoardChip, RecentPapers, chipListClass } from './board-chips';
 import type { StudentCopy } from './copy';
+import { HomeStripsLive, type HomeStripsView } from './home-strips';
 import { LIST_CLASS, ListRow } from './list-row';
 import { useStudent } from './student-context';
 
@@ -34,7 +37,7 @@ export interface HomeViewProps {
   /** Boards with published board papers (live data); empty = the chips section is not shown. */
   boards: HomeBoard[];
   signedIn: boolean;
-  /** P2-S4: resume card, goal ring and streak for signed-in students go here (above the entries). */
+  /** Resume card, goal ring and streak for signed-in students (P2-S4), above the entries. */
   widgets?: ReactNode;
   /** Preview gallery and tests: fixed recent papers instead of this device's. */
   recent?: RecentPaper[];
@@ -104,6 +107,22 @@ export function HomeView({ c, lang, boards, signedIn, widgets, recent }: HomeVie
               hint={h.mistakesHint}
             />
           )}
+          {signedIn && (
+            <ListRow
+              href={STUDENT_ROUTES.bookmarks}
+              Icon={BookmarkIcon}
+              title={h.bookmarks}
+              hint={h.bookmarksHint}
+            />
+          )}
+          {signedIn && (
+            <ListRow
+              href={STUDENT_ROUTES.settings}
+              Icon={UserIcon}
+              title={h.settings}
+              hint={h.settingsHint}
+            />
+          )}
         </ul>
       </section>
     </div>
@@ -116,12 +135,19 @@ export function HomeScreen({
 }: {
   boards: HomeBoard[];
   /** Preview gallery and tests: a fixed signed-in state, no network. */
-  preview?: { signedIn: boolean; recent?: RecentPaper[] };
+  preview?: { signedIn: boolean; recent?: RecentPaper[]; strips?: HomeStripsView };
 }) {
   const { lang, c } = useStudent();
   // Unknown, offline or failed: stay on the guest view.
   const signedIn = useSignedIn(preview?.signedIn) ?? false;
   return (
-    <HomeView c={c} lang={lang} boards={boards} signedIn={signedIn} recent={preview?.recent} />
+    <HomeView
+      c={c}
+      lang={lang}
+      boards={boards}
+      signedIn={signedIn}
+      widgets={signedIn ? <HomeStripsLive preview={preview?.strips} /> : undefined}
+      recent={preview?.recent}
+    />
   );
 }

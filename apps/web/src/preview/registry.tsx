@@ -46,6 +46,8 @@ import { SearchPageView } from '@/components/student/search-page-views';
 import type { SearchPreview } from '@/components/student/search-screen';
 import { byLang, studentCopyByLang } from '@/components/student/copy';
 import { HomeScreen } from '@/components/student/home-screen';
+import { PersonalListView } from '@/components/student/personal-list-views';
+import { SettingsView } from '@/components/student/settings-views';
 import {
   BoardChooserPageView,
   BoardPaperPageView,
@@ -784,14 +786,34 @@ export const ENTRIES: readonly Entry[] = [
     id: 'pub-01',
     title: 'PUB-01 Home',
     route: '/',
-    states: ['guest', 'signed-in', 'no-boards', 'recent'],
+    states: [
+      'guest',
+      'signed-in',
+      'no-boards',
+      'recent',
+      'strips-loading',
+      'strips-error',
+      'goal-met',
+    ],
     render: ({ state, lang }) => (
       <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/">
         <HomeScreen
           boards={state === 'no-boards' ? [] : sm.MOCK_BOARDS}
           preview={{
-            signedIn: state === 'signed-in',
+            signedIn: state !== 'guest' && state !== 'no-boards' && state !== 'recent',
             recent: state === 'recent' ? sm.MOCK_RECENT : [],
+            strips:
+              state === 'strips-loading'
+                ? { kind: 'loading' }
+                : state === 'strips-error'
+                  ? { kind: 'error' }
+                  : {
+                      kind: 'ready',
+                      data:
+                        state === 'goal-met'
+                          ? { ...sm.MOCK_HOME_STRIPS, goal: { answered: 30, goal: 30, met: true } }
+                          : sm.MOCK_HOME_STRIPS,
+                    },
           }}
         />
       </StudentShell>
@@ -899,7 +921,11 @@ export const ENTRIES: readonly Entry[] = [
         key={state}
         page={state === 'empty' ? sm.MOCK_HSC_CHAPTER_EMPTY : sm.MOCK_HSC_CHAPTER}
         jsonLd={null}
-        preview={{ loadingMore: state === 'loading-more', moreFailed: state === 'more-error' }}
+        preview={{
+          loadingMore: state === 'loading-more',
+          moreFailed: state === 'more-error',
+          personal: state === 'status-dots' ? sm.MOCK_PERSONAL : { phase: 'guest' },
+        }}
         fixture={{ lang, pathname: '/hsc/physics/1st-paper/dynamics' }}
       />
     ),
@@ -1027,7 +1053,15 @@ export const ENTRIES: readonly Entry[] = [
     id: 'pub-06',
     title: 'PUB-06 Board paper page',
     route: '/board/[body]/[year]/[subject]/[paper]/[section]',
-    states: ['mcq', 'cq', 'single-paper', 'empty-section', 'loading-more', 'more-error'],
+    states: [
+      'mcq',
+      'cq',
+      'single-paper',
+      'empty-section',
+      'loading-more',
+      'more-error',
+      'status-dots',
+    ],
     render: ({ state, lang }) => {
       const page =
         state === 'cq'
@@ -1202,6 +1236,87 @@ export const ENTRIES: readonly Entry[] = [
         />
       );
     },
+  },
+  {
+    id: 'stu-11',
+    title: 'STU-11 My Mistakes',
+    route: '/me/mistakes',
+    states: ['populated', 'undo-toast', 'empty', 'filtered-empty', 'offline', 'error'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me/mistakes">
+        <PersonalListView
+          key={state}
+          kind="mistakes"
+          initial={
+            state === 'empty' || state === 'filtered-empty'
+              ? { ...sm.MOCK_MISTAKES, items: [], count: 0, nextCursor: null }
+              : sm.MOCK_MISTAKES
+          }
+          subject={state === 'filtered-empty' ? 'biology' : undefined}
+          now="2026-03-12T09:00:00.000Z"
+          preview={{
+            state: state === 'offline' || state === 'error' ? state : undefined,
+            toast: state === 'undo-toast',
+          }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-12',
+    title: 'STU-12 Bookmarks',
+    route: '/me/bookmarks',
+    states: ['populated', 'at-limit', 'empty', 'offline', 'error'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me/bookmarks">
+        <PersonalListView
+          key={state}
+          kind="bookmarks"
+          initial={
+            state === 'empty'
+              ? { ...sm.MOCK_BOOKMARKS, items: [], count: 0, nextCursor: null }
+              : state === 'at-limit'
+                ? { ...sm.MOCK_BOOKMARKS, count: 200 }
+                : sm.MOCK_BOOKMARKS
+          }
+          now="2026-03-12T09:00:00.000Z"
+          preview={{ state: state === 'offline' || state === 'error' ? state : undefined }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'stu-15',
+    title: 'STU-15 Settings',
+    route: '/me/settings',
+    states: ['idle', 'saved', 'invalid', 'error', 'offline'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me/settings">
+        <SettingsView
+          key={state}
+          values={{ displayName: 'রহিম উদ্দিন', hscYear: 2026, dailyGoal: 30, uiLanguage: 'BN' }}
+          preview={{
+            state: state === 'idle' || state === 'offline' ? 'idle' : (state as 'saved'),
+            offline: state === 'offline',
+          }}
+        />
+      </StudentShell>
+    ),
+  },
+  {
+    id: 'ov-20',
+    title: 'OV-20 Delete account request',
+    route: '/me/settings (modal)',
+    states: ['open', 'failed'],
+    render: ({ state, lang }) => (
+      <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/me/settings">
+        <SettingsView
+          key={state}
+          values={{ displayName: 'রহিম উদ্দিন', hscYear: 2026, dailyGoal: 30, uiLanguage: 'BN' }}
+          preview={{ deleteOpen: true, deleteFailed: state === 'failed' }}
+        />
+      </StudentShell>
+    ),
   },
   {
     id: 'sys-01',

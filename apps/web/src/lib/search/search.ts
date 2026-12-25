@@ -118,6 +118,10 @@ export async function searchQuestions(
     conds.push(Prisma.sql`EXISTS (SELECT 1 FROM "UserQuestionState" u
       WHERE u."userId" = ${myUser}::uuid AND u."questionId" = s."questionId" AND u."lastWasCorrect" = false)`);
 
+  if (myUser && params.my === 'bookmarked')
+    conds.push(Prisma.sql`EXISTS (SELECT 1 FROM "Bookmark" bk
+      WHERE bk."userId" = ${myUser}::uuid AND bk."questionId" = s."questionId")`);
+
   const sim = q
     ? Prisma.sql`word_similarity(${q.text}::text, s."searchText")`
     : Prisma.sql`0::real`;

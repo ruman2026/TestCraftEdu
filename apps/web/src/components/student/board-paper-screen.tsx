@@ -31,6 +31,7 @@ import { cn } from '@/components/ui/cn';
 import { STICKY_ACTIONS } from './sticky-actions';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
 import { Breadcrumbs } from './breadcrumbs';
+import { PersonalStatusProvider, type PersonalPreview } from './personal-status';
 import { Badges, RevealableQuestion, WhereList } from './revealable-question';
 import { useStudent } from './student-context';
 
@@ -59,6 +60,8 @@ function usePaper(): PaperState {
 export interface BoardPaperPreview {
   loadingMore?: boolean;
   moreFailed?: boolean;
+  /** Signed-in status dots, fixed (no network). */
+  personal?: PersonalPreview;
 }
 
 /**
@@ -250,7 +253,10 @@ function PaperActions() {
 
 export function BoardPaperScreen({
   googleAction,
+  personalPreview,
 }: {
+  /** Preview gallery and tests: fixed personal state, no network. */
+  personalPreview?: PersonalPreview;
   /** Google sign-in server action for OV-09 / OV-10; absent in the preview gallery. */
   googleAction?: (formData: FormData) => void | Promise<void>;
 }) {
@@ -281,105 +287,110 @@ export function BoardPaperScreen({
   }, [page]);
 
   return (
-    <div className="flex flex-col gap-6" data-testid="board-paper">
-      <div className="flex flex-col gap-3">
-        <Breadcrumbs
-          items={boardCrumbs(
-            { body: page.body, year: page.year, subject: page.subject, paper: page.paper },
-            c.student,
-            lang,
-          )}
-          label={c.student.question.breadcrumb}
-        />
-        <h1 className="text-title text-ink">{paperHeading(ctx, c.student, lang)}</h1>
-        {items.length > 0 && (
-          <p className="text-ui text-ink-muted" data-testid="paper-count">
-            {paperCountLine(page.availableCount, page.expectedCount, c.student, lang)}
-          </p>
-        )}
-      </div>
-
-      <SectionTabs page={page} />
-
-      {items.length === 0 ? (
-        <EmptyState
-          message={b.emptySection}
-          action={
-            <LinkButton href={boardHref.years(page.body.slug)} variant="secondary">
-              {b.otherYears}
-            </LinkButton>
-          }
-        />
-      ) : (
-        <>
-          <PaperActions />
-          <ol className="flex flex-col gap-10" data-testid="paper-questions">
-            {paperBlocks(items).flatMap((blk) =>
-              blk.stimulus
-                ? [
-                    <li key={blk.key} className="flex flex-col gap-4" data-testid="paper-passage">
-                      <StimulusBlock
-                        s={{
-                          titleBn: blk.stimulus.titleBn,
-                          bodyHtml: blk.stimulus.bodyHtml,
-                          range: blockRange(blk.members),
-                        }}
-                        labels={c.q}
-                        lang={lang}
-                      />
-                      {/* §4.4.2: members joined by a 2 px brand-tint rule so they read as one group */}
-                      <ol className="flex flex-col gap-8 border-s-2 border-brand-tint ps-3">
-                        {blk.members.map((m) => (
-                          <PaperQuestion
-                            key={`${m.sortKey}-${m.question.publicCode}`}
-                            item={m}
-                            googleAction={googleAction}
-                          />
-                        ))}
-                      </ol>
-                    </li>,
-                  ]
-                : blk.members.map((m) => (
-                    <PaperQuestion
-                      key={`${m.sortKey}-${m.question.publicCode}`}
-                      item={m}
-                      googleAction={googleAction}
-                    />
-                  )),
+    <PersonalStatusProvider
+      codes={items.map((i) => i.question.publicCode)}
+      preview={personalPreview}
+    >
+      <div className="flex flex-col gap-6" data-testid="board-paper">
+        <div className="flex flex-col gap-3">
+          <Breadcrumbs
+            items={boardCrumbs(
+              { body: page.body, year: page.year, subject: page.subject, paper: page.paper },
+              c.student,
+              lang,
             )}
-          </ol>
-        </>
-      )}
-
-      {nextCursor && (
-        <div className="flex flex-col items-start gap-3" aria-live="polite">
-          <Button
-            variant="secondary"
-            onClick={loadMore}
-            loading={loadingMore}
-            loadingLabel={c.common.working}
-          >
-            {b.loadMore}
-          </Button>
-          {moreFailed && (
-            <Banner
-              tone="error"
-              action={
-                <button
-                  type="button"
-                  onClick={loadMore}
-                  className="shrink-0 text-ui text-brand underline"
-                >
-                  {c.common.retry}
-                </button>
-              }
-            >
-              {c.errorTitle}
-            </Banner>
+            label={c.student.question.breadcrumb}
+          />
+          <h1 className="text-title text-ink">{paperHeading(ctx, c.student, lang)}</h1>
+          {items.length > 0 && (
+            <p className="text-ui text-ink-muted" data-testid="paper-count">
+              {paperCountLine(page.availableCount, page.expectedCount, c.student, lang)}
+            </p>
           )}
         </div>
-      )}
-    </div>
+
+        <SectionTabs page={page} />
+
+        {items.length === 0 ? (
+          <EmptyState
+            message={b.emptySection}
+            action={
+              <LinkButton href={boardHref.years(page.body.slug)} variant="secondary">
+                {b.otherYears}
+              </LinkButton>
+            }
+          />
+        ) : (
+          <>
+            <PaperActions />
+            <ol className="flex flex-col gap-10" data-testid="paper-questions">
+              {paperBlocks(items).flatMap((blk) =>
+                blk.stimulus
+                  ? [
+                      <li key={blk.key} className="flex flex-col gap-4" data-testid="paper-passage">
+                        <StimulusBlock
+                          s={{
+                            titleBn: blk.stimulus.titleBn,
+                            bodyHtml: blk.stimulus.bodyHtml,
+                            range: blockRange(blk.members),
+                          }}
+                          labels={c.q}
+                          lang={lang}
+                        />
+                        {/* §4.4.2: members joined by a 2 px brand-tint rule so they read as one group */}
+                        <ol className="flex flex-col gap-8 border-s-2 border-brand-tint ps-3">
+                          {blk.members.map((m) => (
+                            <PaperQuestion
+                              key={`${m.sortKey}-${m.question.publicCode}`}
+                              item={m}
+                              googleAction={googleAction}
+                            />
+                          ))}
+                        </ol>
+                      </li>,
+                    ]
+                  : blk.members.map((m) => (
+                      <PaperQuestion
+                        key={`${m.sortKey}-${m.question.publicCode}`}
+                        item={m}
+                        googleAction={googleAction}
+                      />
+                    )),
+              )}
+            </ol>
+          </>
+        )}
+
+        {nextCursor && (
+          <div className="flex flex-col items-start gap-3" aria-live="polite">
+            <Button
+              variant="secondary"
+              onClick={loadMore}
+              loading={loadingMore}
+              loadingLabel={c.common.working}
+            >
+              {b.loadMore}
+            </Button>
+            {moreFailed && (
+              <Banner
+                tone="error"
+                action={
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    className="shrink-0 text-ui text-brand underline"
+                  >
+                    {c.common.retry}
+                  </button>
+                }
+              >
+                {c.errorTitle}
+              </Banner>
+            )}
+          </div>
+        )}
+      </div>
+    </PersonalStatusProvider>
   );
 }
 

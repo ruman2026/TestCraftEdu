@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { isUuidV7, type Role } from '@hsc/db';
+import { isUuidV7, uuidv7, type Role } from '@hsc/db';
 import { createLogger, type EmailJob } from '@hsc/runtime';
 import { createAuth } from './config';
 import { makeUser, testPrisma, wipeUsers } from './test-helpers';
@@ -266,6 +266,39 @@ describe('Google sign-in (mock OIDC; PRD C.1 linking rule)', () => {
     expect(u.emailVerified).toBe(true);
     expect(u.roles.map((r) => r.role)).toEqual(['STUDENT']);
     expect(u.accounts.map((a) => a.providerId)).toEqual(['google']);
+  });
+
+  it('a new Google user gets the default Science group (PRD C.1); an email sign-up too', async () => {
+    const level = await prisma.level.create({
+      data: { id: uuidv7(), code: 'HSC', slug: 'hsc', nameBn: 'এইচএসসি', nameEn: 'HSC' },
+    });
+    const science = await prisma.studyGroup.create({
+      data: {
+        id: uuidv7(),
+        levelId: level.id,
+        code: 'SCIENCE',
+        nameBn: 'বিজ্ঞান',
+        nameEn: 'Science',
+      },
+    });
+    try {
+      await google('grp@example.com', 'g-grp');
+      const g = await prisma.user.findUniqueOrThrow({ where: { email: 'grp@example.com' } });
+      expect(g.groupId).toBe(science.id);
+      await signUp('mail-grp@example.com');
+      const m = await prisma.user.findUniqueOrThrow({ where: { email: 'mail-grp@example.com' } });
+      expect(m.groupId).toBe(science.id);
+    } finally {
+      await wipeUsers(prisma);
+      await prisma.studyGroup.deleteMany();
+      await prisma.level.deleteMany();
+    }
+  });
+
+  it('a Google sign-up still works when no Science group is seeded (group stays empty)', async () => {
+    await google('nogrp@example.com', 'g-nogrp');
+    const u = await prisma.user.findUniqueOrThrow({ where: { email: 'nogrp@example.com' } });
+    expect(u.groupId).toBeNull();
   });
 
   it('a suspended Google user cannot sign in', async () => {

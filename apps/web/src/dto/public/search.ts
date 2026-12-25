@@ -27,8 +27,8 @@ export const searchParamsSchema = z
     yearTo: year.optional(),
     /** Has at least one board/exam appearance. */
     has: z.literal('1').optional(),
-    /** Signed-in only; ignored for guests. `bookmarked` arrives with the Bookmark table (P2-S4). */
-    my: z.enum(['unseen', 'wrong']).optional(),
+    /** Signed-in only; ignored for guests. */
+    my: z.enum(['unseen', 'wrong', 'bookmarked']).optional(),
     cursor: z
       .string()
       .regex(/^[A-Za-z0-9_-]{1,300}$/)

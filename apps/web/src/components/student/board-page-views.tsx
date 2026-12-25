@@ -167,7 +167,7 @@ export function BoardPaperPageView({
           aside={<BoardPaperJump />}
           {...fixture}
         >
-          <BoardPaperScreen googleAction={googleAction} />
+          <BoardPaperScreen googleAction={googleAction} personalPreview={preview?.personal} />
         </StudentShell>
       </BoardPaperProvider>
     </>

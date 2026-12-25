@@ -215,6 +215,21 @@ export const RotateCcwIcon = (p: P) => (
   </Svg>
 );
 
+export const BookmarkIcon = ({ filled, ...p }: P & { filled?: boolean }) => (
+  <Svg {...p} fill={filled ? 'currentColor' : 'none'}>
+    <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" />
+  </Svg>
+);
+export const CircleIcon = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+  </Svg>
+);
+export const FlameIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 22c4 0 7-2.8 7-7 0-3-1.8-5-3.4-6.6C14.5 7.3 13.6 5.8 13 3c-3 2-5.5 5.2-5.5 9 0 .8.2 1.5.5 2.1.4-.7 1-1.2 1.8-1.5-.2 1.5.4 2.6 1.2 3.4.6.6.9 1.2.9 2 0 .4 0 .7-.1 1Z" />
+  </Svg>
+);
 export function GoogleIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false">

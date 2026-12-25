@@ -6,7 +6,7 @@ import { fmt, formatCount, type Lang } from '@/i18n';
 import { publicContent } from '@/components/question/public-content';
 import { Banner } from '@/components/ui/banner';
 import { Button, LinkButton } from '@/components/ui/button';
-import { BookOpenIcon, ChevronDownIcon, RotateCcwIcon, XOctagonIcon } from '@/components/ui/icons';
+import { BookmarkIcon, ChevronDownIcon, RotateCcwIcon, XOctagonIcon } from '@/components/ui/icons';
 import { EmptyState, ErrorState } from '@/components/ui/messages';
 import { DelayedSkeleton, Skeleton } from '@/components/ui/states';
 import type { PracticeCheckDTO } from '@/dto/student/practice-check';
@@ -113,8 +113,8 @@ export function PracticeHubScreen({
   const [sheet, setSheet] = useState(previewSheet);
   const quick = [
     { key: 'mistakes', label: p.mistakes, Icon: XOctagonIcon },
-    { key: 'bookmarks', label: p.bookmarks, Icon: BookOpenIcon },
-  ];
+    { key: 'bookmarks', label: p.bookmarks, Icon: BookmarkIcon },
+  ] as const;
   return (
     <div className="flex flex-col gap-6" data-testid="practice-hub">
       <div className="flex flex-col gap-2">
@@ -129,8 +129,7 @@ export function PracticeHubScreen({
         <ul className={LIST_CLASS}>
           {quick.map(({ key, label, Icon }) =>
             data.signedIn ? (
-              // P2-S4 builds Mistakes and Bookmarks practice: the row is honest about it, not hidden.
-              <ListRow key={key} href={null} Icon={Icon} title={label} hint={p.quickSoon} />
+              <ListRow key={key} href={practiceHref({ source: key })} Icon={Icon} title={label} />
             ) : (
               <li key={key}>
                 <button
@@ -181,6 +180,10 @@ export function PracticeHubScreen({
 /** "পদার্থবিজ্ঞান ১ম পত্র · অধ্যায় ৩" or "ঢাকা বোর্ড ২০২৫ · পদার্থবিজ্ঞান ১ম পত্র". */
 export function practiceTitle(h: PracticeHeading, c: StudentCopy, lang: Lang): string {
   const q = c.student.question;
+  if (h.kind === 'mistakes' || h.kind === 'bookmarks') {
+    const t = c.student.personal[h.kind].practiceTitle;
+    return h.subject ? `${t} · ${h.subject.nameBn}` : t;
+  }
   const paper = hscPaperName(h.subject, h.paper, c.student);
   if (h.kind === 'chapter')
     return fmt(q.titleChapter, {
@@ -240,7 +243,9 @@ export function PracticeSessionScreen({
   const [results, setResults] = useState<Map<string, Checked>>(
     () => new Map(Object.entries(preview?.results ?? {})),
   );
-  const [sheet, setSheet] = useState(preview?.view.kind === 'guest-limit');
+  const [sheet, setSheet] = useState(
+    preview?.view.kind === 'guest-limit' || preview?.view.kind === 'login-required',
+  );
   const [attempt, setAttempt] = useState(0);
 
   const load = useCallback(async () => {
@@ -258,7 +263,7 @@ export function PracticeSessionScreen({
       next = { kind: 'error', referenceId: ref };
     }
     setView(next);
-    if (next.kind === 'guest-limit') setSheet(true);
+    if (next.kind === 'guest-limit' || next.kind === 'login-required') setSheet(true);
     if ((next.kind === 'ready' || next.kind === 'empty') && next.data.seed !== seedRef.current) {
       // keep the order across a refresh: the URL names this exact session
       seedRef.current = next.data.seed;
@@ -343,6 +348,16 @@ export function PracticeSessionScreen({
           referenceLabel={p.reference}
           referenceId={view.referenceId}
           action={retry}
+        />
+      )}
+      {view.kind === 'login-required' && (
+        <EmptyState
+          message={c.student.personal.practiceLogin}
+          action={
+            <Button variant="primary" onClick={() => setSheet(true)}>
+              {c.student.sheet.google}
+            </Button>
+          }
         />
       )}
       {view.kind === 'guest-limit' && (
@@ -454,17 +469,20 @@ export function PracticeSessionScreen({
         </>
       )}
 
-      {view.kind !== 'ready' && view.kind !== 'loading' && view.kind !== 'guest-limit' && (
-        <p className="text-caption text-ink-subtle">
-          <Link href="/practice" className="text-brand underline">
-            {p.sessionTitle}
-          </Link>
-        </p>
-      )}
+      {view.kind !== 'ready' &&
+        view.kind !== 'loading' &&
+        view.kind !== 'guest-limit' &&
+        view.kind !== 'login-required' && (
+          <p className="text-caption text-ink-subtle">
+            <Link href="/practice" className="text-brand underline">
+              {p.sessionTitle}
+            </Link>
+          </p>
+        )}
 
       {sheet && (
         <SignInSheet
-          kind="guest-limit"
+          kind={view.kind === 'login-required' ? 'login-practice' : 'guest-limit'}
           c={c}
           next={here}
           googleAction={googleAction}

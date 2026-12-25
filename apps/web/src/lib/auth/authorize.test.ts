@@ -57,7 +57,7 @@ describe('authorize: PRD C.0 matrix, one role at a time', () => {
 
   it('matrix covers every C.0 action in the registry (no silently untested action)', () => {
     const covered = new Set(Object.values(MATRIX).map((m) => m.action));
-    const extra: Action[] = ['admin.access', 'user.suspend', 'session.manage'];
+    const extra: Action[] = ['admin.access', 'user.suspend', 'session.manage', 'account.manage'];
     for (const a of Object.keys(ACTIONS) as Action[])
       expect(covered.has(a) || extra.includes(a)).toBe(true);
   });
@@ -141,6 +141,13 @@ describe('authorize: resource rules', () => {
     expect(authorize(user(['CONTENT_ADMIN']), 'audit.view', { scope: 'all' }).ok).toBe(false);
     expect(authorize(user(['CONTENT_ADMIN']), 'audit.view', { scope: 'own' }).ok).toBe(true);
     expect(authorize(user(['ADMIN']), 'audit.view', { scope: 'all' }).ok).toBe(true);
+  });
+
+  it('account.manage requires ownership, for staff too (P2-S4)', () => {
+    expect(authorize(user(['STUDENT']), 'account.manage', { ownerId: 'u1' }).ok).toBe(true);
+    expect(authorize(user(['STUDENT']), 'account.manage', { ownerId: 'u2' }).ok).toBe(false);
+    expect(authorize(user(['SUPER_ADMIN']), 'account.manage', { ownerId: 'u2' }).ok).toBe(false);
+    expect(authorize(user(['STUDENT']), 'account.manage').ok).toBe(false);
   });
 
   it('session.manage requires ownership, for staff too', () => {

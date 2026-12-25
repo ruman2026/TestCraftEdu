@@ -27,6 +27,9 @@ export const practiceSourceSchema = z.discriminatedUnion('source', [
       section: z.enum(['mcq', 'cq', 'combined']),
     })
     .strict(),
+  // P2-S4: the student's own notebook and bookmarks, optionally within one subject (PRD C.6, C.7).
+  z.object({ source: z.literal('mistakes'), subject: slug.optional() }).strict(),
+  z.object({ source: z.literal('bookmarks'), subject: slug.optional() }).strict(),
 ]);
 export type PracticeSource = z.infer<typeof practiceSourceSchema>;
 
@@ -50,7 +53,7 @@ export function parsePracticeQuery(
 /** The query string of a session (stable key order, so a URL names one session). */
 export function practiceQuery(source: PracticeSource, seedValue?: string | null): string {
   const q = new URLSearchParams();
-  for (const [k, v] of Object.entries(source)) q.set(k, String(v));
+  for (const [k, v] of Object.entries(source)) if (v !== undefined) q.set(k, String(v));
   if (seedValue) q.set('seed', seedValue);
   return q.toString();
 }
@@ -76,6 +79,10 @@ export function sourceHref(source: PracticeSource): string {
         source.paper,
         SECTION[source.section],
       );
+    case 'mistakes':
+      return source.subject ? `/me/mistakes?subject=${source.subject}` : '/me/mistakes';
+    case 'bookmarks':
+      return source.subject ? `/me/bookmarks?subject=${source.subject}` : '/me/bookmarks';
   }
 }
 
@@ -101,6 +108,8 @@ export const practiceHeadingSchema = z.discriminatedUnion('kind', [
       section: z.enum(['MCQ', 'CQ', 'COMBINED']),
     })
     .strict(),
+  z.object({ kind: z.literal('mistakes'), subject: node.nullable() }).strict(),
+  z.object({ kind: z.literal('bookmarks'), subject: node.nullable() }).strict(),
 ]);
 export type PracticeHeading = z.infer<typeof practiceHeadingSchema>;
 

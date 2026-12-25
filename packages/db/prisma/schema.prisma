@@ -74,6 +74,10 @@ model User {
   /// Set when a password-only account is promoted to a staff role (PRD C.1: staff need 12+ chars).
   /// Blocks password sign-in until the user resets the password.
   mustChangePassword Boolean         @default(false)
+  /// Questions a day for the goal ring and streak (PRD C.10, C.14); 10..200 by CHECK. Default 30.
+  dailyGoal          Int             @default(30)
+  /// Set when the student asks to delete the account (PRD C.1, OV-20). The 30-day anonymisation job is not built yet.
+  deleteRequestedAt  DateTime?       @db.Timestamptz(3)
   createdAt          DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
 
@@ -97,6 +101,7 @@ model User {
   questionStates     UserQuestionState[]
   mistakes           MistakeEntry[]
   dailyActivity      DailyActivity[]
+  bookmarks          Bookmark[]
 }
 
 model Session {
@@ -551,6 +556,7 @@ model Question {
   attemptItems     AttemptItem[]
   userStates       UserQuestionState[]
   mistakeEntries   MistakeEntry[]
+  bookmarks        Bookmark[]
 
   @@index([status, type])
   @@index([stimulusGroupId, stimulusOrder])
@@ -1305,7 +1311,7 @@ model MistakeEntry {
   @@index([questionId])
 }
 
-/// Per Asia/Dhaka calendar day (PRD C.10). goalMet is computed once the daily goal setting exists (P2-S4).
+/// Per Asia/Dhaka calendar day (PRD C.10). goalMet = answered reached the student's dailyGoal at some point that day.
 model DailyActivity {
   userId      String   @db.Uuid
   day         DateTime @db.Date
@@ -1317,4 +1323,18 @@ model DailyActivity {
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@id([userId, day])
+}
+
+/// PRD C.6, D.5: one row per (user, question). References the Question, not a version. Never deleted on a downgrade.
+model Bookmark {
+  userId     String   @db.Uuid
+  questionId String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([userId, questionId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([questionId])
 }

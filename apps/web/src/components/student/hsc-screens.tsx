@@ -29,6 +29,7 @@ import { STUDENT_ROUTES } from '@/lib/student-nav';
 import { BoardChip, chipListClass } from './board-chips';
 import { Breadcrumbs } from './breadcrumbs';
 import { LIST_CLASS, ListRow } from './list-row';
+import { PersonalStatusProvider, StatusDot, type PersonalPreview } from './personal-status';
 import { useStudent } from './student-context';
 import { STICKY_ACTIONS } from './sticky-actions';
 import { cn } from '@/components/ui/cn';
@@ -150,6 +151,7 @@ function StemRow({ q }: { q: PublicQuestionDTO }) {
   const { c } = useStudent();
   return (
     <li className="flex flex-col gap-2" data-testid="chapter-question">
+      <StatusDot code={q.publicCode} />
       <Rich html={q.stemHtml} labels={richLabels(c.q)} className="text-body" />
       {/* PUB-11 exit: question → PUB-07. The public code stays in the URL only. */}
       <Link
@@ -189,6 +191,8 @@ export interface HscChapterPreview {
   loadingMore?: boolean;
   moreFailed?: boolean;
   searchOpen?: boolean;
+  /** Signed-in status dots, fixed (no network). */
+  personal?: PersonalPreview;
 }
 
 /**
@@ -290,108 +294,110 @@ export function HscChapterScreen({
     : hscHref.chapters(page.subject.slug, page.paper.slug);
 
   return (
-    <div className="flex flex-col gap-6" data-testid="hsc-chapter">
-      <Header
-        crumbs={crumbs}
-        title={
-          topic ? fmt(h.topicName, { name: cleanTopicName(topic.nameBn) }) : page.chapter.nameBn
-        }
-        sub={total > 0 ? fmt(h.questionCount, { n: formatCount(total, lang) }) : undefined}
-      />
-      <ChapterSearch page={page} open={preview?.searchOpen} />
-      {!topic && <TopicChips page={page} />}
-      {items.length === 0 ? (
-        <EmptyState
-          message={topic ? h.emptyTopic : h.emptyChapter}
-          action={
-            <LinkButton href={back} variant="secondary">
-              {topic ? h.backToChapter : h.otherChapters}
-            </LinkButton>
+    <PersonalStatusProvider codes={items.map((i) => i.publicCode)} preview={preview?.personal}>
+      <div className="flex flex-col gap-6" data-testid="hsc-chapter">
+        <Header
+          crumbs={crumbs}
+          title={
+            topic ? fmt(h.topicName, { name: cleanTopicName(topic.nameBn) }) : page.chapter.nameBn
           }
+          sub={total > 0 ? fmt(h.questionCount, { n: formatCount(total, lang) }) : undefined}
         />
-      ) : (
-        <>
-          <div
-            className={cn('flex flex-col items-start gap-2', STICKY_ACTIONS)}
-            data-testid="chapter-actions"
-          >
-            <LinkButton
-              href={practiceHref(
-                topic
-                  ? {
-                      source: 'topic',
-                      subject: page.subject.slug,
-                      paper: page.paper.slug,
-                      chapter: page.chapter.slug,
-                      topic: topic.slug,
-                    }
-                  : {
-                      source: 'chapter',
-                      subject: page.subject.slug,
-                      paper: page.paper.slug,
-                      chapter: page.chapter.slug,
-                    },
+        <ChapterSearch page={page} open={preview?.searchOpen} />
+        {!topic && <TopicChips page={page} />}
+        {items.length === 0 ? (
+          <EmptyState
+            message={topic ? h.emptyTopic : h.emptyChapter}
+            action={
+              <LinkButton href={back} variant="secondary">
+                {topic ? h.backToChapter : h.otherChapters}
+              </LinkButton>
+            }
+          />
+        ) : (
+          <>
+            <div
+              className={cn('flex flex-col items-start gap-2', STICKY_ACTIONS)}
+              data-testid="chapter-actions"
+            >
+              <LinkButton
+                href={practiceHref(
+                  topic
+                    ? {
+                        source: 'topic',
+                        subject: page.subject.slug,
+                        paper: page.paper.slug,
+                        chapter: page.chapter.slug,
+                        topic: topic.slug,
+                      }
+                    : {
+                        source: 'chapter',
+                        subject: page.subject.slug,
+                        paper: page.paper.slug,
+                        chapter: page.chapter.slug,
+                      },
+                )}
+                variant="primary"
+              >
+                {topic ? h.practiceTopic : h.practiceChapter}
+              </LinkButton>
+            </div>
+            <ol className="flex flex-col gap-8" data-testid="chapter-questions">
+              {blocks(items).flatMap((b) =>
+                b.stimulus
+                  ? [
+                      <li key={b.key} className="flex flex-col gap-4" data-testid="chapter-passage">
+                        <StimulusBlock
+                          s={{
+                            titleBn: b.stimulus.titleBn,
+                            bodyHtml: b.stimulus.bodyHtml,
+                            range: null,
+                          }}
+                          labels={c.q}
+                          lang={lang}
+                        />
+                        <ol className="flex flex-col gap-6 border-s-2 border-brand-tint ps-3">
+                          {b.members.map((q) => (
+                            <StemRow key={q.publicCode} q={q} />
+                          ))}
+                        </ol>
+                      </li>,
+                    ]
+                  : b.members.map((q) => <StemRow key={q.publicCode} q={q} />),
               )}
-              variant="primary"
+            </ol>
+          </>
+        )}
+        {nextCursor && (
+          <div className="flex flex-col items-start gap-3" aria-live="polite">
+            <Button
+              variant="secondary"
+              onClick={loadMore}
+              loading={loadingMore}
+              loadingLabel={c.common.working}
             >
-              {topic ? h.practiceTopic : h.practiceChapter}
-            </LinkButton>
-          </div>
-          <ol className="flex flex-col gap-8" data-testid="chapter-questions">
-            {blocks(items).flatMap((b) =>
-              b.stimulus
-                ? [
-                    <li key={b.key} className="flex flex-col gap-4" data-testid="chapter-passage">
-                      <StimulusBlock
-                        s={{
-                          titleBn: b.stimulus.titleBn,
-                          bodyHtml: b.stimulus.bodyHtml,
-                          range: null,
-                        }}
-                        labels={c.q}
-                        lang={lang}
-                      />
-                      <ol className="flex flex-col gap-6 border-s-2 border-brand-tint ps-3">
-                        {b.members.map((q) => (
-                          <StemRow key={q.publicCode} q={q} />
-                        ))}
-                      </ol>
-                    </li>,
-                  ]
-                : b.members.map((q) => <StemRow key={q.publicCode} q={q} />),
+              {c.student.board.loadMore}
+            </Button>
+            {moreFailed && (
+              <Banner
+                tone="error"
+                action={
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    className="shrink-0 text-ui text-brand underline"
+                  >
+                    {c.common.retry}
+                  </button>
+                }
+              >
+                {c.errorTitle}
+              </Banner>
             )}
-          </ol>
-        </>
-      )}
-      {nextCursor && (
-        <div className="flex flex-col items-start gap-3" aria-live="polite">
-          <Button
-            variant="secondary"
-            onClick={loadMore}
-            loading={loadingMore}
-            loadingLabel={c.common.working}
-          >
-            {c.student.board.loadMore}
-          </Button>
-          {moreFailed && (
-            <Banner
-              tone="error"
-              action={
-                <button
-                  type="button"
-                  onClick={loadMore}
-                  className="shrink-0 text-ui text-brand underline"
-                >
-                  {c.common.retry}
-                </button>
-              }
-            >
-              {c.errorTitle}
-            </Banner>
-          )}
-        </div>
-      )}
-    </div>
+          </div>
+        )}
+      </div>
+    </PersonalStatusProvider>
   );
 }
 

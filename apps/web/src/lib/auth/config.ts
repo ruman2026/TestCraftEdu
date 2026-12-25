@@ -153,6 +153,24 @@ export function createAuth(deps: AuthDeps) {
                 err: String(err),
               });
             }
+            // PRD C.1: the default group is Science, for Google sign-ups as much as for the email form (which sets
+            // it too). Only where no group is set yet, so a value chosen elsewhere is never overwritten.
+            try {
+              const group = await prisma.studyGroup.findFirst({
+                where: { code: 'SCIENCE', status: 'ACTIVE', level: { slug: 'hsc' } },
+                select: { id: true },
+              });
+              if (group)
+                await prisma.user.updateMany({
+                  where: { id: user.id, groupId: null },
+                  data: { groupId: group.id },
+                });
+            } catch (err) {
+              log.error('auth: could not set the default group', {
+                userId: user.id,
+                err: String(err),
+              });
+            }
           },
         },
       },

@@ -117,6 +117,19 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 | `DailyActivity.goalMet` | — | left `false` until the daily goal setting exists (P2-S4) |
 | Rollback guard | E.8 | `UserQuestionState` (question and version) and `MistakeEntry` register reference checks in `imports/rollback.ts` |
 
+### 0.7 As built (P2-S4): personal study
+
+`0011_personal_study` adds `Bookmark` and two `User` columns. Deviations to carry into the PR description:
+
+| Item | Draft | As built |
+| --- | --- | --- |
+| `Bookmark` | PK `(userId, questionId)`, `createdAt` | same; FKs `ON DELETE RESTRICT`; indexes `[userId, createdAt desc]` and `[questionId]` |
+| `User.dailyGoal` | an `AppSetting` default | `Int NOT NULL DEFAULT 30` with `CHECK (dailyGoal BETWEEN 10 AND 200)` (C.10, C.14). The default is fixed in the column, not read from an `AppSetting` |
+| `User.deleteRequestedAt` | — | nullable `timestamptz`; set by the OV-20 request (C.1). The 30-day anonymisation job is not built |
+| `DailyActivity.goalMet` | left `false` | set in the same upsert as the answer count: `goalMet OR answered >= dailyGoal` (once met, a day stays met) |
+| Streak freeze | — | no table: derived from `DailyActivity.goalMet` days (see `lib/personal/streak.ts`) |
+| Rollback guard | E.8 | `Bookmark` registers a question reference check in `imports/rollback.ts` (moved out of `PENDING_REFERENCE_TABLES`) |
+
 ## 1. Prisma schema (draft)
 
 ```prisma

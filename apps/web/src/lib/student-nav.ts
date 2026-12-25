@@ -17,6 +17,9 @@ export const STUDENT_ROUTES = {
   search: '/search', // PUB-13 (P2-S3)
   chapters: '/hsc', // PUB-08 (P2-S1c)
   mistakes: '/me/mistakes', // STU-11 (P2-S4)
+  bookmarks: '/me/bookmarks', // STU-12 (P2-S4)
+  settings: '/me/settings', // STU-15 (P2-S4)
+  devices: '/me/devices', // AUTH-06
   board: (bodySlug: string) => `/board/${encodeURIComponent(bodySlug)}`, // PUB-03 (P2-S1c)
   question: (publicCode: string) => `/q/${publicCode}`, // PUB-07
 } as const;

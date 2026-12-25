@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@hsc/db';
+import { Prisma, type PrismaClient } from '@hsc/db';
 import {
   PUBLIC_QUESTION_WHERE,
   publicQuestionSelect,
@@ -19,6 +19,7 @@ import {
   resolveHscScope,
   sectionFromSlug,
 } from '../public-browse';
+import { PUBLIC_Q_SQL, resolveSubject } from '../personal/rows';
 import { guestCounterToday } from '../reveal/guest-limits';
 import { newSeed, pickSession, type PoolRow } from './order';
 import { loadPracticeSettings } from './settings';
@@ -35,6 +36,7 @@ const POOL_ROWS = 300;
 
 export type PracticeSessionOutcome =
   | { status: 200; body: PracticeSessionDTO }
+  | { status: 401; code: 'LOGIN_REQUIRED' }
   | { status: 403; code: 'FORBIDDEN' }
   | { status: 404; code: 'NOT_FOUND' }
   | { status: 429; code: 'GUEST_LIMIT_REACHED' };
@@ -45,6 +47,11 @@ export interface SessionCaller {
   guestDeviceId: string | null;
   ipScopeKey: string;
 }
+
+type Scope =
+  | { chapterId: string; topicId: string | null }
+  | { sourceId: string }
+  | { personal: 'mistakes' | 'bookmarks'; subjectId: string | null };
 
 interface RankedRow {
   id: string;
@@ -58,12 +65,14 @@ interface RankedRow {
  */
 async function rankedPool(
   db: Db,
-  scope: { chapterId: string; topicId: string | null } | { sourceId: string },
+  scope: Scope,
   userId: string | null,
   seed: string,
 ): Promise<{ rows: PoolRow[]; truncated: boolean }> {
   let rows: RankedRow[];
-  if ('sourceId' in scope) {
+  if ('personal' in scope) {
+    rows = await personalPool(db, scope, userId, seed);
+  } else if ('sourceId' in scope) {
     rows = await db.$queryRaw<RankedRow[]>`
       WITH pool AS (
         SELECT q.id, q."stimulusGroupId" AS gid, q."stimulusOrder" AS so,
@@ -108,13 +117,61 @@ async function rankedPool(
   };
 }
 
+/**
+ * The student's active mistakes or bookmarks (publicly visible only), plus every public member of a passage block one
+ * of them belongs to, so a stimulus block is never split (PRD D.3.8, H.4). Seeded order, reproducible from the URL.
+ */
+async function personalPool(
+  db: Db,
+  scope: { personal: 'mistakes' | 'bookmarks'; subjectId: string | null },
+  userId: string | null,
+  seed: string,
+): Promise<RankedRow[]> {
+  if (!userId) return [];
+  const mine =
+    scope.personal === 'mistakes'
+      ? Prisma.sql`SELECT q.id, q."stimulusGroupId" AS gid FROM "MistakeEntry" x JOIN "Question" q ON q.id = x."questionId"
+          WHERE x."userId" = ${userId}::uuid AND x."status" = 'ACTIVE'::"MistakeStatus"`
+      : Prisma.sql`SELECT q.id, q."stimulusGroupId" AS gid FROM "Bookmark" x JOIN "Question" q ON q.id = x."questionId"
+          WHERE x."userId" = ${userId}::uuid`;
+  const inSubject = scope.subjectId
+    ? Prisma.sql`AND EXISTS (SELECT 1 FROM "QuestionSearch" s WHERE s."questionId" = q.id
+        AND s."subjectIds" @> ARRAY[${scope.subjectId}]::uuid[])`
+    : Prisma.empty;
+  return db.$queryRaw<RankedRow[]>`
+    WITH mine AS (${mine} AND ${PUBLIC_Q_SQL} ${inSubject}),
+    pool AS (
+      SELECT q.id, q."stimulusGroupId" AS gid, q."stimulusOrder" AS so
+      FROM "Question" q
+      WHERE ${PUBLIC_Q_SQL}
+        AND (q.id IN (SELECT id FROM mine)
+          OR (q."stimulusGroupId" IS NOT NULL
+            AND q."stimulusGroupId" IN (SELECT gid FROM mine WHERE gid IS NOT NULL)))
+    )
+    SELECT id::text AS id, coalesce(gid, id)::text AS uk, so
+    FROM pool
+    ORDER BY md5(${seed} || coalesce(gid, id)::text), uk, so NULLS FIRST, id
+    LIMIT ${POOL_ROWS + 1}`;
+}
+
 async function resolveSource(
   db: Db,
   source: PracticeSource,
 ): Promise<{
   heading: PracticeHeading;
-  scope: { chapterId: string; topicId: string | null } | { sourceId: string };
+  scope: Scope;
 } | null> {
+  if (source.source === 'mistakes' || source.source === 'bookmarks') {
+    const subject = await resolveSubject(db, source.subject);
+    if (subject === null) return null;
+    return {
+      heading: {
+        kind: source.source,
+        subject: subject ? { slug: subject.slug, nameBn: subject.nameBn } : null,
+      },
+      scope: { personal: source.source, subjectId: subject?.id ?? null },
+    };
+  }
   if (source.source === 'paper') {
     const section = sectionFromSlug(source.section);
     if (!section) return null;
@@ -164,6 +221,9 @@ export async function buildPracticeSession(
   caller: SessionCaller,
   now: Date = new Date(),
 ): Promise<PracticeSessionOutcome> {
+  // My Mistakes and Bookmarks are the student's own: a guest is asked to sign in (OV-10), never shown a session.
+  const personal = source.source === 'mistakes' || source.source === 'bookmarks';
+  if (personal && !caller.user) return { status: 401, code: 'LOGIN_REQUIRED' };
   const decision = caller.user
     ? authorize(caller.user, 'practice.use')
     : authorize(null, 'content.browse');

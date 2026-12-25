@@ -34,6 +34,15 @@ import type { VariationDTO } from '@/dto/public/questions';
 import type { HomeBoard } from '@/components/student/home-screen';
 import type { RecentPaper } from '@/lib/recent-papers';
 import { MOCK_CQ, MOCK_MCQ, MOCK_MULTIPLE_COMPLETION, MOCK_PASSAGE } from './question-mocks';
+import {
+  bookmarkListSchema,
+  homeStripsSchema,
+  mistakeListSchema,
+  type BookmarkListDTO,
+  type HomeStrips,
+  type MistakeListDTO,
+} from '@/dto/student/personal';
+import type { PersonalPreview } from '@/components/student/personal-status';
 
 // Gallery mock data for PUB-01…PUB-07 / OV-09 / OV-10 (UI_PAGE_INVENTORY "Preview mock data"). Built from the
 // ADM-08 mocks (real renderRich output) and split the way the live app splits it: the public page DTO, which has no
@@ -659,3 +668,112 @@ export const MOCK_SEARCH_ITEMS: SearchItemDTO[] = [
 ];
 
 export const MOCK_RECENT_SEARCHES = ['নিউটনের সূত্র', 'pH', 'প্রক্ষেপক গতি', 'তাপগতিবিদ্যা'];
+
+// ───────── P2-S4: personal study ─────────
+
+const PHYSICS = { slug: 'physics', nameBn: 'পদার্থবিজ্ঞান' };
+const CHEMISTRY = { slug: 'chemistry', nameBn: 'রসায়ন' };
+const row = (
+  publicCode: string,
+  excerpt: string,
+  subject: { slug: string; nameBn: string },
+  paperName: string,
+  chapter: string,
+) => ({
+  publicCode,
+  type: 'MCQ' as const,
+  excerpt,
+  subject,
+  paper: { slug: '1st-paper', nameBn: paperName, isSingle: false },
+  chapter: { slug: 'ch', nameBn: chapter },
+});
+
+const SUBJECT_CHIPS = [
+  { ...PHYSICS, count: 12 },
+  { ...CHEMISTRY, count: 22 },
+];
+
+/** STU-11: ৩৪টি · "রসায়ন ২য় · অধ্যায় ১ · ৩ বার ভুল · গতকাল" (UI_PAGE_INVENTORY preview mock data). */
+export const MOCK_MISTAKES: MistakeListDTO = mistakeListSchema.parse({
+  items: [
+    {
+      ...row(
+        'Q7MST01',
+        '[নমুনা] একটি বস্তুর ভরবেগের পরিবর্তনের হার কিসের সমান?',
+        PHYSICS,
+        '১ম পত্র',
+        'অধ্যায় ২ · নিউটনীয় বলবিদ্যা',
+      ),
+      wrongCount: 3,
+      lastWrongAt: '2026-03-11T08:00:00.000Z',
+    },
+    {
+      ...row(
+        'Q7MST02',
+        '[নমুনা] অ্যালকোহলের কার্যকরী মূলক কোনটি?',
+        CHEMISTRY,
+        '২য় পত্র',
+        'অধ্যায় ১ · জৈব রসায়ন',
+      ),
+      wrongCount: 1,
+      lastWrongAt: '2026-03-09T08:00:00.000Z',
+    },
+  ],
+  nextCursor:
+    'eyJ0IjoiMjAyNi0wMy0wOVQwODowMDowMC4wMDBaIiwiaWQiOiIwMTk0MDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMDEifQ',
+  count: 34,
+  subjects: SUBJECT_CHIPS,
+});
+
+/** STU-12: ১৮৭টি বুকমার্ক, "১৮৭/২০০". */
+export const MOCK_BOOKMARKS: BookmarkListDTO = bookmarkListSchema.parse({
+  items: [
+    {
+      ...row(
+        'Q7BKM01',
+        '[নমুনা] কেন্দ্রমুখী বলের রাশিমালা কোনটি?',
+        PHYSICS,
+        '১ম পত্র',
+        'অধ্যায় ৪ · বৃত্তাকার গতি',
+      ),
+      bookmarkedAt: '2026-03-12T08:00:00.000Z',
+    },
+    {
+      ...row(
+        'Q7BKM02',
+        '[নমুনা] pH মান ৭ হলে দ্রবণটি কেমন?',
+        CHEMISTRY,
+        '১ম পত্র',
+        'অধ্যায় ৩ · অম্ল-ক্ষারক',
+      ),
+      bookmarkedAt: '2026-03-10T08:00:00.000Z',
+    },
+  ],
+  nextCursor: null,
+  count: 187,
+  limit: 200,
+  subjects: SUBJECT_CHIPS,
+});
+
+export const MOCK_HOME_STRIPS: HomeStrips = homeStripsSchema.parse({
+  resume: {
+    href: '/practice/session?source=chapter&subject=physics&paper=1st-paper&chapter=vector',
+    subjectNameBn: 'পদার্থবিজ্ঞান',
+    paperNameBn: '১ম পত্র',
+    chapterNameBn: 'ভেক্টর',
+  },
+  goal: { answered: 18, goal: 30, met: false },
+  streak: { days: 6, freezeAvailable: true },
+});
+
+/** Status dots on the PUB-06 mock: wrong + bookmarked, correct, then unseen passage members. */
+export const MOCK_PERSONAL: PersonalPreview = {
+  phase: 'ready',
+  items: {
+    [PAGE_MCQ.question.publicCode]: { status: 'wrong', bookmarked: true },
+    [PAGE_MULTIPLE_COMPLETION.question.publicCode]: { status: 'correct', bookmarked: false },
+    Q7PSGA0: { status: 'unseen', bookmarked: false },
+    Q7PSGB0: { status: 'unseen', bookmarked: false },
+    Q7PSGC0: { status: 'unseen', bookmarked: false },
+  },
+};
