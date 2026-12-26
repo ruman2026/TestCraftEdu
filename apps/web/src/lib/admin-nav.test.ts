@@ -29,8 +29,18 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
   it('a student sees nothing (they never reach /admin)', () => {
     expect(keys(['STUDENT'])).toEqual([]);
   });
-  it('Admin (payments role) sees Home, Reports and Model tests so far (payments arrive in P2-S8)', () => {
-    expect(keys(['ADMIN'])).toEqual(['home', 'reports', 'modelTests']);
+  it('Admin (payments role) sees Home, Reports, Model tests, Payments, Plans and Receiving accounts', () => {
+    expect(keys(['ADMIN'])).toEqual([
+      'home',
+      'reports',
+      'modelTests',
+      'payments',
+      'plans',
+      'paymentAccounts',
+    ]);
+    // Content roles never see the money screens (P2-S8b, 403 on the routes too).
+    expect(keys(['CONTENT_ADMIN'])).not.toContain('payments');
+    expect(keys(['CONTENT_EDITOR'])).not.toContain('plans');
   });
   it('production hides unbuilt screens: Home, P1-S3, P1-S6 imports, the P1-S8 question list and the P2-S5 reports queue exist so far', () => {
     expect(keys(['SUPER_ADMIN'], false)).toEqual([
@@ -41,6 +51,9 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
       'questions',
       'reports',
       'modelTests',
+      'payments',
+      'plans',
+      'paymentAccounts',
     ]);
     expect(keys(['CONTENT_ADMIN'], false)).toEqual([
       'home',

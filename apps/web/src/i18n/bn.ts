@@ -135,6 +135,9 @@ export const bn = {
       questions: 'প্রশ্ন',
       reports: 'রিপোর্ট',
       modelTests: 'মডেল টেস্ট',
+      payments: 'পেমেন্ট',
+      plans: 'প্ল্যান',
+      paymentAccounts: 'রিসিভিং অ্যাকাউন্ট',
       devices: 'ডিভাইস',
     },
     roles: {
@@ -1535,6 +1538,278 @@ export const bn = {
       google: 'Google দিয়ে খোলো', // DOC (OV-09)
       email: 'ইমেইল দিয়ে সাইন ইন করো', // founder-approved
       later: 'পরে করব', // DOC (§4.2)
+    },
+  },
+  adminPayments: {
+    // Placeholder copy for what no founder text exists for is marked DRAFT; inventory/PRD strings are verbatim (DOC).
+    notice: {
+      APPROVED: {
+        title: 'পেমেন্ট অনুমোদিত হয়েছে', // DRAFT
+        body: 'তোমার পেমেন্ট অনুমোদিত হয়েছে। এখন থেকে {plan} চালু।', // DRAFT
+      },
+      REJECTED: {
+        title: 'পেমেন্ট বাতিল হয়েছে', // DRAFT
+        body: 'তোমার {plan} পেমেন্টটি যাচাই করা যায়নি।', // DRAFT
+      },
+      REVERSED: {
+        title: 'পেমেন্ট ফেরত/বাতিল হয়েছে', // DRAFT
+        body: 'তোমার {plan} পেমেন্টটি ফেরত/বাতিল করা হয়েছে।', // DRAFT
+      },
+    },
+    status: {
+      PENDING: 'পেন্ডিং', // DRAFT
+      APPROVED: 'অনুমোদিত', // DRAFT
+      REJECTED: 'বাতিল', // DRAFT
+      REVERSED: 'ফেরত', // DRAFT
+    },
+    reason: {
+      TRX_NOT_FOUND: 'ট্রানজেকশন পাওয়া যায়নি', // DRAFT
+      AMOUNT_MISMATCH: 'টাকার পরিমাণ মেলেনি', // DRAFT
+      SENDER_MISMATCH: 'প্রেরকের নম্বর মেলেনি', // DRAFT
+      DUPLICATE: 'ডুপ্লিকেট', // DRAFT
+      OTHER: 'অন্য কারণ', // DRAFT
+    },
+    list: {
+      title: 'পেমেন্ট', // DRAFT
+      description: 'সবচেয়ে পুরোনোটা আগে। বিকাশের স্টেটমেন্ট মিলিয়ে সিদ্ধান্ত নাও।', // DRAFT
+      searchLabel: 'খোঁজো', // DRAFT
+      searchHelp: 'ট্রানজেকশন আইডি, প্রেরকের নম্বর, রেফারেন্স কোড বা ইমেইল', // DRAFT
+      statusLabel: 'অবস্থা', // DRAFT
+      all: 'সব', // DRAFT
+      from: 'শুরুর তারিখ', // DRAFT
+      to: 'শেষ তারিখ', // DRAFT
+      apply: 'ফিল্টার করো', // DRAFT
+      empty: 'কোনো পেন্ডিং পেমেন্ট নেই', // DOC (ADM-15)
+      emptyFiltered: 'এই ফিল্টারে কোনো পেমেন্ট নেই', // DRAFT
+      failed: 'পেমেন্টের তালিকা আনা যায়নি', // DRAFT
+      reference: 'রেফারেন্স', // DRAFT
+      loading: 'পেমেন্ট লোড হচ্ছে', // DRAFT
+      more: 'আরও দেখো', // DRAFT
+      expected: 'প্রত্যাশিত', // DOC (ADM-15 mock)
+      claimed: 'দাবি', // DOC (ADM-15 mock)
+      shortBy: 'কম', // DRAFT
+      moreBy: 'বেশি', // DRAFT
+      previouslyRejected: 'আগে বাতিল', // DOC (ADM-15)
+      taka: '৳{n}', // DOC
+    },
+    detail: {
+      back: 'পেমেন্টের তালিকা', // DRAFT
+      title: '{plan} · {user}', // DRAFT
+      facts: 'পেমেন্টের তথ্য', // DRAFT
+      plan: 'প্ল্যান', // DRAFT
+      expected: 'প্রত্যাশিত পরিমাণ', // DRAFT
+      claimed: 'দাবি করা পরিমাণ', // DRAFT
+      sender: 'প্রেরকের নম্বর', // DRAFT
+      trxId: 'ট্রানজেকশন আইডি', // DRAFT
+      reference: 'রেফারেন্স কোড', // DRAFT
+      submitted: 'জমা দেওয়া হয়েছে', // DRAFT
+      receiving: 'রিসিভিং অ্যাকাউন্ট', // DRAFT
+      user: 'ব্যবহারকারী', // DRAFT
+      emailUnverified: 'ইমেইল যাচাই হয়নি', // DRAFT
+      reviewedBy: 'সিদ্ধান্ত নিয়েছেন', // DRAFT
+      rejection: 'বাতিলের কারণ', // DRAFT
+      override: 'কম টাকার অনুমোদনের কারণ', // DRAFT
+      entitlement: 'সদস্যতা', // DRAFT
+      entitlementWindow: '{from} থেকে {to}', // DRAFT
+      entitlementActive: 'চালু', // DRAFT
+      entitlementRevoked: 'বাতিল করা', // DRAFT
+      past: 'এই ব্যবহারকারীর অন্য পেমেন্ট', // DRAFT
+      noPast: 'আর কোনো পেমেন্ট নেই', // DRAFT
+      earlier: 'এই ট্রানজেকশন আইডি আগে বাতিল হয়েছিল', // DRAFT
+      timeline: 'ইতিহাস', // DRAFT
+      by: '{name}', // DRAFT
+      system: 'সিস্টেম', // DRAFT
+      approve: 'অনুমোদন', // DOC (OV-36)
+      reject: 'বাতিল', // DOC (OV-37)
+      edit: 'সম্পাদনা', // DOC (OV-38)
+      reopen: 'আবার খোলো', // DOC (OV-39)
+      reverse: 'ফেরত/বাতিল', // DOC (OV-40)
+      grant: 'সদস্যতা দাও', // DRAFT
+      revoke: 'সদস্যতা বাতিল করো', // DRAFT
+      failed: 'পেমেন্টটি আনা যায়নি', // DRAFT
+      reference2: 'রেফারেন্স', // DRAFT
+      loading: 'পেমেন্ট লোড হচ্ছে', // DRAFT
+      actions: {
+        APPROVE: 'পেমেন্ট অনুমোদন হয়েছে', // DRAFT
+        REJECT: 'পেমেন্ট বাতিল হয়েছে', // DRAFT
+        EDIT: 'পেমেন্ট সম্পাদনা হয়েছে', // DRAFT
+        REOPEN: 'পেমেন্ট আবার খোলা হয়েছে', // DRAFT
+        REVERSE: 'পেমেন্ট ফেরত/বাতিল হয়েছে', // DRAFT
+      },
+      audit: {
+        SUBMITTED: 'জমা দেওয়া হয়েছে', // DRAFT
+        EDITED: 'সম্পাদনা', // DRAFT
+        APPROVED: 'অনুমোদিত', // DRAFT
+        REJECTED: 'বাতিল', // DRAFT
+        REOPENED: 'আবার খোলা হয়েছে', // DRAFT
+        REVERSED: 'ফেরত/বাতিল', // DRAFT
+      },
+    },
+    overlays: {
+      cancel: 'থাক', // DRAFT
+      working: 'হচ্ছে…', // DRAFT
+      approveTitle: 'পেমেন্ট অনুমোদন করবে?', // DRAFT
+      approveBody: 'বিকাশের স্টেটমেন্টে ট্রানজেকশনটা আছে কিনা দেখে নিয়েছ তো? অনুমোদন করলে সদস্যতা সঙ্গে সঙ্গে চালু হবে।', // DRAFT
+      approveUnder: 'দাবি করা টাকা প্রত্যাশিতের চেয়ে কম। অনুমোদন করতে কারণ লেখো।', // DRAFT
+      overrideLabel: 'কারণ', // DRAFT
+      approveConfirm: 'অনুমোদন করো', // DRAFT
+      rejectTitle: 'পেমেন্ট বাতিল করবে?', // DRAFT
+      reasonLabel: 'বাতিলের কারণ', // DRAFT
+      noteLabel: 'শিক্ষার্থীর জন্য নোট', // DRAFT
+      noteHelp: 'শিক্ষার্থী এটা দেখতে পাবে।', // DRAFT
+      rejectConfirm: 'বাতিল করো', // DRAFT
+      editTitle: 'পেন্ডিং পেমেন্ট সম্পাদনা', // DRAFT
+      editHelp: 'ভুল ঠিক করার জন্য। আগের আর পরের মান ইতিহাসে থাকবে।', // DRAFT
+      editPlan: 'প্ল্যান', // DRAFT
+      editAmount: 'দাবি করা টাকা', // DRAFT
+      editNote: 'কেন বদলালে (ঐচ্ছিক)', // DRAFT
+      editPriceNote: 'প্ল্যান বদলালে প্রত্যাশিত টাকা নতুন প্ল্যানের আজকের দাম হবে।', // DRAFT
+      editSave: 'সেভ করো', // DOC (ADM-18 primary)
+      reopenTitle: 'পেমেন্টটা আবার খুলবে?', // DRAFT
+      reopenBody: 'পেমেন্টটা আবার পেন্ডিং হয়ে যাবে।', // DRAFT
+      reopenConfirm: 'আবার খোলো', // DOC (OV-39)
+      reopenConflict: 'এই ট্রানজেকশন আইডি দিয়ে আরেকটি পেমেন্ট চালু আছে', // DOC (PRD I.4)
+      reopenConflictLink: 'সেই পেমেন্ট দেখো', // DRAFT
+      reverseTitle: 'পেমেন্ট ফেরত/বাতিল করবে?', // DRAFT
+      reverseBody: 'সদস্যতা বাতিল হয়ে যাবে এবং শিক্ষার্থীকে জানানো হবে। এটা ফেরানো যাবে না।', // DRAFT
+      reverseReason: 'কারণ (আবশ্যক)', // DRAFT
+      reverseConfirm: 'ফেরত/বাতিল করো', // DRAFT
+      grantTitle: 'সদস্যতা দাও', // DRAFT
+      grantPlan: 'প্ল্যান', // DRAFT
+      grantStarts: 'শুরু (ঐচ্ছিক)', // DRAFT
+      grantEnds: 'শেষ (ঐচ্ছিক)', // DRAFT
+      grantDatesHelp: 'তারিখ না দিলে আগের সদস্যতার শেষ থেকে নিয়ম মেনে শুরু হবে।', // DRAFT
+      grantReason: 'কারণ (আবশ্যক)', // DRAFT
+      grantConfirm: 'সদস্যতা দাও', // DRAFT
+      revokeTitle: 'সদস্যতা বাতিল করবে?', // DRAFT
+      revokeBody: 'ব্যবহারকারী সঙ্গে সঙ্গে ফ্রি প্ল্যানে ফিরে যাবে।', // DRAFT
+      revokeReason: 'কারণ (আবশ্যক)', // DRAFT
+      revokeConfirm: 'বাতিল করো', // DRAFT
+    },
+    errors: {
+      FORBIDDEN: 'এই কাজ তোমার জন্য না', // DRAFT
+      NOT_FOUND: 'পেমেন্টটা পাওয়া যায়নি', // DRAFT
+      BAD_REQUEST: 'তথ্য ঠিক নেই', // DRAFT
+      ALREADY_APPROVED: 'আগেই অনুমোদিত', // DOC (OV-36)
+      NOT_PENDING: 'পেমেন্টটা আর পেন্ডিং নেই', // DRAFT
+      NOT_APPROVED: 'পেমেন্টটা অনুমোদিত নেই', // DRAFT
+      NOT_REJECTED: 'পেমেন্টটা বাতিল অবস্থায় নেই', // DRAFT
+      FIXED_END_PASSED: 'এই প্ল্যানের শেষ তারিখ পার হয়ে গেছে। অন্য প্ল্যান বেছে নাও।', // DOC (PRD I.6, wording DRAFT)
+      PLAN_INVALID: 'এই প্ল্যানে মেয়াদ ঠিক করা নেই', // DRAFT
+      OVERRIDE_REQUIRED: 'কম টাকার অনুমোদনে কারণ লিখতে হবে', // DRAFT
+      NOTE_REQUIRED: '"অন্য কারণ" বাছলে নোট লিখতে হবে', // DRAFT
+      NO_CHANGE: 'কিছুই বদলায়নি', // DRAFT
+      INVALID_PLAN: 'প্ল্যানটা বেছে নেওয়া যাবে না', // DRAFT
+      INVALID_WINDOW: 'শুরু আর শেষের তারিখ দুটোই দাও, আর শেষ হবে শুরুর পরে', // DRAFT
+      ALREADY_REVOKED: 'সদস্যতা আগেই বাতিল', // DRAFT
+      TRX_HELD: 'এই ট্রানজেকশন আইডি দিয়ে আরেকটি পেমেন্ট চালু আছে', // DOC (PRD I.4)
+      failed: 'কিছু একটা ঠিকমতো হয়নি। আবার চেষ্টা করো।', // DOC (system.error)
+    },
+    done: 'হয়ে গেছে', // DRAFT
+  },
+  adminPlans: {
+    list: {
+      title: 'প্ল্যান', // DRAFT
+      description: 'দাম বদলালে শুধু নতুন জমা দেওয়া পেমেন্টে প্রযোজ্য হবে।', // DOC (I.1)
+      newButton: 'নতুন প্ল্যান', // DOC (ADM-17)
+      failed: 'প্ল্যানের তালিকা আনা যায়নি', // DRAFT
+      reference: 'রেফারেন্স', // DRAFT
+      loading: 'প্ল্যান লোড হচ্ছে', // DRAFT
+      free: 'ফ্রি', // DRAFT
+      days: '{n} দিন', // DRAFT
+      until: '{date} পর্যন্ত', // DRAFT
+      rank: 'র‍্যাঙ্ক {n}', // DRAFT
+      audience: { STUDENT: 'শিক্ষার্থী', TEACHER: 'শিক্ষক' }, // DRAFT
+      status: { ACTIVE: 'চালু', HIDDEN: 'লুকানো', RETIRED: 'বন্ধ' }, // DRAFT
+    },
+    editor: {
+      back: 'প্ল্যানের তালিকা', // DRAFT
+      newTitle: 'নতুন প্ল্যান', // DRAFT
+      code: 'কোড', // DRAFT
+      codeHelp: 'বড় হাতের ইংরেজি অক্ষর, সংখ্যা আর _ (যেমন STUDENT_PREMIUM_1M)', // DRAFT
+      audience: 'কার জন্য', // DRAFT
+      nameBn: 'বাংলা নাম', // DRAFT
+      nameEn: 'ইংরেজি নাম', // DRAFT
+      price: 'দাম (টাকা)', // DRAFT
+      termKind: 'মেয়াদ', // DRAFT
+      termDays: 'কয়েক দিন', // DRAFT
+      termFixed: 'নির্দিষ্ট তারিখ পর্যন্ত', // DRAFT
+      durationDays: 'দিন', // DRAFT
+      fixedEndAt: 'শেষ তারিখ', // DRAFT
+      rank: 'র‍্যাঙ্ক', // DRAFT
+      rankHelp: 'বেশি মানে ভালো প্ল্যান। সমান র‍্যাঙ্কের সদস্যতা একটার পর একটা চলে।', // DOC (I.6, wording DRAFT)
+      sortOrder: 'সাজানোর ক্রম', // DRAFT
+      status: 'অবস্থা', // DRAFT
+      purchasable: 'কেনা যাবে', // DRAFT
+      limits: 'সীমা', // DRAFT
+      limitsHelp: 'খালি রাখলে সীমা নেই।', // DRAFT
+      feature: 'ফিচার', // DRAFT
+      value: 'মান', // DRAFT
+      period: 'সময়', // DRAFT
+      enabled: 'চালু', // DRAFT
+      unlimited: 'সীমাহীন', // DRAFT
+      save: 'সেভ করো', // DOC (ADM-18)
+      saving: 'সেভ হচ্ছে…', // DRAFT
+      saved: 'সেভ হয়েছে। দাম বদলালে নতুন জমা দেওয়া পেমেন্টে প্রযোজ্য।', // DOC (ADM-18, wording DRAFT)
+      create: 'প্ল্যান বানাও', // DRAFT
+      preview: 'শিক্ষার্থীর প্রাইসিং পাতায় যেমন দেখাবে', // DOC (ADM-18)
+      freeNote: 'ফ্রি প্ল্যান: দাম, মেয়াদ আর অবস্থা বদলানো যায় না।', // DRAFT
+      failed: 'প্ল্যানটা আনা যায়নি', // DRAFT
+      reference: 'রেফারেন্স', // DRAFT
+      loading: 'প্ল্যান লোড হচ্ছে', // DRAFT
+      periods: { DAY: 'প্রতিদিন', MONTH: 'প্রতি মাসে', ENTITLEMENT: 'পুরো মেয়াদে', NONE: 'সময় নেই' }, // DRAFT
+      features: {
+        GUEST_EXPLANATION_VIEWS: 'অতিথির ব্যাখ্যা দেখা', // DRAFT
+        EXAMS_PER_DAY: 'দিনে পরীক্ষা', // DRAFT
+        MODEL_TEST_ACCESS: 'মডেল টেস্ট', // DRAFT
+        MISTAKE_PRACTICE_SESSIONS_PER_DAY: 'দিনে ভুল-প্র্যাকটিস সেশন', // DRAFT
+        BOOKMARK_MAX: 'বুকমার্ক', // DRAFT
+        CQ_ANSWER_VIEW: 'সৃজনশীলের উত্তর দেখা', // DRAFT
+        ANALYTICS_ADVANCED: 'বিস্তারিত বিশ্লেষণ', // DRAFT
+        PDF_PAPER_GENERATION: 'পিডিএফ প্রশ্নপত্র', // DRAFT
+        TEACHER_PRIVATE_QUESTIONS_MAX: 'শিক্ষকের নিজস্ব প্রশ্ন', // DRAFT
+        TEACHER_ONLINE_EXAMS_PER_MONTH: 'মাসে অনলাইন পরীক্ষা', // DRAFT
+      },
+    },
+    errors: {
+      FORBIDDEN: 'এই কাজ তোমার জন্য না', // DRAFT
+      NOT_FOUND: 'প্ল্যানটা পাওয়া যায়নি', // DRAFT
+      BAD_REQUEST: 'তথ্য ঠিক নেই', // DRAFT
+      INVALID_FIELDS: 'তথ্য ঠিক নেই', // DRAFT
+      FIXED_END_IN_PAST: 'শেষ তারিখ আজকের আগে হতে পারবে না', // DOC (ADM-18, wording DRAFT)
+      TERM_REQUIRED: 'মেয়াদ হয় দিনে, নয় নির্দিষ্ট তারিখে দাও — দুটো একসঙ্গে নয়', // DRAFT
+      FREE_PLAN_RULES: 'ফ্রি প্ল্যানের দাম, মেয়াদ আর অবস্থা বদলানো যায় না', // DRAFT
+      CODE_TAKEN: 'এই কোড আগেই আছে', // DRAFT
+      failed: 'কিছু একটা ঠিকমতো হয়নি। আবার চেষ্টা করো।', // DOC (system.error)
+    },
+  },
+  adminAccounts: {
+    title: 'রিসিভিং অ্যাকাউন্ট', // DRAFT
+    description: 'শিক্ষার্থীরা যে বিকাশ নম্বরে টাকা পাঠাবে। সবচেয়ে পুরোনো চালু অ্যাকাউন্টটা দেখানো হয়।', // DRAFT
+    newButton: 'নতুন অ্যাকাউন্ট', // DOC (ADM-19)
+    empty: 'কোনো রিসিভিং অ্যাকাউন্ট নেই — পেমেন্ট নেওয়া যাবে না', // DOC (ADM-19)
+    failed: 'অ্যাকাউন্টের তালিকা আনা যায়নি', // DRAFT
+    reference: 'রেফারেন্স', // DRAFT
+    loading: 'অ্যাকাউন্ট লোড হচ্ছে', // DRAFT
+    method: { BKASH_SEND_MONEY: 'বিকাশ সেন্ড মানি' }, // DRAFT
+    active: 'চালু', // DRAFT
+    inactive: 'বন্ধ', // DRAFT
+    edit: 'সম্পাদনা', // DRAFT
+    drawerNew: 'নতুন রিসিভিং অ্যাকাউন্ট', // DRAFT
+    drawerEdit: 'রিসিভিং অ্যাকাউন্ট সম্পাদনা', // DRAFT
+    msisdn: 'বিকাশ নম্বর', // DRAFT
+    label: 'লেবেল', // DRAFT
+    labelHelp: 'নিজের মতো লেখো, যেমন "ব্যক্তিগত" বা "পিআরএ"।', // DRAFT
+    isActive: 'চালু', // DRAFT
+    save: 'সেভ করো', // DOC
+    saving: 'সেভ হচ্ছে…', // DRAFT
+    cancel: 'থাক', // DRAFT
+    errors: {
+      FORBIDDEN: 'এই কাজ তোমার জন্য না', // DRAFT
+      NOT_FOUND: 'অ্যাকাউন্টটা পাওয়া যায়নি', // DRAFT
+      BAD_REQUEST: 'তথ্য ঠিক নেই', // DRAFT
+      INVALID_MSISDN: 'বিকাশ নম্বরটা ঠিক নেই (যেমন 01712345678)', // DRAFT
+      failed: 'কিছু একটা ঠিকমতো হয়নি। আবার চেষ্টা করো।', // DOC (system.error)
     },
   },
   system: {

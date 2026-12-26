@@ -34,6 +34,23 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/admin/reports', kind: 'page', action: 'report.handle' }, // ADM-14
   { path: '/admin/model-tests', kind: 'page', action: 'exam.manage' }, // ADM-23 (P2-S6b)
   { path: '/admin/model-tests/[examId]', kind: 'page', action: 'exam.manage' }, // ADM-24 (+ OV-42, OV-43)
+  { path: '/admin/payments', kind: 'page', action: 'payment.review' }, // ADM-15 (P2-S8b)
+  { path: '/admin/payments/[paymentId]', kind: 'page', action: 'payment.review' }, // ADM-16 (+ OV-33, OV-36..OV-40)
+  { path: '/admin/plans', kind: 'page', action: 'plan.manage' }, // ADM-17
+  { path: '/admin/plans/[planId]', kind: 'page', action: 'plan.manage' }, // ADM-18
+  { path: '/admin/payment-accounts', kind: 'page', action: 'plan.manage' }, // ADM-19 (+ OV-41)
+  { path: '/api/admin/payments', kind: 'api', action: 'payment.review' }, // list (GET)
+  { path: '/api/admin/payments/[paymentId]', kind: 'api', action: 'payment.review' }, // detail (GET), edit pending (PATCH)
+  { path: '/api/admin/payments/[paymentId]/approve', kind: 'api', action: 'payment.review' },
+  { path: '/api/admin/payments/[paymentId]/reject', kind: 'api', action: 'payment.review' },
+  { path: '/api/admin/payments/[paymentId]/reopen', kind: 'api', action: 'payment.review' },
+  { path: '/api/admin/payments/[paymentId]/reverse', kind: 'api', action: 'payment.review' },
+  { path: '/api/admin/plans', kind: 'api', action: 'plan.manage' }, // list (GET), create (POST)
+  { path: '/api/admin/plans/[planId]', kind: 'api', action: 'plan.manage' }, // GET, PATCH
+  { path: '/api/admin/payment-accounts', kind: 'api', action: 'plan.manage' }, // list (GET), create (POST)
+  { path: '/api/admin/payment-accounts/[id]', kind: 'api', action: 'plan.manage' }, // PATCH
+  { path: '/api/admin/users/[userId]/entitlements', kind: 'api', action: 'payment.review' }, // grant (POST), OV-33
+  { path: '/api/admin/entitlements/[id]/revoke', kind: 'api', action: 'payment.review' }, // revoke (POST), OV-33
   { path: '/api/bookmarks', kind: 'api', action: 'practice.use' }, // list (GET)
   { path: '/api/bookmarks/[publicCode]', kind: 'api', action: 'practice.use' }, // toggle (POST, DELETE)
   { path: '/api/mistakes', kind: 'api', action: 'practice.use' }, // list (GET)
