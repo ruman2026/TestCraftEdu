@@ -196,8 +196,9 @@ test.describe('sign-in', () => {
     await expect(page).toHaveURL(`${BASE}/admin`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(bn.admin.welcome);
     await expect(page.getByText(bn.admin.roles.CONTENT_EDITOR).first()).toBeVisible();
-    // Unbuilt screens are not offered, and a missing route is the staff 404 (link back to the admin home).
-    const res = await page.goto('/admin/users');
+    // A missing route is the staff 404 (link back to the admin home). The probe is a made-up path, not a
+    // planned screen, so building the next slice cannot turn this into a 403.
+    const res = await page.goto('/admin/no-such-screen');
     expect(res?.status()).toBe(404);
     await expect(page.getByRole('link', { name: bn.common.adminHome })).toBeVisible();
   });
