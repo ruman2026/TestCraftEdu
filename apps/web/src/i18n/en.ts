@@ -1789,6 +1789,8 @@ export const en: Dict = {
     method: { BKASH_SEND_MONEY: 'bKash Send Money' },
     active: 'Active',
     inactive: 'Off',
+    turnOff: 'Turn off',
+    turnOn: 'Turn on',
     edit: 'Edit',
     drawerNew: 'New receiving account',
     drawerEdit: 'Edit receiving account',

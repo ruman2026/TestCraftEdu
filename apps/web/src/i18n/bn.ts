@@ -1794,6 +1794,8 @@ export const bn = {
     method: { BKASH_SEND_MONEY: 'বিকাশ সেন্ড মানি' }, // DRAFT
     active: 'চালু', // DRAFT
     inactive: 'বন্ধ', // DRAFT
+    turnOff: 'বন্ধ করো', // DRAFT
+    turnOn: 'চালু করো', // DRAFT
     edit: 'সম্পাদনা', // DRAFT
     drawerNew: 'নতুন রিসিভিং অ্যাকাউন্ট', // DRAFT
     drawerEdit: 'রিসিভিং অ্যাকাউন্ট সম্পাদনা', // DRAFT
