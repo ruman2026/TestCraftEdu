@@ -366,7 +366,10 @@ export function ExamSourcesView({
           onClose={() => setForm(null)}
           {...(onCreateOne ? { onCreate: onCreateOne } : {})}
           {...(onUpdate ? { onUpdate } : {})}
-          onSaved={() => router.refresh()}
+          onSaved={() => {
+            setMessage({ tone: 'success', text: s.saved });
+            router.refresh();
+          }}
           {...(galleryForm?.error ? { galleryError: true } : {})}
         />
       )}

@@ -601,7 +601,10 @@ function EditorBody({
           disabled={busy || !online || !actions.save}
           onClick={() => {
             if (!dirty) setBanner({ tone: 'warning', text: e.save.noChange });
-            else setSaveOpen(true);
+            else {
+              setDialogError(null);
+              setSaveOpen(true);
+            }
           }}
         >
           {e.save.button}
@@ -615,7 +618,10 @@ function EditorBody({
         openReports={openReports}
         busy={busy}
         error={dialogError}
-        onClose={() => setSaveOpen(false)}
+        onClose={() => {
+          setSaveOpen(false);
+          setDialogError(null);
+        }}
         onConfirm={(c) => void save(c, false)}
       />
       <KeyChangeDialog

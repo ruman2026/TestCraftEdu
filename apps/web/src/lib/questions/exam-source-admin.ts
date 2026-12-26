@@ -98,8 +98,26 @@ export async function listExamSources(
       LIMIT 5000`;
     where.id = { in: ids.map((r) => r.id) };
   }
+  // Keyset on the full sort key, not on `id` alone: UUIDv7 ids follow creation time, and a 2025 paper created before a
+  // 2026 one sorts AFTER it, so `id > cursor` would skip every older year when paging.
+  let after: Prisma.ExamSourceWhereInput = {};
+  if (q.cursor) {
+    const c = await prisma.examSource.findUnique({
+      where: { id: q.cursor },
+      select: { examYear: true, examBody: { select: { sortOrder: true } } },
+    });
+    if (!c) return { ok: false, error: 'invalid' };
+    const bodyOrder = c.examBody.sortOrder;
+    after = {
+      OR: [
+        { examYear: { lt: c.examYear } },
+        { examYear: c.examYear, examBody: { sortOrder: { gt: bodyOrder } } },
+        { examYear: c.examYear, examBody: { sortOrder: bodyOrder }, id: { gt: q.cursor } },
+      ],
+    };
+  }
   const rows = await prisma.examSource.findMany({
-    where: { ...where, ...(q.cursor ? { id: { gt: q.cursor, ...(where.id as object) } } : {}) },
+    where: { AND: [where, after] },
     orderBy: [{ examYear: 'desc' }, { examBody: { sortOrder: 'asc' } }, { id: 'asc' }],
     take: limit + 1,
     select: {

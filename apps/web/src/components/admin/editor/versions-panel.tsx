@@ -203,7 +203,10 @@ export function VersionsPanel({
                   <Button
                     variant="secondary"
                     disabled={!onRestore}
-                    onClick={() => setRestore(x.versionNo)}
+                    onClick={() => {
+                      setError(null);
+                      setRestore(x.versionNo);
+                    }}
                   >
                     {v.restore}
                   </Button>
@@ -241,7 +244,10 @@ export function VersionsPanel({
         busy={busy}
         error={error}
         title={restore !== null ? fmt(v.restoreTitle, { n: String(restore) }) : v.restore}
-        onClose={() => setRestore(null)}
+        onClose={() => {
+          setRestore(null);
+          setError(null);
+        }}
         onConfirm={(c) => void run(c, false)}
       />
       <KeyChangeDialog

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { guarded, staffActor } from '@/lib/admin/action-support';
+import { guarded, revalidatePublicContent, staffActor } from '@/lib/admin/action-support';
 import { getPrisma } from '@/lib/db';
 import {
   bulkCreateExamSources,
@@ -56,6 +56,8 @@ export async function updateSourceAction(raw: unknown): Promise<SourceSaveRespon
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePath('/admin/exam-sources');
   revalidatePath('/admin');
+  // The public board paper page shows the expected question count: its cached copy is now stale.
+  await revalidatePublicContent('exam_source_updated');
   return { ok: true };
 }
 
@@ -66,5 +68,7 @@ export async function setSourceStatusAction(
   const r = await guarded(() => setExamSourceStatus(getPrisma(), actor, raw));
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePath('/admin/exam-sources');
+  // An archived source stops counting in every question's search row, and public board pages list active sources only.
+  await revalidatePublicContent('exam_source_status');
   return { ok: true };
 }

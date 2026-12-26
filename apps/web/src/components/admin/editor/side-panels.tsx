@@ -248,7 +248,17 @@ function AppearanceRow({
         </div>
         {canEdit && !editing && (
           <div className="flex gap-1">
-            <Button variant="ghost" disabled={busy} onClick={() => setEditing(true)}>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                // Start from what is saved: text typed before a Cancel must not reappear.
+                setLabel(x.questionNumberLabel);
+                setOrder(String(x.sortKey));
+                setCitation(x.citation ?? '');
+                setEditing(true);
+              }}
+            >
               {a.edit}
             </Button>
             <Button variant="ghost" disabled={busy} onClick={onRemove}>

@@ -314,4 +314,46 @@ describe('list (ADM-11)', () => {
       error: 'invalid',
     });
   });
+
+  it('pages in sort order (year desc, body order, id) even when an older year was created first', async () => {
+    // ids are UUIDv7 (creation order): 2025 is created BEFORE 2026, yet 2026 is listed first. An `id > cursor`
+    // keyset would skip every 2025 row on page 2.
+    await prisma.examBody.update({ where: { id: t.comilla.id }, data: { sortOrder: 1 } });
+    await bulkCreateExamSources(prisma, admin, wizard({ examYear: 2025 }));
+    await bulkCreateExamSources(prisma, admin, wizard({ examYear: 2026 }));
+    const full = await listExamSources(prisma, admin, { limit: 100 });
+    if (!full.ok) throw new Error('unreachable');
+    expect(full.items).toHaveLength(12);
+    expect(full.items.slice(0, 6).every((i) => i.examYear === 2026)).toBe(true);
+    // Within a year the lower body sortOrder (Dhaka) comes first.
+    expect(full.items.slice(0, 3).every((i) => i.bodyCode === full.items[0]?.bodyCode)).toBe(true);
+    for (const size of [1, 2, 5]) {
+      const seen: string[] = [];
+      let cursor: string | undefined;
+      for (let i = 0; i < 20; i++) {
+        const page = await listExamSources(prisma, admin, {
+          limit: size,
+          ...(cursor ? { cursor } : {}),
+        });
+        if (!page.ok) throw new Error('unreachable');
+        seen.push(...page.items.map((x) => x.id));
+        if (!page.nextCursor) break;
+        cursor = page.nextCursor;
+      }
+      expect(seen, `page size ${size}`).toEqual(full.items.map((x) => x.id));
+    }
+    // The "incomplete" filter (an id set) composes with the cursor.
+    const inc = await listExamSources(prisma, admin, { incomplete: true, limit: 4 });
+    if (!inc.ok || !inc.nextCursor) throw new Error('expected a second page');
+    const inc2 = await listExamSources(prisma, admin, {
+      incomplete: true,
+      limit: 100,
+      cursor: inc.nextCursor,
+    });
+    expect(inc2.ok && inc.items.length + inc2.items.length).toBe(12);
+    expect(await listExamSources(prisma, admin, { cursor: uuidv7() })).toMatchObject({
+      ok: false,
+      error: 'invalid',
+    });
+  });
 });
