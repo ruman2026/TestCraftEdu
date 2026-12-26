@@ -44,7 +44,13 @@ export const ADMIN_NAV: readonly NavItem[] = [
     built: true,
     slice: 'P2-S6b',
   },
-  { key: 'payments', href: '/admin/payments', action: 'payment.review', built: true, slice: 'P2-S8b' },
+  {
+    key: 'payments',
+    href: '/admin/payments',
+    action: 'payment.review',
+    built: true,
+    slice: 'P2-S8b',
+  },
   { key: 'plans', href: '/admin/plans', action: 'plan.manage', built: true, slice: 'P2-S8b' },
   {
     key: 'paymentAccounts',

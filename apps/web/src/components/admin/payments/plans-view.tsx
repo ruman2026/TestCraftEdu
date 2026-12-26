@@ -27,9 +27,10 @@ export function termText(
   if (p.isFree) return l.free;
   if (p.fixedEndAt)
     return fmt(l.until, {
-      date: new Intl.DateTimeFormat('bn-BD', { timeZone: 'Asia/Dhaka', dateStyle: 'medium' }).format(
-        new Date(p.fixedEndAt),
-      ),
+      date: new Intl.DateTimeFormat('bn-BD', {
+        timeZone: 'Asia/Dhaka',
+        dateStyle: 'medium',
+      }).format(new Date(p.fixedEndAt)),
     });
   return p.durationDays ? fmt(l.days, { n: formatCount(p.durationDays, 'bn') }) : '—';
 }

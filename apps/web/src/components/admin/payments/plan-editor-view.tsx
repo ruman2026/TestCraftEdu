@@ -124,19 +124,27 @@ export function PlanEditorView({
         period: 'NONE',
         enabled: false,
       };
-      return { ...p, limits: [...p.limits.filter((l) => l.featureKey !== k), { ...cur, ...patch }] };
+      return {
+        ...p,
+        limits: [...p.limits.filter((l) => l.featureKey !== k), { ...cur, ...patch }],
+      };
     });
   };
 
   /** The term goes to the server only when the admin changed it, so an old plan stays editable after its end date passes. */
-  const termPatch = (): Pick<PlanFormValues, 'durationDays' | 'fixedEndAt'> | Record<string, never> => {
+  const termPatch = ():
+    Pick<PlanFormValues, 'durationDays' | 'fixedEndAt'> | Record<string, never> => {
     // The end date is the END of that Dhaka day.
     const fixedEndAt =
       termKind === 'fixed' && v.fixedEndAt
         ? new Date(`${dateOf(v.fixedEndAt)}T23:59:59+06:00`).toISOString()
         : null;
     const durationDays = termKind === 'days' ? v.durationDays : null;
-    if (plan && durationDays === plan.durationDays && dateOf(fixedEndAt) === dateOf(plan.fixedEndAt))
+    if (
+      plan &&
+      durationDays === plan.durationDays &&
+      dateOf(fixedEndAt) === dateOf(plan.fixedEndAt)
+    )
       return {};
     return { durationDays, fixedEndAt };
   };
@@ -294,7 +302,9 @@ export function PlanEditorView({
                       label={e.durationDays}
                       inputMode="numeric"
                       value={v.durationDays === null ? '' : String(v.durationDays)}
-                      onChange={(ev) => set('durationDays', Number(digits(ev.target.value)) || null)}
+                      onChange={(ev) =>
+                        set('durationDays', Number(digits(ev.target.value)) || null)
+                      }
                     />
                   ) : (
                     <TextField
@@ -302,7 +312,10 @@ export function PlanEditorView({
                       type="date"
                       value={dateOf(v.fixedEndAt)}
                       onChange={(ev) =>
-                        set('fixedEndAt', ev.target.value ? `${ev.target.value}T00:00:00.000Z` : null)
+                        set(
+                          'fixedEndAt',
+                          ev.target.value ? `${ev.target.value}T00:00:00.000Z` : null,
+                        )
                       }
                     />
                   )}
@@ -367,14 +380,17 @@ export function PlanEditorView({
                         value={l?.limitValue == null ? '' : String(l.limitValue)}
                         onChange={(ev) =>
                           setLimit(k, {
-                            limitValue: ev.target.value === '' ? null : Number(digits(ev.target.value)),
+                            limitValue:
+                              ev.target.value === '' ? null : Number(digits(ev.target.value)),
                           })
                         }
                       />
                       <SelectField
                         label={e.period}
                         value={l?.period ?? 'NONE'}
-                        onChange={(ev) => setLimit(k, { period: ev.target.value as Limit['period'] })}
+                        onChange={(ev) =>
+                          setLimit(k, { period: ev.target.value as Limit['period'] })
+                        }
                         options={PERIODS.map((p) => ({ value: p, label: e.periods[p] }))}
                       />
                       <label className="flex min-h-12 items-center gap-2 text-ui text-ink">

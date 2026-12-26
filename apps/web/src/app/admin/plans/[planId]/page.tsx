@@ -21,7 +21,10 @@ export default async function PlanEditorPage({ params }: { params: Promise<{ pla
   if (!creating && !p.success) notFound();
   const { user } = await requirePageAccess('plan.manage', { nextPath: `/admin/plans/${raw}` });
   const prisma = getPrisma();
-  const me = await prisma.user.findUnique({ where: { id: user.id }, select: { displayName: true } });
+  const me = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { displayName: true },
+  });
   const plan = creating || !p.success ? null : await getPlan(prisma, actionlessActor(user), p.data);
   if (plan && !plan.ok) notFound();
   return (
@@ -31,7 +34,7 @@ export default async function PlanEditorPage({ params }: { params: Promise<{ pla
       nav={visibleNav(user)}
       status="success"
       plan={plan?.ok ? plan.body : null}
-      onSave={savePlanAction.bind(null, creating ? null : (p.success ? p.data : null))}
+      onSave={savePlanAction.bind(null, creating ? null : p.success ? p.data : null)}
       signOutAction={signOutAction}
     />
   );

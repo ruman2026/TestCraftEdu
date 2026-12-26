@@ -134,6 +134,8 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 
 `0015_notices` adds `Notice` and `NoticeRead` (PRD C.11, D.5), `NoticeAudience` and `NoticeStatus`. New tables inherit the `app_web` / `app_worker` default grants from `0007_roles`; `pdf_worker` gets none. Deviations to carry into the PR description:
 
+`0017_payment_admin` (P2-S8b) adds a one-person notice audience for payment decisions (PRD I.4 requires "an in-app notice to that user", C.11 only had broadcast audiences): enum value `NoticeAudience.USER`, nullable `Notice.audienceUserId` (FK to `User`, `ON DELETE RESTRICT`, indexed) and the CHECK `Notice_audience_user_check` (`audienceUserId` is set exactly when `audience = 'USER'`; the CHECK casts the enum to text because Postgres refuses a freshly added enum value inside the same transaction). A `USER` notice is visible only to that user (`visibleNoticeWhere`). No other table changes: plan, receiving-account and entitlement changes are audited in `AuditLog` (`PaymentAuditLog.paymentId` is NOT NULL), payment decisions in `PaymentAuditLog`.
+
 | Item | Draft | As built |
 | --- | --- | --- |
 | `Notice` | id, title, body, audience, startsAt, endsAt, isPinned, status, createdById, createdAt | same, plus nullable `audienceHscYear` for C.11's "by HSC year" audience |
@@ -937,6 +939,7 @@ END $$ LANGUAGE plpgsql SECURITY DEFINER;   -- owned by app_migrate; EXECUTE gra
 
 - `app_web`, `app_worker`: `SELECT, INSERT, UPDATE, DELETE` on all `public` tables, granted to future tables by `ALTER DEFAULT PRIVILEGES` of the migration role. **A new append-only table must `REVOKE UPDATE, DELETE` in its own migration**, or the default grant allows both.
 - `UPDATE, DELETE` revoked on `AuditLog`, `QuestionVersion`, `McqOption`, `McqAnswerKey`, `QuestionExplanation`, `OptionExplanation`, `CqSubQuestion`, `CqSubQuestionAnswer`, `QuestionVersionAsset`, `StimulusGroup`; no `TRUNCATE` anywhere; `_prisma_migrations` is read-only.
+- `PaymentAuditLog` (created in `0016`) is revoked in `0016` **and** again by a guarded block at the end of `0007` (P2-S8b): `0007` is re-runnable, and its blanket `GRANT` would otherwise hand `UPDATE, DELETE` back on every re-run. The block runs only where the table exists, so it is a no-op on a fresh database. Editing an applied migration changes its checksum: `prisma migrate deploy` ignores that, but `prisma migrate dev` on a database that already applied the old `0007` reports drift (reset the dev database or accept the checksum).
 - `EXECUTE` on the three `rollback_delete_*` functions: `app_worker` only.
 - `pgboss` is created by the migration and owned by `app_worker` (which runs pg-boss with `createSchema: false`); `app_web` has `USAGE`, `SELECT, INSERT`. An existing `pgboss` schema is reassigned.
 - `backup`: `pg_read_all_data`. Replication is not granted: PR B runs `wal-g backup-push` inside the `db` container (DEPLOYMENT §5).

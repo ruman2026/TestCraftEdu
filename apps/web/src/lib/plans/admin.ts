@@ -109,11 +109,14 @@ export async function getPlan(
 }
 
 /** The term rules of PRD I.1 / D.7, checked before the database CHECK so the admin gets a clear field error. */
-function termProblem(t: {
-  isFree: boolean;
-  durationDays: number | null;
-  fixedEndAt: Date | null;
-}, now: Date): 'FREE_PLAN_RULES' | 'TERM_REQUIRED' | 'FIXED_END_IN_PAST' | null {
+function termProblem(
+  t: {
+    isFree: boolean;
+    durationDays: number | null;
+    fixedEndAt: Date | null;
+  },
+  now: Date,
+): 'FREE_PLAN_RULES' | 'TERM_REQUIRED' | 'FIXED_END_IN_PAST' | null {
   if (t.isFree) return t.durationDays === null && t.fixedEndAt === null ? null : 'FREE_PLAN_RULES';
   if ((t.durationDays !== null) === (t.fixedEndAt !== null)) return 'TERM_REQUIRED';
   if (t.fixedEndAt && t.fixedEndAt.getTime() <= now.getTime()) return 'FIXED_END_IN_PAST';
@@ -187,7 +190,10 @@ export async function updatePlan(
     await tx.$queryRaw`SELECT "id" FROM "Plan" WHERE "id" = ${planId}::uuid FOR UPDATE`;
     const cur = await tx.plan.findUnique({
       where: { id: planId },
-      select: { ...planSelect, limits: { select: { featureKey: true, limitValue: true, period: true, enabled: true } } },
+      select: {
+        ...planSelect,
+        limits: { select: { featureKey: true, limitValue: true, period: true, enabled: true } },
+      },
     });
     if (!cur) return { ok: false, status: 404, code: 'NOT_FOUND' };
 
@@ -195,7 +201,11 @@ export async function updatePlan(
       isFree: cur.isFree,
       durationDays: i.durationDays !== undefined ? i.durationDays : cur.durationDays,
       fixedEndAt:
-        i.fixedEndAt !== undefined ? (i.fixedEndAt ? new Date(i.fixedEndAt) : null) : cur.fixedEndAt,
+        i.fixedEndAt !== undefined
+          ? i.fixedEndAt
+            ? new Date(i.fixedEndAt)
+            : null
+          : cur.fixedEndAt,
     };
     // Only re-check the term when the admin touched it: an existing plan whose fixed end has passed must stay editable
     // (retire it, change its name) without being forced to move the date.
@@ -207,7 +217,7 @@ export async function updatePlan(
     // The Free plan stays free, active and unpurchasable: students fall back to it (PRD I.2, D.7).
     if (cur.isFree) {
       if (
-        i.priceBdt !== undefined && i.priceBdt !== 0 ||
+        (i.priceBdt !== undefined && i.priceBdt !== 0) ||
         i.isPurchasable === true ||
         (i.status !== undefined && i.status !== 'ACTIVE')
       )
@@ -217,7 +227,11 @@ export async function updatePlan(
     const data: Prisma.PlanUpdateInput = {};
     const before: Record<string, unknown> = {};
     const after: Record<string, unknown> = {};
-    const set = <K extends keyof PlanRow>(k: K, v: PlanRow[K] | undefined, cmp?: (a: PlanRow[K], b: PlanRow[K]) => boolean) => {
+    const set = <K extends keyof PlanRow>(
+      k: K,
+      v: PlanRow[K] | undefined,
+      cmp?: (a: PlanRow[K], b: PlanRow[K]) => boolean,
+    ) => {
       if (v === undefined) return;
       const same = cmp ? cmp(cur[k], v) : cur[k] === v;
       if (same) return;
@@ -267,8 +281,21 @@ export async function updatePlan(
       action: 'plan.update',
       entityType: 'Plan',
       entityId: planId,
-      before: { ...before, ...(limitChanges.length ? { limits: limitChanges.map((c) => ({ featureKey: c.featureKey, ...(c.from as object | null) })) } : {}) },
-      after: { ...after, ...(limitChanges.length ? { limits: limitChanges.map((c) => c.to) } : {}) },
+      before: {
+        ...before,
+        ...(limitChanges.length
+          ? {
+              limits: limitChanges.map((c) => ({
+                featureKey: c.featureKey,
+                ...(c.from as object | null),
+              })),
+            }
+          : {}),
+      },
+      after: {
+        ...after,
+        ...(limitChanges.length ? { limits: limitChanges.map((c) => c.to) } : {}),
+      },
     });
     return { ok: true };
   });
@@ -284,8 +311,9 @@ const accountSelect = {
   isActive: true,
   createdAt: true,
 } as const satisfies Prisma.PaymentReceivingAccountSelect;
-const accountDto = (a: Prisma.PaymentReceivingAccountGetPayload<{ select: typeof accountSelect }>): AccountRowDTO =>
-  accountRowSchema.parse({ ...a, createdAt: a.createdAt.toISOString() });
+const accountDto = (
+  a: Prisma.PaymentReceivingAccountGetPayload<{ select: typeof accountSelect }>,
+): AccountRowDTO => accountRowSchema.parse({ ...a, createdAt: a.createdAt.toISOString() });
 
 export async function listAccounts(
   prisma: PrismaClient,
@@ -349,40 +377,49 @@ export async function updateAccount(
     if (!n) return { ok: false, status: 422, code: 'INVALID_MSISDN' };
     msisdn = n;
   }
-  return prisma.$transaction(async (tx): Promise<{ ok: true; account: AccountRowDTO } | AdminFail> => {
-    await tx.$queryRaw`SELECT "id" FROM "PaymentReceivingAccount" WHERE "id" = ${id}::uuid FOR UPDATE`;
-    const cur = await tx.paymentReceivingAccount.findUnique({ where: { id }, select: accountSelect });
-    if (!cur) return { ok: false, status: 404, code: 'NOT_FOUND' };
-    const data: Prisma.PaymentReceivingAccountUpdateInput = {};
-    const before: Record<string, unknown> = {};
-    const after: Record<string, unknown> = {};
-    if (msisdn !== undefined && msisdn !== cur.msisdn) {
-      data.msisdn = msisdn;
-      before['msisdn'] = cur.msisdn;
-      after['msisdn'] = msisdn;
-    }
-    if (input.data.label !== undefined && input.data.label !== cur.label) {
-      data.label = input.data.label;
-      before['label'] = cur.label;
-      after['label'] = input.data.label;
-    }
-    if (input.data.isActive !== undefined && input.data.isActive !== cur.isActive) {
-      data.isActive = input.data.isActive;
-      before['isActive'] = cur.isActive;
-      after['isActive'] = input.data.isActive;
-    }
-    if (Object.keys(data).length === 0) return { ok: true, account: accountDto(cur) };
-    const row = await tx.paymentReceivingAccount.update({ where: { id }, data, select: accountSelect });
-    await writeAudit(tx, {
-      ...who(actor),
-      action: 'paymentAccount.update',
-      entityType: 'PaymentReceivingAccount',
-      entityId: id,
-      before,
-      after,
-    });
-    return { ok: true, account: accountDto(row) };
-  });
+  return prisma.$transaction(
+    async (tx): Promise<{ ok: true; account: AccountRowDTO } | AdminFail> => {
+      await tx.$queryRaw`SELECT "id" FROM "PaymentReceivingAccount" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      const cur = await tx.paymentReceivingAccount.findUnique({
+        where: { id },
+        select: accountSelect,
+      });
+      if (!cur) return { ok: false, status: 404, code: 'NOT_FOUND' };
+      const data: Prisma.PaymentReceivingAccountUpdateInput = {};
+      const before: Record<string, unknown> = {};
+      const after: Record<string, unknown> = {};
+      if (msisdn !== undefined && msisdn !== cur.msisdn) {
+        data.msisdn = msisdn;
+        before['msisdn'] = cur.msisdn;
+        after['msisdn'] = msisdn;
+      }
+      if (input.data.label !== undefined && input.data.label !== cur.label) {
+        data.label = input.data.label;
+        before['label'] = cur.label;
+        after['label'] = input.data.label;
+      }
+      if (input.data.isActive !== undefined && input.data.isActive !== cur.isActive) {
+        data.isActive = input.data.isActive;
+        before['isActive'] = cur.isActive;
+        after['isActive'] = input.data.isActive;
+      }
+      if (Object.keys(data).length === 0) return { ok: true, account: accountDto(cur) };
+      const row = await tx.paymentReceivingAccount.update({
+        where: { id },
+        data,
+        select: accountSelect,
+      });
+      await writeAudit(tx, {
+        ...who(actor),
+        action: 'paymentAccount.update',
+        entityType: 'PaymentReceivingAccount',
+        entityId: id,
+        before,
+        after,
+      });
+      return { ok: true, account: accountDto(row) };
+    },
+  );
 }
 
 // ───────── manual entitlements (OV-33) ─────────
@@ -403,13 +440,23 @@ export async function grantEntitlement(
     return { ok: false, status: 422, code: 'INVALID_WINDOW' };
   try {
     return await prisma.$transaction(
-      async (tx): Promise<{ ok: true; entitlementId: string; startsAt: Date; endsAt: Date } | AdminFail> => {
+      async (
+        tx,
+      ): Promise<{ ok: true; entitlementId: string; startsAt: Date; endsAt: Date } | AdminFail> => {
         const u = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
         if (!u) return { ok: false, status: 404, code: 'NOT_FOUND' };
         await lockUser(tx, userId);
         const plan = await tx.plan.findUnique({
           where: { code: i.planCode },
-          select: { id: true, rank: true, durationDays: true, fixedEndAt: true, isFree: true, status: true, audience: true },
+          select: {
+            id: true,
+            rank: true,
+            durationDays: true,
+            fixedEndAt: true,
+            isFree: true,
+            status: true,
+            audience: true,
+          },
         });
         // A grant of the free plan is meaningless, and a RETIRED plan is closed; a HIDDEN one may still be gifted.
         if (!plan || plan.isFree || plan.status === 'RETIRED')
@@ -423,7 +470,12 @@ export async function grantEntitlement(
             return { ok: false, status: 422, code: 'INVALID_WINDOW' };
         } else {
           const active = await tx.entitlement.findMany({
-            where: { userId, status: 'ACTIVE', endsAt: { gt: now }, plan: { audience: plan.audience } },
+            where: {
+              userId,
+              status: 'ACTIVE',
+              endsAt: { gt: now },
+              plan: { audience: plan.audience },
+            },
             select: { endsAt: true, plan: { select: { rank: true } } },
             take: 200,
           });
@@ -441,7 +493,15 @@ export async function grantEntitlement(
         }
         const id = uuidv7();
         await tx.entitlement.create({
-          data: { id, userId, planId: plan.id, source: 'ADMIN_GRANT', startsAt, endsAt, createdById: actor.user.id },
+          data: {
+            id,
+            userId,
+            planId: plan.id,
+            source: 'ADMIN_GRANT',
+            startsAt,
+            endsAt,
+            createdById: actor.user.id,
+          },
           select: { id: true },
         });
         await writeAudit(tx, {
@@ -476,29 +536,31 @@ export async function revokeEntitlement(
   if (!input.success) return BAD;
   const holder: { userId: string | null } = { userId: null }; // set inside the transaction callback
   try {
-    const out = await prisma.$transaction(async (tx): Promise<{ ok: true; userId: string } | AdminFail> => {
-      const rows = await tx.$queryRaw<{ userId: string; status: string }[]>`
+    const out = await prisma.$transaction(
+      async (tx): Promise<{ ok: true; userId: string } | AdminFail> => {
+        const rows = await tx.$queryRaw<{ userId: string; status: string }[]>`
         SELECT "userId", "status"::text AS "status" FROM "Entitlement" WHERE "id" = ${entitlementId}::uuid FOR UPDATE`;
-      const e = rows[0];
-      if (!e) return { ok: false, status: 404, code: 'NOT_FOUND' };
-      holder.userId = e.userId;
-      if (e.status === 'REVOKED') return { ok: false, status: 409, code: 'ALREADY_REVOKED' };
-      await lockUser(tx, e.userId);
-      await tx.entitlement.update({
-        where: { id: entitlementId },
-        data: { status: 'REVOKED', revokedReason: input.data.reason },
-        select: { id: true },
-      });
-      await writeAudit(tx, {
-        ...who(actor),
-        action: 'entitlement.revoke',
-        entityType: 'Entitlement',
-        entityId: entitlementId,
-        before: { status: 'ACTIVE', userId: e.userId },
-        after: { status: 'REVOKED', reason: input.data.reason },
-      });
-      return { ok: true, userId: e.userId };
-    });
+        const e = rows[0];
+        if (!e) return { ok: false, status: 404, code: 'NOT_FOUND' };
+        holder.userId = e.userId;
+        if (e.status === 'REVOKED') return { ok: false, status: 409, code: 'ALREADY_REVOKED' };
+        await lockUser(tx, e.userId);
+        await tx.entitlement.update({
+          where: { id: entitlementId },
+          data: { status: 'REVOKED', revokedReason: input.data.reason },
+          select: { id: true },
+        });
+        await writeAudit(tx, {
+          ...who(actor),
+          action: 'entitlement.revoke',
+          entityType: 'Entitlement',
+          entityId: entitlementId,
+          before: { status: 'ACTIVE', userId: e.userId },
+          after: { status: 'REVOKED', reason: input.data.reason },
+        });
+        return { ok: true, userId: e.userId };
+      },
+    );
     return out;
   } finally {
     if (holder.userId) invalidateUserCache(holder.userId);

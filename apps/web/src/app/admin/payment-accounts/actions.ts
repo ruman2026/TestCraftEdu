@@ -19,7 +19,10 @@ export async function createAccountAction(input: unknown): Promise<AccountAction
   return { ok: true };
 }
 
-export async function updateAccountAction(id: string, input: unknown): Promise<AccountActionResponse> {
+export async function updateAccountAction(
+  id: string,
+  input: unknown,
+): Promise<AccountActionResponse> {
   const a = await actionActor('plan.manage', PATH);
   const r = await updateAccount(getPrisma(), a, id, input);
   if (!r.ok) return { ok: false, code: r.code };

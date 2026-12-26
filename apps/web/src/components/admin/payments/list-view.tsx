@@ -71,15 +71,26 @@ export function PaymentsListView({
   const router = useRouter();
   const online = useOnline();
   const offline = !online || status === 'offline';
-  const filtered = Boolean(filters.q || filters.from || filters.to || (filters.status && filters.status !== 'PENDING'));
+  const filtered = Boolean(
+    filters.q || filters.from || filters.to || (filters.status && filters.status !== 'PENDING'),
+  );
   return (
-    <AdminShell t={t} user={user} nav={nav} currentPath="/admin/payments" signOutAction={signOutAction}>
+    <AdminShell
+      t={t}
+      user={user}
+      nav={nav}
+      currentPath="/admin/payments"
+      signOutAction={signOutAction}
+    >
       <div className="flex max-w-[980px] flex-col gap-4">
         <h1 className="text-title text-ink desktop:text-display">{l.title}</h1>
         <p className="text-ui text-ink-muted">{l.description}</p>
         {offline && <Banner tone="offline">{t.common.offlineBanner}</Banner>}
 
-        <form method="get" className="flex flex-col gap-3 rounded-card border border-hairline p-3 desktop:flex-row desktop:items-end">
+        <form
+          method="get"
+          className="flex flex-col gap-3 rounded-card border border-hairline p-3 desktop:flex-row desktop:items-end"
+        >
           <div className="desktop:flex-1">
             <TextField
               label={l.searchLabel}
@@ -130,13 +141,19 @@ export function PaymentsListView({
         {status === 'empty' && <EmptyState message={filtered ? l.emptyFiltered : l.empty} />}
 
         {(status === 'success' || status === 'offline') && (
-          <ul className="flex flex-col divide-y divide-hairline border-y border-hairline" data-testid="payment-rows">
+          <ul
+            className="flex flex-col divide-y divide-hairline border-y border-hairline"
+            data-testid="payment-rows"
+          >
             {data.items.map((p) => {
               const short = p.differenceBdt < 0;
               const over = p.differenceBdt > 0;
               return (
                 <li key={p.id} data-testid="payment-row">
-                  <Link href={`/admin/payments/${p.id}`} className="flex min-h-20 flex-col gap-1 py-3 hover:bg-tint">
+                  <Link
+                    href={`/admin/payments/${p.id}`}
+                    className="flex min-h-20 flex-col gap-1 py-3 hover:bg-tint"
+                  >
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-ui text-ink">{p.planNameBn}</span>
                       <StatusChip t={t} status={p.status} />
@@ -154,14 +171,20 @@ export function PaymentsListView({
                         {l.claimed} {taka(t, p.claimedBdt)}
                       </span>
                       {(short || over) && (
-                        <span className={cn('inline-flex items-center gap-1 text-caption', short ? 'text-danger-text' : 'text-warning-text')}>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 text-caption',
+                            short ? 'text-danger-text' : 'text-warning-text',
+                          )}
+                        >
                           <AlertTriangleIcon size={16} aria-hidden="true" />
                           {taka(t, Math.abs(p.differenceBdt))} {short ? l.shortBy : l.moreBy}
                         </span>
                       )}
                     </span>
                     <span className="num text-caption text-ink-muted">
-                      {p.senderMasked} · {p.trxId} · {p.referenceCode} · {whenText(p.submittedAt, 'bn')}
+                      {p.senderMasked} · {p.trxId} · {p.referenceCode} ·{' '}
+                      {whenText(p.submittedAt, 'bn')}
                     </span>
                     <span className="text-caption text-ink-muted">{p.userEmail}</span>
                   </Link>

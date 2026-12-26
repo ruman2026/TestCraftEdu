@@ -17,8 +17,7 @@ export async function actionActor(action: Action, nextPath: string): Promise<Act
 }
 
 export type ActionResponse =
-  | { ok: true }
-  | { ok: false; code: string; heldPaymentId?: string | null };
+  { ok: true } | { ok: false; code: string; heldPaymentId?: string | null };
 
 /** Serializable result of a command: only `ok`, a failure `code`, and the holder id of a reopen conflict. */
 export function toResponse(
@@ -26,5 +25,9 @@ export function toResponse(
 ): ActionResponse {
   return r.ok
     ? { ok: true }
-    : { ok: false, code: r.code, ...(r.heldPaymentId !== undefined ? { heldPaymentId: r.heldPaymentId } : {}) };
+    : {
+        ok: false,
+        code: r.code,
+        ...(r.heldPaymentId !== undefined ? { heldPaymentId: r.heldPaymentId } : {}),
+      };
 }

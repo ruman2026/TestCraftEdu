@@ -12,7 +12,8 @@ import type {
 // Fake ids and numbers only.
 
 const id = (n: number) => `018f0000-0000-7000-8000-${String(n).padStart(12, '0')}`;
-const ago = (hours: number) => new Date(Date.UTC(2026, 11, 21, 8, 0, 0) - hours * 3_600_000).toISOString();
+const ago = (hours: number) =>
+  new Date(Date.UTC(2026, 11, 21, 8, 0, 0) - hours * 3_600_000).toISOString();
 
 export const MOCK_PAYMENT_LIST: PaymentListDTO = {
   items: [
@@ -81,7 +82,12 @@ const base: PaymentDetailDTO = {
   approvalOverrideNote: null,
   reviewedByName: null,
   reviewedAt: null,
-  user: { id: id(701), displayName: 'তানভীর হাসান', email: 'student1@example.com', emailVerified: true },
+  user: {
+    id: id(701),
+    displayName: 'তানভীর হাসান',
+    email: 'student1@example.com',
+    emailVerified: true,
+  },
   receivingAccount: { msisdn: '01700000001', label: 'ব্যক্তিগত' },
   entitlement: null,
   pastPayments: [

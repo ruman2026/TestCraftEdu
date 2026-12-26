@@ -10,19 +10,27 @@ import { createPlan, updatePlan } from '@/lib/plans/admin';
 
 export type PlanActionResponse = { ok: true; planId?: string } | { ok: false; code: string };
 
-export async function savePlanAction(planId: string | null, input: unknown): Promise<PlanActionResponse> {
+/** The body without the listed keys (the editor sends `create`, `code` and `audience` for both modes). */
+function without(input: unknown, keys: readonly string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = input && typeof input === 'object' ? { ...input } : {};
+  for (const k of keys) delete out[k];
+  return out;
+}
+
+export async function savePlanAction(
+  planId: string | null,
+  input: unknown,
+): Promise<PlanActionResponse> {
   const a = await actionActor('plan.manage', planId ? `/admin/plans/${planId}` : '/admin/plans');
   const prisma = getPrisma();
   if (planId === null) {
-    // `create` and `limits` ride along in one body; the service takes the create schema without the flag.
-    const { create: _create, ...body } = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
-    const r = await createPlan(prisma, a, body);
+    const r = await createPlan(prisma, a, without(input, ['create']));
     if (!r.ok) return { ok: false, code: r.code };
     revalidatePath('/admin/plans');
     return { ok: true, planId: r.planId };
   }
-  const { create: _c, code: _code, audience: _aud, ...patch } = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
-  const r = await updatePlan(prisma, a, planId, patch);
+  // A plan's code and audience never change after creation.
+  const r = await updatePlan(prisma, a, planId, without(input, ['create', 'code', 'audience']));
   if (!r.ok) return { ok: false, code: r.code };
   revalidatePath('/admin/plans');
   revalidatePath(`/admin/plans/${planId}`);

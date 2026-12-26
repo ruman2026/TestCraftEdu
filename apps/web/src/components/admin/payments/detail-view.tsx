@@ -28,15 +28,25 @@ import { taka, type CommandResponse } from './shared';
 // membership opens OV-33 (grant / revoke). Callbacks are optional so the gallery renders without a server.
 
 export type PaymentDetailStatus = 'success' | 'loading' | 'error' | 'offline';
-export type DetailOverlay = 'approve' | 'reject' | 'edit' | 'reopen' | 'reverse' | 'grant' | 'revoke' | null;
+export type DetailOverlay =
+  'approve' | 'reject' | 'edit' | 'reopen' | 'reverse' | 'grant' | 'revoke' | null;
 
 export interface PaymentDetailActions {
   approve?: (v: { overrideReason?: string }) => Promise<CommandResponse>;
   reject?: (v: { reason: string; note?: string }) => Promise<CommandResponse>;
-  edit?: (v: { planCode?: string; amountBdtClaimed?: number; note?: string }) => Promise<CommandResponse>;
+  edit?: (v: {
+    planCode?: string;
+    amountBdtClaimed?: number;
+    note?: string;
+  }) => Promise<CommandResponse>;
   reopen?: (v: object) => Promise<CommandResponse>;
   reverse?: (v: { reason: string }) => Promise<CommandResponse>;
-  grant?: (v: { planCode: string; startsAt?: string; endsAt?: string; reason: string }) => Promise<CommandResponse>;
+  grant?: (v: {
+    planCode: string;
+    startsAt?: string;
+    endsAt?: string;
+    reason: string;
+  }) => Promise<CommandResponse>;
   revoke?: (v: { reason: string }) => Promise<CommandResponse>;
 }
 
@@ -83,8 +93,7 @@ export function PaymentDetailView({
   const close = () => setOverlay(null);
   // After a decision the queue is the next stop (ADM-16 exit); other changes refresh in place.
   const leave = (to: string | null) => () => (to ? router.push(to) : router.refresh());
-  const wrap =
-    <V,>(fn: ((v: V) => Promise<CommandResponse>) | undefined, to: string | null) =>
+  const wrap = <V,>(fn: ((v: V) => Promise<CommandResponse>) | undefined, to: string | null) =>
     fn &&
     (async (v: V): Promise<CommandResponse> => {
       const r = await fn(v);
@@ -96,7 +105,13 @@ export function PaymentDetailView({
   const grantable = data.editablePlans.map((p) => ({ code: p.code, nameBn: p.nameBn }));
 
   return (
-    <AdminShell t={t} user={user} nav={nav} currentPath="/admin/payments" signOutAction={signOutAction}>
+    <AdminShell
+      t={t}
+      user={user}
+      nav={nav}
+      currentPath="/admin/payments"
+      signOutAction={signOutAction}
+    >
       <div className="flex max-w-[860px] flex-col gap-5">
         <Link href="/admin/payments" className="text-ui text-brand underline">
           {d.back}
@@ -140,7 +155,11 @@ export function PaymentDetailView({
                   <Button onClick={() => setOverlay('approve')} disabled={offline}>
                     {d.approve}
                   </Button>
-                  <Button variant="secondary" onClick={() => setOverlay('reject')} disabled={offline}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setOverlay('reject')}
+                    disabled={offline}
+                  >
                     {d.reject}
                   </Button>
                   <Button variant="secondary" onClick={() => setOverlay('edit')} disabled={offline}>
@@ -154,7 +173,11 @@ export function PaymentDetailView({
                 </Button>
               )}
               {data.status === 'APPROVED' && (
-                <Button variant="destructive" onClick={() => setOverlay('reverse')} disabled={offline}>
+                <Button
+                  variant="destructive"
+                  onClick={() => setOverlay('reverse')}
+                  disabled={offline}
+                >
                   {d.reverse}
                 </Button>
               )}
@@ -167,7 +190,9 @@ export function PaymentDetailView({
               <Banner tone="warning">
                 {d.earlier}
                 {': '}
-                {data.earlierRejections.map((r) => (r.reason ? t.adminPayments.reason[r.reason] : '—')).join(', ')}
+                {data.earlierRejections
+                  .map((r) => (r.reason ? t.adminPayments.reason[r.reason] : '—'))
+                  .join(', ')}
               </Banner>
             )}
 
@@ -204,7 +229,9 @@ export function PaymentDetailView({
                     {data.rejectionNote ? ` — ${data.rejectionNote}` : ''}
                   </Fact>
                 )}
-                {data.approvalOverrideNote && <Fact label={d.override}>{data.approvalOverrideNote}</Fact>}
+                {data.approvalOverrideNote && (
+                  <Fact label={d.override}>{data.approvalOverrideNote}</Fact>
+                )}
               </dl>
             </section>
 
@@ -214,7 +241,9 @@ export function PaymentDetailView({
               </h2>
               {data.entitlement ? (
                 <p className="num text-ui text-ink">
-                  {data.entitlement.status === 'ACTIVE' ? d.entitlementActive : d.entitlementRevoked}
+                  {data.entitlement.status === 'ACTIVE'
+                    ? d.entitlementActive
+                    : d.entitlementRevoked}
                   {' · '}
                   {fmt(d.entitlementWindow, {
                     from: whenText(data.entitlement.startsAt, 'bn'),
@@ -227,7 +256,11 @@ export function PaymentDetailView({
                   {d.grant}
                 </Button>
                 {data.entitlement?.status === 'ACTIVE' && (
-                  <Button variant="secondary" onClick={() => setOverlay('revoke')} disabled={offline}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setOverlay('revoke')}
+                    disabled={offline}
+                  >
                     {d.revoke}
                   </Button>
                 )}
@@ -244,7 +277,10 @@ export function PaymentDetailView({
                 <ul className="flex flex-col divide-y divide-hairline border-y border-hairline">
                   {data.pastPayments.map((p) => (
                     <li key={p.id}>
-                      <Link href={`/admin/payments/${p.id}`} className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 py-2 hover:bg-tint">
+                      <Link
+                        href={`/admin/payments/${p.id}`}
+                        className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 py-2 hover:bg-tint"
+                      >
                         <span className="text-ui text-ink">{p.planNameBn}</span>
                         <StatusChip t={t} status={p.status} />
                         <span className="num text-caption text-ink-muted">
@@ -261,15 +297,21 @@ export function PaymentDetailView({
               <h2 id="timeline" className="text-section text-ink">
                 {d.timeline}
               </h2>
-              <ol className="flex flex-col gap-3 border-s-2 border-hairline ps-4" data-testid="audit-timeline">
+              <ol
+                className="flex flex-col gap-3 border-s-2 border-hairline ps-4"
+                data-testid="audit-timeline"
+              >
                 {data.audit.map((a) => (
                   <li key={a.id} className="flex flex-col gap-0.5">
                     <span className="text-ui text-ink">
-                      {(t.adminPayments.detail.audit as Record<string, string>)[a.action] ?? a.action}
+                      {(t.adminPayments.detail.audit as Record<string, string>)[a.action] ??
+                        a.action}
                       {' · '}
                       <span className="text-ink-muted">{a.actorName ?? d.system}</span>
                     </span>
-                    <span className="num text-caption text-ink-muted">{whenText(a.createdAt, 'bn')}</span>
+                    <span className="num text-caption text-ink-muted">
+                      {whenText(a.createdAt, 'bn')}
+                    </span>
                     {a.changes.map((c) => (
                       <span key={c.field} className="num text-caption text-ink-muted">
                         {c.field}: {c.from ?? '—'} → {c.to ?? '—'}
@@ -340,7 +382,9 @@ export function PaymentDetailView({
         plans={grantable}
         onGrant={wrap(actions?.grant, null)}
         onRevoke={wrap(actions?.revoke, null)}
-        {...(previewError && (overlay === 'grant' || overlay === 'revoke') ? { initialError: previewError } : {})}
+        {...(previewError && (overlay === 'grant' || overlay === 'revoke')
+          ? { initialError: previewError }
+          : {})}
       />
     </AdminShell>
   );

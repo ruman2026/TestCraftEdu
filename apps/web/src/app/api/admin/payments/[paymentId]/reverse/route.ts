@@ -8,7 +8,10 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 // POST /api/admin/payments/[paymentId]/reverse: reverse an APPROVED payment (OV-40): reason required, entitlement revoked (PRD I.4). Authorizes first (`payment.review`).
-export async function POST(req: NextRequest, { params }: { params: Promise<{ paymentId: string }> }) {
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ paymentId: string }> },
+) {
   const g = await guardedBody('payment.review', req);
   if (!g.ok) return g.response;
   const p = await param(params, paymentIdParam);

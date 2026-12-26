@@ -21,7 +21,11 @@ export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
 
 /** ADM-16 (+ OV-33, OV-36..OV-40). Authorizes first; an unknown id is a plain 404. The full sender number is only here (PRD I.10). */
-export default async function PaymentDetailPage({ params }: { params: Promise<{ paymentId: string }> }) {
+export default async function PaymentDetailPage({
+  params,
+}: {
+  params: Promise<{ paymentId: string }>;
+}) {
   const p = z.object({ paymentId: z.uuid() }).safeParse(await params);
   if (!p.success) notFound();
   const id = p.data.paymentId;
@@ -47,7 +51,9 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
         reopen: reopenPaymentAction.bind(null, id),
         reverse: reversePaymentAction.bind(null, id),
         grant: grantEntitlementAction.bind(null, id, d.user.id),
-        ...(d.entitlement ? { revoke: revokeEntitlementAction.bind(null, id, d.entitlement.id) } : {}),
+        ...(d.entitlement
+          ? { revoke: revokeEntitlementAction.bind(null, id, d.entitlement.id) }
+          : {}),
       }}
       signOutAction={signOutAction}
     />

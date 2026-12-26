@@ -17,7 +17,10 @@ import { grantEntitlement, revokeEntitlement } from '@/lib/plans/admin';
 // authorizes again. The page binds the payment / user / entitlement id, so the browser never chooses which row to change.
 
 const PATH = '/admin/payments';
-async function done(r: Parameters<typeof toResponse>[0], paymentId?: string): Promise<ActionResponse> {
+async function done(
+  r: Parameters<typeof toResponse>[0],
+  paymentId?: string,
+): Promise<ActionResponse> {
   if (r.ok) {
     revalidatePath(PATH);
     if (paymentId) revalidatePath(`${PATH}/${paymentId}`);
@@ -25,23 +28,38 @@ async function done(r: Parameters<typeof toResponse>[0], paymentId?: string): Pr
   return toResponse(r);
 }
 
-export async function approvePaymentAction(paymentId: string, input: unknown): Promise<ActionResponse> {
+export async function approvePaymentAction(
+  paymentId: string,
+  input: unknown,
+): Promise<ActionResponse> {
   const a = await actionActor('payment.review', `${PATH}/${paymentId}`);
   return done(await approvePayment(getPrisma(), a, paymentId, input), paymentId);
 }
-export async function rejectPaymentAction(paymentId: string, input: unknown): Promise<ActionResponse> {
+export async function rejectPaymentAction(
+  paymentId: string,
+  input: unknown,
+): Promise<ActionResponse> {
   const a = await actionActor('payment.review', `${PATH}/${paymentId}`);
   return done(await rejectPayment(getPrisma(), a, paymentId, input), paymentId);
 }
-export async function editPaymentAction(paymentId: string, input: unknown): Promise<ActionResponse> {
+export async function editPaymentAction(
+  paymentId: string,
+  input: unknown,
+): Promise<ActionResponse> {
   const a = await actionActor('payment.review', `${PATH}/${paymentId}`);
   return done(await editPendingPayment(getPrisma(), a, paymentId, input), paymentId);
 }
-export async function reopenPaymentAction(paymentId: string, input: unknown): Promise<ActionResponse> {
+export async function reopenPaymentAction(
+  paymentId: string,
+  input: unknown,
+): Promise<ActionResponse> {
   const a = await actionActor('payment.review', `${PATH}/${paymentId}`);
   return done(await reopenPayment(getPrisma(), a, paymentId, input), paymentId);
 }
-export async function reversePaymentAction(paymentId: string, input: unknown): Promise<ActionResponse> {
+export async function reversePaymentAction(
+  paymentId: string,
+  input: unknown,
+): Promise<ActionResponse> {
   const a = await actionActor('payment.review', `${PATH}/${paymentId}`);
   return done(await reversePayment(getPrisma(), a, paymentId, input), paymentId);
 }

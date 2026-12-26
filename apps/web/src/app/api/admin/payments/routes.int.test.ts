@@ -27,7 +27,10 @@ vi.mock('@/lib/auth/guards', async () => {
       if (status === 200 && user) return { ok: true, session: { user, sessionId: 's' } };
       return {
         ok: false,
-        response: Response.json({ error: status === 401 ? 'UNAUTHENTICATED' : 'FORBIDDEN' }, { status }),
+        response: Response.json(
+          { error: status === 401 ? 'UNAUTHENTICATED' : 'FORBIDDEN' },
+          { status },
+        ),
       };
     },
   };
@@ -69,14 +72,19 @@ async function call(
   body: unknown = {},
   o: { origin?: string | null; query?: string } = {},
 ) {
-  const headers = new Headers({ 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.7' });
+  const headers = new Headers({
+    'content-type': 'application/json',
+    'x-forwarded-for': '203.0.113.7',
+  });
   if (o.origin !== null && method !== 'GET') headers.set('origin', o.origin ?? ORIGIN);
   const req = new NextRequest(`http://localhost:3000/api/admin/x${o.query ?? ''}`, {
     method,
     headers,
     ...(method === 'GET' ? {} : { body: JSON.stringify(body) }),
   });
-  const res = await (handler as Handler)(req, { params: Promise.resolve(params) as Promise<never> });
+  const res = await (handler as Handler)(req, {
+    params: Promise.resolve(params) as Promise<never>,
+  });
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 }
 
@@ -89,10 +97,18 @@ async function pay(over: { status?: 'PENDING' | 'REJECTED'; trxId?: string } = {
   seq += 1;
   await prisma.payment.create({
     data: {
-      id, userId: studentId, planId: plans.m6.id, method: 'BKASH_SEND_MONEY', receivingAccountId: accountId,
-      priceBdtSnapshot: 499, amountBdtClaimed: 499, senderMsisdn: '01712345678',
-      trxId: over.trxId ?? `HTTP${String(seq).padStart(6, '0')}`, userReferenceCode: generateReferenceCode(),
-      status: over.status ?? 'PENDING', submittedAt: new Date(Date.now() + seq),
+      id,
+      userId: studentId,
+      planId: plans.m6.id,
+      method: 'BKASH_SEND_MONEY',
+      receivingAccountId: accountId,
+      priceBdtSnapshot: 499,
+      amountBdtClaimed: 499,
+      senderMsisdn: '01712345678',
+      trxId: over.trxId ?? `HTTP${String(seq).padStart(6, '0')}`,
+      userReferenceCode: generateReferenceCode(),
+      status: over.status ?? 'PENDING',
+      submittedAt: new Date(Date.now() + seq),
     },
   });
   return id;
@@ -162,13 +178,16 @@ describe('access (PRD C.0, L.10): default deny, decided before any data access',
     await as(null);
     expect((await call(h, m, p)).status).toBe(401);
   });
-  it.each(ROUTES)('%s: Student, Teacher, Content Editor and Content Admin get 403', async (_n, h, m, p) => {
-    for (const role of ['STUDENT', 'TEACHER', 'CONTENT_EDITOR', 'CONTENT_ADMIN'] as const) {
-      await as([role]);
-      const r = await call(h, m, p);
-      expect(r, role).toMatchObject({ status: 403, body: { error: 'FORBIDDEN' } });
-    }
-  });
+  it.each(ROUTES)(
+    '%s: Student, Teacher, Content Editor and Content Admin get 403',
+    async (_n, h, m, p) => {
+      for (const role of ['STUDENT', 'TEACHER', 'CONTENT_EDITOR', 'CONTENT_ADMIN'] as const) {
+        await as([role]);
+        const r = await call(h, m, p);
+        expect(r, role).toMatchObject({ status: 403, body: { error: 'FORBIDDEN' } });
+      }
+    },
+  );
   it.each(ROUTES)('%s: Admin and Super Admin pass the gate', async (_n, h, m, p) => {
     for (const role of ['ADMIN', 'SUPER_ADMIN'] as const) {
       await as([role]);
@@ -179,8 +198,12 @@ describe('access (PRD C.0, L.10): default deny, decided before any data access',
   it('a cross-origin write is refused before it reaches the service', async () => {
     await as(['ADMIN']);
     const id = await pay();
-    expect(await call(approve.POST, 'POST', { paymentId: id }, {}, { origin: 'https://evil.example' })).toMatchObject({ status: 403, body: { code: 'BAD_ORIGIN' } });
-    expect(await call(approve.POST, 'POST', { paymentId: id }, {}, { origin: null })).toMatchObject({ status: 403 });
+    expect(
+      await call(approve.POST, 'POST', { paymentId: id }, {}, { origin: 'https://evil.example' }),
+    ).toMatchObject({ status: 403, body: { code: 'BAD_ORIGIN' } });
+    expect(await call(approve.POST, 'POST', { paymentId: id }, {}, { origin: null })).toMatchObject(
+      { status: 403 },
+    );
     expect((await prisma.payment.findUniqueOrThrow({ where: { id } })).status).toBe('PENDING');
   });
 });
@@ -192,7 +215,10 @@ describe('the payment flow over HTTP (PRD I.4)', () => {
     const a = await call(approve.POST, 'POST', { paymentId: id });
     expect(a.status).toBe(200);
     expect(a.body).toMatchObject({ entitlementId: expect.any(String) as unknown });
-    expect(await call(approve.POST, 'POST', { paymentId: id })).toMatchObject({ status: 409, body: { code: 'ALREADY_APPROVED' } });
+    expect(await call(approve.POST, 'POST', { paymentId: id })).toMatchObject({
+      status: 409,
+      body: { code: 'ALREADY_APPROVED' },
+    });
     expect(await prisma.entitlement.count({ where: { paymentId: id } })).toBe(1);
     expect(enqueued.jobs).toHaveLength(1);
     expect(enqueued.jobs[0]).toMatchObject({ kind: 'payment-status', outcome: 'APPROVED' });
@@ -202,19 +228,30 @@ describe('the payment flow over HTTP (PRD I.4)', () => {
     await as(['ADMIN']);
     const id = await pay();
     await prisma.payment.update({ where: { id }, data: { amountBdtClaimed: 300 } });
-    expect(await call(approve.POST, 'POST', { paymentId: id })).toMatchObject({ status: 422, body: { code: 'OVERRIDE_REQUIRED' } });
-    expect(await call(approve.POST, 'POST', { paymentId: id }, { overrideReason: 'ok', extra: 1 })).toMatchObject({ status: 400 });
-    expect((await call(approve.POST, 'POST', { paymentId: id }, { overrideReason: 'ঠিক আছে' })).status).toBe(200);
+    expect(await call(approve.POST, 'POST', { paymentId: id })).toMatchObject({
+      status: 422,
+      body: { code: 'OVERRIDE_REQUIRED' },
+    });
+    expect(
+      await call(approve.POST, 'POST', { paymentId: id }, { overrideReason: 'ok', extra: 1 }),
+    ).toMatchObject({ status: 400 });
+    expect(
+      (await call(approve.POST, 'POST', { paymentId: id }, { overrideReason: 'ঠিক আছে' })).status,
+    ).toBe(200);
   });
 
   it('reject -> reopen -> 409 TRX_HELD with the holder id and no state change', async () => {
     await as(['ADMIN']);
     const old = await pay({ trxId: 'HELDTRX001' });
-    expect((await call(reject.POST, 'POST', { paymentId: old }, { reason: 'TRX_NOT_FOUND' })).status).toBe(200);
+    expect(
+      (await call(reject.POST, 'POST', { paymentId: old }, { reason: 'TRX_NOT_FOUND' })).status,
+    ).toBe(200);
     const held = await pay({ trxId: 'HELDTRX001' });
     const r = await call(reopen.POST, 'POST', { paymentId: old });
     expect(r).toMatchObject({ status: 409, body: { code: 'TRX_HELD', heldPaymentId: held } });
-    expect((await prisma.payment.findUniqueOrThrow({ where: { id: old } })).status).toBe('REJECTED');
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: old } })).status).toBe(
+      'REJECTED',
+    );
   });
 
   it('list and detail never leak the full sender number into a list, and the detail does carry it', async () => {
@@ -224,30 +261,58 @@ describe('the payment flow over HTTP (PRD I.4)', () => {
     expect(l.status).toBe(400); // above the admin maximum of 100
     const ok = await call(list.GET, 'GET', {}, {}, { query: '?status=PENDING' });
     expect(JSON.stringify(ok.body)).not.toContain('01712345678');
-    expect((await call(detail.GET, 'GET', { paymentId: id })).body['senderMsisdn']).toBe('01712345678');
+    expect((await call(detail.GET, 'GET', { paymentId: id })).body['senderMsisdn']).toBe(
+      '01712345678',
+    );
     expect((await call(detail.GET, 'GET', { paymentId: 'not-a-uuid' })).status).toBe(404);
   });
 
   it('plans and accounts: create, edit, validate over HTTP', async () => {
     await as(['ADMIN']);
-    const acc = await call(accounts.POST, 'POST', {}, { msisdn: '01711111111', label: 'পিআরএ', isActive: true });
+    const acc = await call(
+      accounts.POST,
+      'POST',
+      {},
+      { msisdn: '01711111111', label: 'পিআরএ', isActive: true },
+    );
     expect(acc.status).toBe(201);
     const accId = (acc.body['account'] as { id: string }).id;
-    expect((await call(accountOne.PATCH, 'PATCH', { id: accId }, { isActive: false })).status).toBe(200);
-    expect(await call(accounts.POST, 'POST', {}, { msisdn: 'x', label: 'y', isActive: true })).toMatchObject({ status: 422, body: { code: 'INVALID_MSISDN' } });
-    expect((await call(planOne.PATCH, 'PATCH', { planId: plans.m1.id }, { priceBdt: 199 })).status).toBe(200);
-    expect(await call(planOne.PATCH, 'PATCH', { planId: plans.m1.id }, { fixedEndAt: '2020-01-01T00:00:00.000Z', durationDays: null })).toMatchObject({ status: 422, body: { code: 'FIXED_END_IN_PAST' } });
+    expect((await call(accountOne.PATCH, 'PATCH', { id: accId }, { isActive: false })).status).toBe(
+      200,
+    );
+    expect(
+      await call(accounts.POST, 'POST', {}, { msisdn: 'x', label: 'y', isActive: true }),
+    ).toMatchObject({ status: 422, body: { code: 'INVALID_MSISDN' } });
+    expect(
+      (await call(planOne.PATCH, 'PATCH', { planId: plans.m1.id }, { priceBdt: 199 })).status,
+    ).toBe(200);
+    expect(
+      await call(
+        planOne.PATCH,
+        'PATCH',
+        { planId: plans.m1.id },
+        { fixedEndAt: '2020-01-01T00:00:00.000Z', durationDays: null },
+      ),
+    ).toMatchObject({ status: 422, body: { code: 'FIXED_END_IN_PAST' } });
     const got = await call(planOne.GET, 'GET', { planId: plans.m1.id });
     expect(got.body).toMatchObject({ code: 'STUDENT_PREMIUM_1M', priceBdt: 199 });
   });
 
   it('manual grant then revoke over HTTP', async () => {
     await as(['SUPER_ADMIN']);
-    const g = await call(grant.POST, 'POST', { userId: studentId }, { planCode: 'STUDENT_PREMIUM_1M', reason: 'প্রচার' });
+    const g = await call(
+      grant.POST,
+      'POST',
+      { userId: studentId },
+      { planCode: 'STUDENT_PREMIUM_1M', reason: 'প্রচার' },
+    );
     expect(g.status).toBe(201);
     const eid = g.body['entitlementId'] as string;
     expect((await call(revoke.POST, 'POST', { id: eid }, { reason: 'ভুল' })).status).toBe(200);
-    expect(await call(revoke.POST, 'POST', { id: eid }, { reason: 'আবার' })).toMatchObject({ status: 409, body: { code: 'ALREADY_REVOKED' } });
+    expect(await call(revoke.POST, 'POST', { id: eid }, { reason: 'আবার' })).toMatchObject({
+      status: 409,
+      body: { code: 'ALREADY_REVOKED' },
+    });
     expect(await call(revoke.POST, 'POST', { id: eid }, {})).toMatchObject({ status: 400 });
   });
 });

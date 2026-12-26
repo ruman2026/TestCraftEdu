@@ -143,7 +143,13 @@ export function ApproveDialog({
         )}
         <ErrorLine error={s.error} />
         {offline && <Banner tone="offline">{t.common.offlineBanner}</Banner>}
-        <Footer t={t} confirm={o.approveConfirm} working={s.working} disabled={offline || !onSubmit} onClose={onClose} />
+        <Footer
+          t={t}
+          confirm={o.approveConfirm}
+          working={s.working}
+          disabled={offline || !onSubmit}
+          onClose={onClose}
+        />
       </form>
     </Dialog>
   );
@@ -180,7 +186,10 @@ export function RejectDialog({
           label={o.reasonLabel}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          options={rejectionReasonEnum.options.map((r) => ({ value: r, label: t.adminPayments.reason[r] }))}
+          options={rejectionReasonEnum.options.map((r) => ({
+            value: r,
+            label: t.adminPayments.reason[r],
+          }))}
         />
         <NoteField
           label={o.noteLabel}
@@ -191,7 +200,14 @@ export function RejectDialog({
         />
         <ErrorLine error={s.error} />
         {offline && <Banner tone="offline">{t.common.offlineBanner}</Banner>}
-        <Footer t={t} confirm={o.rejectConfirm} tone="destructive" working={s.working} disabled={offline || !onSubmit} onClose={onClose} />
+        <Footer
+          t={t}
+          confirm={o.rejectConfirm}
+          tone="destructive"
+          working={s.working}
+          disabled={offline || !onSubmit}
+          onClose={onClose}
+        />
       </form>
     </Dialog>
   );
@@ -213,7 +229,11 @@ export function EditPaymentDrawer({
   planCode: string;
   amount: number;
   plans: readonly { code: string; nameBn: string; priceBdt: number }[];
-  onSubmit?: (v: { planCode?: string; amountBdtClaimed?: number; note?: string }) => Promise<CommandResponse>;
+  onSubmit?: (v: {
+    planCode?: string;
+    amountBdtClaimed?: number;
+    note?: string;
+  }) => Promise<CommandResponse>;
 }) {
   const o = t.adminPayments.overlays;
   const [plan, setPlan] = useState(planCode);
@@ -242,7 +262,12 @@ export function EditPaymentDrawer({
           <Button variant="secondary" onClick={onClose}>
             {o.cancel}
           </Button>
-          <Button onClick={submit} disabled={offline || !onSubmit} loading={s.working} loadingLabel={o.working}>
+          <Button
+            onClick={submit}
+            disabled={offline || !onSubmit}
+            loading={s.working}
+            loadingLabel={o.working}
+          >
             {o.editSave}
           </Button>
         </>
@@ -315,7 +340,13 @@ export function ReopenDialog({
           </p>
         )}
         {offline && <Banner tone="offline">{t.common.offlineBanner}</Banner>}
-        <Footer t={t} confirm={o.reopenConfirm} working={s.working} disabled={offline || !onSubmit} onClose={onClose} />
+        <Footer
+          t={t}
+          confirm={o.reopenConfirm}
+          working={s.working}
+          disabled={offline || !onSubmit}
+          onClose={onClose}
+        />
       </form>
     </Dialog>
   );
@@ -356,7 +387,14 @@ export function ReverseDialog({
         />
         <ErrorLine error={s.error} />
         {offline && <Banner tone="offline">{t.common.offlineBanner}</Banner>}
-        <Footer t={t} confirm={o.reverseConfirm} tone="destructive" working={s.working} disabled={offline || !onSubmit} onClose={onClose} />
+        <Footer
+          t={t}
+          confirm={o.reverseConfirm}
+          tone="destructive"
+          working={s.working}
+          disabled={offline || !onSubmit}
+          onClose={onClose}
+        />
       </form>
     </Dialog>
   );
@@ -377,7 +415,12 @@ export function EntitlementDialog({
 }: Common & {
   mode: 'grant' | 'revoke';
   plans: readonly { code: string; nameBn: string }[];
-  onGrant?: (v: { planCode: string; startsAt?: string; endsAt?: string; reason: string }) => Promise<CommandResponse>;
+  onGrant?: (v: {
+    planCode: string;
+    startsAt?: string;
+    endsAt?: string;
+    reason: string;
+  }) => Promise<CommandResponse>;
   onRevoke?: (v: { reason: string }) => Promise<CommandResponse>;
 }) {
   const o = t.adminPayments.overlays;
@@ -425,7 +468,12 @@ export function EntitlementDialog({
               onChange={(e) => setPlan(e.target.value)}
               options={plans.map((p) => ({ value: p.code, label: p.nameBn }))}
             />
-            <TextField label={o.grantStarts} type="datetime-local" value={starts} onChange={(e) => setStarts(e.target.value)} />
+            <TextField
+              label={o.grantStarts}
+              type="datetime-local"
+              value={starts}
+              onChange={(e) => setStarts(e.target.value)}
+            />
             <TextField
               label={o.grantEnds}
               type="datetime-local"

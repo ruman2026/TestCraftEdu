@@ -79,7 +79,10 @@ import {
   type PaymentDetailStatus,
 } from '@/components/admin/payments/detail-view';
 import { PlansListView, type PlansListStatus } from '@/components/admin/payments/plans-view';
-import { PlanEditorView, type PlanEditorStatus } from '@/components/admin/payments/plan-editor-view';
+import {
+  PlanEditorView,
+  type PlanEditorStatus,
+} from '@/components/admin/payments/plan-editor-view';
 import { AccountsView, type AccountsStatus } from '@/components/admin/payments/accounts-view';
 import * as pam from './payment-admin-mocks';
 import { StudentShell } from '@/components/layout/student-shell';
@@ -407,10 +410,7 @@ function modelTestEditorPage(
  * P2-S8b admin money screens: Admin and Super Admin (the role control defaults to Admin); every other role, and the
  * `forbidden` state, gets the shared 403 page. Returns the shell inputs, or the page to show instead.
  */
-function moneyAdmin(
-  { state, role, lang }: PreviewCtx,
-  action: 'payment.review' | 'plan.manage',
-) {
+function moneyAdmin({ state, role, lang }: PreviewCtx, action: 'payment.review' | 'plan.manage') {
   const t = getDict(lang);
   const { user, displayName } = mockUser(role === 'GUEST' ? 'ADMIN' : role);
   if (state === 'forbidden' || !can(user, action)) {
@@ -420,7 +420,10 @@ function moneyAdmin(
   }
   return {
     t,
-    shell: { user: { displayName, roles: user.roles }, nav: visibleNav(user, { includeUnbuilt: true }) },
+    shell: {
+      user: { displayName, roles: user.roles },
+      nav: visibleNav(user, { includeUnbuilt: true }),
+    },
   } as const;
 }
 
@@ -491,7 +494,13 @@ function plansListPage(c: PreviewCtx) {
   const status: PlansListStatus =
     c.state === 'loading' || c.state === 'error' || c.state === 'offline' ? c.state : 'success';
   return (
-    <PlansListView t={m.t} {...m.shell} status={status} data={pam.MOCK_PLAN_LIST} referenceId={REFERENCE_ID} />
+    <PlansListView
+      t={m.t}
+      {...m.shell}
+      status={status}
+      data={pam.MOCK_PLAN_LIST}
+      referenceId={REFERENCE_ID}
+    />
   );
 }
 
@@ -2072,7 +2081,16 @@ export const ENTRIES: readonly Entry[] = [
     route: '/admin/payments/[paymentId]',
     usesRole: true,
     defaultRole: 'ADMIN',
-    states: ['pending', 'under-paid', 'approved', 'rejected', 'loading', 'error', 'offline', 'forbidden'],
+    states: [
+      'pending',
+      'under-paid',
+      'approved',
+      'rejected',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
     render: (c) => paymentDetailPage(c),
   },
   {
@@ -2090,7 +2108,17 @@ export const ENTRIES: readonly Entry[] = [
     route: '/admin/plans/[planId]',
     usesRole: true,
     defaultRole: 'ADMIN',
-    states: ['edit', 'new', 'free', 'saved', 'validation', 'loading', 'error', 'offline', 'forbidden'],
+    states: [
+      'edit',
+      'new',
+      'free',
+      'saved',
+      'validation',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
     render: (c) => planEditorPage(c),
   },
   {
@@ -2113,7 +2141,9 @@ export const ENTRIES: readonly Entry[] = [
       paymentDetailPage(c, {
         data: c.state === 'revoke' ? pam.MOCK_PAYMENT_APPROVED : pam.MOCK_PAYMENT_PENDING,
         overlay: c.state === 'revoke' ? 'revoke' : 'grant',
-        ...(c.state === 'error' ? { error: getDict(c.lang).adminPayments.errors.INVALID_PLAN } : {}),
+        ...(c.state === 'error'
+          ? { error: getDict(c.lang).adminPayments.errors.INVALID_PLAN }
+          : {}),
       }),
   },
   {
@@ -2127,7 +2157,9 @@ export const ENTRIES: readonly Entry[] = [
       paymentDetailPage(c, {
         data: c.state === 'reason-required' ? pam.MOCK_PAYMENT_UNDERPAID : pam.MOCK_PAYMENT_PENDING,
         overlay: 'approve',
-        ...(c.state === 'error' ? { error: getDict(c.lang).adminPayments.errors.ALREADY_APPROVED } : {}),
+        ...(c.state === 'error'
+          ? { error: getDict(c.lang).adminPayments.errors.ALREADY_APPROVED }
+          : {}),
       }),
   },
   {
@@ -2186,7 +2218,9 @@ export const ENTRIES: readonly Entry[] = [
       paymentDetailPage(c, {
         data: pam.MOCK_PAYMENT_APPROVED,
         overlay: 'reverse',
-        ...(c.state === 'error' ? { error: getDict(c.lang).adminPayments.errors.NOT_APPROVED } : {}),
+        ...(c.state === 'error'
+          ? { error: getDict(c.lang).adminPayments.errors.NOT_APPROVED }
+          : {}),
       }),
   },
   {

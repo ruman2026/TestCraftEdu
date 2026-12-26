@@ -301,7 +301,17 @@ const SCREENS: Shot[] = [
   { entry: 'adm-17', states: ['success', 'loading', 'error', 'offline', 'forbidden'] },
   {
     entry: 'adm-18',
-    states: ['edit', 'new', 'free', 'saved', 'validation', 'loading', 'error', 'offline', 'forbidden'],
+    states: [
+      'edit',
+      'new',
+      'free',
+      'saved',
+      'validation',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
   },
   { entry: 'adm-19', states: ['success', 'empty', 'loading', 'error', 'offline', 'forbidden'] },
   { entry: 'ov-33', states: ['grant', 'revoke', 'error'] },

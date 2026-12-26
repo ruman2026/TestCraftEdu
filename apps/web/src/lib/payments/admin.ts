@@ -41,8 +41,7 @@ export type PaymentCommandError =
     }
   | { status: 409; code: 'TRX_HELD'; heldPaymentId: string | null };
 export type PaymentCommandResult<T extends object = object> =
-  | ({ ok: true } & T)
-  | ({ ok: false } & PaymentCommandError);
+  ({ ok: true } & T) | ({ ok: false } & PaymentCommandError);
 
 export interface Deps {
   /** Replaceable so a test can make the mail queue fail without touching pg-boss. */
@@ -136,7 +135,9 @@ const planNameOf = async (tx: Tx | PrismaClient, planId: string): Promise<string
   (await tx.plan.findUnique({ where: { id: planId }, select: { nameBn: true } }))?.nameBn ?? '';
 
 function deny(actor: ActorContext): ({ ok: false } & PaymentCommandError) | null {
-  return authorize(actor.user, 'payment.review').ok ? null : fail({ status: 403, code: 'FORBIDDEN' });
+  return authorize(actor.user, 'payment.review').ok
+    ? null
+    : fail({ status: 403, code: 'FORBIDDEN' });
 }
 
 // ───────── approve ─────────

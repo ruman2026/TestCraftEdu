@@ -1556,7 +1556,12 @@ export const en: Dict = {
         body: 'Your {plan} payment was reversed.',
       },
     },
-    status: { PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Rejected', REVERSED: 'Reversed' },
+    status: {
+      PENDING: 'Pending',
+      APPROVED: 'Approved',
+      REJECTED: 'Rejected',
+      REVERSED: 'Reversed',
+    },
     reason: {
       TRX_NOT_FOUND: 'Transaction not found',
       AMOUNT_MISMATCH: 'Amount does not match',
@@ -1644,7 +1649,8 @@ export const en: Dict = {
       cancel: 'Cancel',
       working: 'Working…',
       approveTitle: 'Approve this payment?',
-      approveBody: 'Did you find the transaction in the bKash statement? Approving starts the membership right away.',
+      approveBody:
+        'Did you find the transaction in the bKash statement? Approving starts the membership right away.',
       approveUnder: 'The claimed amount is lower than expected. Give a reason to approve.',
       overrideLabel: 'Reason',
       approveConfirm: 'Approve',
@@ -1658,7 +1664,8 @@ export const en: Dict = {
       editPlan: 'Plan',
       editAmount: 'Claimed amount',
       editNote: 'Why you changed it (optional)',
-      editPriceNote: "If you change the plan, the expected amount becomes the new plan's price today.",
+      editPriceNote:
+        "If you change the plan, the expected amount becomes the new plan's price today.",
       editSave: 'Save',
       reopenTitle: 'Reopen this payment?',
       reopenBody: 'The payment goes back to pending.',
@@ -1673,7 +1680,8 @@ export const en: Dict = {
       grantPlan: 'Plan',
       grantStarts: 'Starts (optional)',
       grantEnds: 'Ends (optional)',
-      grantDatesHelp: "Without dates, it starts after the user's current membership under the stacking rule.",
+      grantDatesHelp:
+        "Without dates, it starts after the user's current membership under the stacking rule.",
       grantReason: 'Reason (required)',
       grantConfirm: 'Grant',
       revokeTitle: 'Revoke this membership?',
@@ -1780,7 +1788,8 @@ export const en: Dict = {
   },
   adminAccounts: {
     title: 'Receiving accounts',
-    description: 'The bKash numbers students send money to. The oldest active account is shown to students.',
+    description:
+      'The bKash numbers students send money to. The oldest active account is shown to students.',
     newButton: 'New account',
     empty: 'No receiving accounts: payments cannot be taken',
     failed: 'Could not load accounts',

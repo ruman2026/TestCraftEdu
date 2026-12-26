@@ -15,7 +15,10 @@ import { toLatinDigits } from './normalize';
 // ADM-15 / ADM-16 reads (PRD I.4, J.9, I.10). Explicit `select`s, keyset pagination on (submittedAt, id), and one rule
 // the whole file serves: the sender number is MASKED in a list and shown in full only on the detail page.
 
-type Fail = { status: 401 | 403 | 404 | 400; code: 'LOGIN_REQUIRED' | 'FORBIDDEN' | 'NOT_FOUND' | 'BAD_CURSOR' };
+type Fail = {
+  status: 401 | 403 | 404 | 400;
+  code: 'LOGIN_REQUIRED' | 'FORBIDDEN' | 'NOT_FOUND' | 'BAD_CURSOR';
+};
 
 function denied(user: AuthUser | null): Fail | null {
   const d = authorize(user, 'payment.review');
@@ -135,7 +138,10 @@ export type DetailOutcome = { status: 200; body: PaymentDetailDTO } | Fail;
 
 const SIMPLE = new Set(['string', 'number', 'boolean']);
 /** before/after JSON -> a flat "field: from -> to" list. Only primitive values are shown. */
-function changesOf(before: unknown, after: unknown): { field: string; from: string | null; to: string | null }[] {
+function changesOf(
+  before: unknown,
+  after: unknown,
+): { field: string; from: string | null; to: string | null }[] {
   const b = before && typeof before === 'object' ? (before as Record<string, unknown>) : {};
   const a = after && typeof after === 'object' ? (after as Record<string, unknown>) : {};
   const out: { field: string; from: string | null; to: string | null }[] = [];

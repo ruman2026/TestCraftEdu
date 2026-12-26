@@ -9,8 +9,7 @@ import type { Dict } from '@/i18n';
 // gallery can render them without a server; a view with no callback disables its submit control.
 
 export type CommandResponse =
-  | { ok: true }
-  | { ok: false; code: string; heldPaymentId?: string | null };
+  { ok: true } | { ok: false; code: string; heldPaymentId?: string | null };
 
 /** The plain-Bengali sentence for a failed command; an unknown code falls back to the generic one. */
 export function commandError(t: Dict, code: string): string {
@@ -64,5 +63,8 @@ export function NoteField({
 
 /** ৳ amount in Bengali digits. */
 export function taka(t: Dict, n: number): string {
-  return t.adminPayments.list.taka.replace('{n}', new Intl.NumberFormat('bn-BD', { useGrouping: false }).format(n));
+  return t.adminPayments.list.taka.replace(
+    '{n}',
+    new Intl.NumberFormat('bn-BD', { useGrouping: false }).format(n),
+  );
 }

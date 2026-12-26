@@ -135,9 +135,7 @@ export const paymentDetailSchema = z
     /** Plans the edit drawer (OV-38) can switch to. */
     editablePlans: z
       .array(
-        z
-          .object({ code: z.string(), nameBn: z.string(), priceBdt: z.number().int() })
-          .strict(),
+        z.object({ code: z.string(), nameBn: z.string(), priceBdt: z.number().int() }).strict(),
       )
       .max(50),
   })
@@ -234,9 +232,7 @@ export const planRowSchema = z
   })
   .strict();
 export type PlanRowDTO = z.infer<typeof planRowSchema>;
-export const planListSchema = z
-  .object({ items: z.array(planRowSchema).max(100) })
-  .strict();
+export const planListSchema = z.object({ items: z.array(planRowSchema).max(100) }).strict();
 export type PlanListDTO = z.infer<typeof planListSchema>;
 export const planDetailSchema = planRowSchema
   .extend({
@@ -278,9 +274,7 @@ export const accountRowSchema = z
   })
   .strict();
 export type AccountRowDTO = z.infer<typeof accountRowSchema>;
-export const accountListSchema = z
-  .object({ items: z.array(accountRowSchema).max(100) })
-  .strict();
+export const accountListSchema = z.object({ items: z.array(accountRowSchema).max(100) }).strict();
 export type AccountListDTO = z.infer<typeof accountListSchema>;
 
 // ───────── entitlements ─────────
