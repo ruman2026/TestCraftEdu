@@ -2926,7 +2926,7 @@ export const ENTRIES: readonly Entry[] = [
               : c.state === 'switch-impact'
                 ? { key: 'requireExplanationToPublish', draft: true }
                 : c.state === 'switch-clean'
-                  ? { key: 'requireHumanCheckToPublish', draft: true }
+                  ? { key: 'requireChapterMappingToPublish', draft: true }
                   : {
                       key: 'guestRevealsPerDay',
                       draft: '20',

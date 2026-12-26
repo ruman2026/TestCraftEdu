@@ -1924,6 +1924,7 @@ export const en: Dict = {
           not_found: 'Not found',
           invalid_transition: 'Not possible in its current status',
           not_publishable: 'Not complete enough to publish',
+          verification_required: 'Does not meet the publish rules in Settings',
           mapping_exists: 'Already in this chapter',
           unchanged: 'Nothing to change',
           changed_since: 'Changed since',
@@ -2060,6 +2061,11 @@ export const en: Dict = {
         restore: 'Restore',
         done: 'Status changed',
         notPublishable: 'Not complete enough to publish',
+        verificationExplanation:
+          'Settings require an explanation to publish, and this question has none',
+        verificationMapping:
+          'Settings require a chapter mapping to publish, and this question is mapped to no chapter',
+        verificationRequired: 'This question does not meet the publish rules in Settings',
         invalidTransition: 'Not possible in this status',
       },
       meta: {
@@ -2523,7 +2529,7 @@ export const en: Dict = {
       },
       groupEmpty: 'Nothing reads a setting from this group yet, so there is nothing to edit.',
       verificationNote:
-        'These switches do not block publishing yet. For now they are saved, audited, and counted: how many published questions would fail each rule.',
+        'With a switch on, a question that fails the rule cannot be published (one by one, in bulk, or when restored from the archive). Questions that are already published are never unpublished automatically.',
       keys: {
         guestRevealsPerDay: {
           label: 'Guest answer reveals per day',
@@ -2575,7 +2581,7 @@ export const en: Dict = {
         },
         requireHumanCheckToPublish: {
           label: 'Require a human check to publish',
-          help: 'A question that is unverified or only AI-triaged cannot be published.',
+          help: 'A question that is unverified or only AI-triaged cannot be published. It can be turned on later.',
         },
         requireReviewBeforePublish: {
           label: 'Require a review to publish',
@@ -2595,6 +2601,8 @@ export const en: Dict = {
       change: 'Change',
       notEnforced: 'Does not block publishing yet',
       locked: 'The review workflow comes in a later phase, so this cannot be turned on yet.',
+      lockedHuman:
+        'There is no screen yet to mark a question as human-checked. Turning this on would block every question an editor creates, so it cannot be turned on yet.',
       impactNow: '{n} published questions fail this rule today',
       impactNone: 'Every published question passes this rule',
       dialog: {

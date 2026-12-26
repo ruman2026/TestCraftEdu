@@ -21,7 +21,9 @@ import { loadSearchThreshold } from '@/lib/search/search';
 import { readNumberSetting } from '@/lib/settings/read';
 import { isSettingKey, SETTINGS, type SettingKey } from '@/lib/settings/registry';
 import { loadSettingsPage, previewSettingChange, updateSetting } from '@/lib/settings/service';
-import { adminTree, actorWith, mcq, newQuestion } from '@/lib/questions/admin-test-world';
+import { adminTree, actorWith, cq, mcq, newQuestion } from '@/lib/questions/admin-test-world';
+import { runBulkAction } from '@/lib/questions/bulk';
+import { createQuestion, publishVersion, transitionQuestion } from '@/lib/questions/service';
 import { listAudit, listAuditActors, startAuditExport } from './audit';
 import { getUserDetail, listUsers } from './users';
 
@@ -215,7 +217,16 @@ describe('ADM-25 settings', () => {
     expect(groups['notices']).toEqual([]);
     const reveals = groups['guest']?.find((s) => s.key === 'guestRevealsPerDay');
     expect(reveals).toMatchObject({ value: 10, default: 10, isDefault: true, updatedAt: null });
-    expect(groups['verification']?.every((s) => s.value === false && !s.enforced)).toBe(true);
+    expect(groups['verification']?.every((s) => s.value === false)).toBe(true);
+    // Which switches the publish paths enforce, and which are locked off until something can satisfy them.
+    expect(
+      Object.fromEntries(groups['verification']?.map((s) => [s.key, [s.enforced, s.locked]]) ?? []),
+    ).toEqual({
+      requireExplanationToPublish: [true, false],
+      requireChapterMappingToPublish: [true, false],
+      requireHumanCheckToPublish: [false, true],
+      requireReviewBeforePublish: [false, true],
+    });
   });
 
   it('saves a value, audits before/after, shows who changed it, and the real loader reads it', async () => {
@@ -271,6 +282,8 @@ describe('ADM-25 settings', () => {
     expect(await code({ key: 'paymentVerificationEta', value: '' })).toBe('INVALID_VALUE');
     expect(await code({ key: 'requireExplanationToPublish', value: 'yes' })).toBe('INVALID_VALUE');
     expect(await code({ key: 'requireReviewBeforePublish', value: true })).toBe('LOCKED');
+    // No screen can mark a question human-checked, so enforcing it would block every editor-created question.
+    expect(await code({ key: 'requireHumanCheckToPublish', value: true })).toBe('LOCKED');
     expect(await code({ key: 'graceSeconds' })).toBe('BAD_REQUEST');
     expect(await code({ key: 'graceSeconds', value: 5, extra: 1 })).toBe('BAD_REQUEST');
     expect(await prisma.appSetting.count()).toBe(0);
@@ -374,36 +387,36 @@ describe('ADM-25 / OV-29 verification switches (PRD J.11)', () => {
     });
 
     const preview = await previewSettingChange(prisma, ctx(sa), {
-      key: 'requireHumanCheckToPublish',
+      key: 'requireExplanationToPublish',
       value: true,
     });
     expect(preview).toMatchObject({
       ok: true,
-      preview: { current: false, next: true, impactCount: 2 },
+      preview: { current: false, next: true, impactCount: 1 },
     });
     // Turning OFF previews no impact.
     const off = await previewSettingChange(prisma, ctx(sa), {
-      key: 'requireHumanCheckToPublish',
+      key: 'requireExplanationToPublish',
       value: false,
     });
     expect(off).toMatchObject({ ok: true, preview: { impactCount: null } });
 
     const before = await prisma.question.count({ where: { status: 'PUBLISHED' } });
     expect(
-      await updateSetting(prisma, ctx(sa), { key: 'requireHumanCheckToPublish', value: true }),
-    ).toEqual({ ok: true, changed: true, impactCount: 2 });
+      await updateSetting(prisma, ctx(sa), { key: 'requireExplanationToPublish', value: true }),
+    ).toEqual({ ok: true, changed: true, impactCount: 1 });
     // Never auto-unpublish.
     expect(await prisma.question.count({ where: { status: 'PUBLISHED' } })).toBe(before);
     const audit = await prisma.auditLog.findFirstOrThrow({
-      where: { entityType: 'AppSetting', entityId: 'requireHumanCheckToPublish', actorId: sa.id },
+      where: { entityType: 'AppSetting', entityId: 'requireExplanationToPublish', actorId: sa.id },
     });
     expect(audit.before).toMatchObject({ value: false });
-    expect(audit.after).toMatchObject({ value: true, impactCount: 2 });
+    expect(audit.after).toMatchObject({ value: true, impactCount: 1 });
 
     // Turning it OFF again audits too, without an impact figure.
-    await updateSetting(prisma, ctx(sa), { key: 'requireHumanCheckToPublish', value: false });
+    await updateSetting(prisma, ctx(sa), { key: 'requireExplanationToPublish', value: false });
     const rows = await prisma.auditLog.findMany({
-      where: { entityType: 'AppSetting', entityId: 'requireHumanCheckToPublish', actorId: sa.id },
+      where: { entityType: 'AppSetting', entityId: 'requireExplanationToPublish', actorId: sa.id },
       orderBy: { id: 'asc' },
     });
     expect(rows).toHaveLength(2);
@@ -425,6 +438,125 @@ describe('ADM-25 / OV-29 verification switches (PRD J.11)', () => {
             .find((s) => s.key === 'requireExplanationToPublish')?.impactCount
         : null;
     expect(d.totals.withoutExplanation).toBe(impact);
+  });
+});
+
+// ───────── J.11 publish gate ─────────
+
+describe('J.11 publish gate: a question that fails an ON switch is not published; nothing is unpublished', () => {
+  async function setup() {
+    const t = await adminTree();
+    const editor = await actorWith(['CONTENT_ADMIN']);
+    const sa = await as(['SUPER_ADMIN']);
+    const map = (questionId: string) =>
+      prisma.questionAcademicMapping.create({
+        data: {
+          id: uuidv7(),
+          questionId,
+          chapterId: t.phy.ch1.id,
+          isPrimary: true,
+          source: 'EDITOR',
+        },
+      });
+    const status = async (id: string) =>
+      (await prisma.question.findUniqueOrThrow({ where: { id } })).status;
+    const turnOn = async (key: string) =>
+      expect(await updateSetting(prisma, ctx(sa), { key, value: true })).toMatchObject({
+        ok: true,
+      });
+    const publish = (q: { questionId: string; versionId: string }) =>
+      publishVersion(prisma, editor, { questionId: q.questionId, versionId: q.versionId });
+    return { t, editor, sa, map, status, turnOn, publish };
+  }
+
+  it('with every switch OFF (the default) nothing changes: an MCQ with no explanation and no mapping publishes', async () => {
+    const w = await setup();
+    const q = await newQuestion(w.editor, mcq({ explanation: undefined }));
+    expect(await w.publish(q)).toMatchObject({ ok: true, status: 'PUBLISHED' });
+    expect(await w.status(q.questionId)).toBe('PUBLISHED');
+  });
+
+  it('requireExplanationToPublish ON: publish, create-and-publish, restore and bulk publish refuse an MCQ with no explanation; one with an explanation and a CQ still publish; published questions stay published', async () => {
+    const w = await setup();
+    // Made while the switch is OFF: published, and archived.
+    const alreadyLive = await newQuestion(w.editor, mcq({ explanation: undefined }), {
+      publish: true,
+    });
+    const archived = await newQuestion(w.editor, mcq({ explanation: undefined }), {
+      publish: true,
+    });
+    await transitionQuestion(prisma, w.editor, {
+      questionId: archived.questionId,
+      action: 'archive',
+    });
+    await w.turnOn('requireExplanationToPublish');
+
+    // Turning it on unpublished nothing.
+    expect(await w.status(alreadyLive.questionId)).toBe('PUBLISHED');
+
+    const noExpl = await newQuestion(w.editor, mcq({ stem: 'ব্যাখ্যা নেই', explanation: undefined }));
+    const refused = await w.publish(noExpl);
+    expect(refused).toMatchObject({ ok: false, error: 'verification_required' });
+    expect(refused.ok ? null : refused.issues?.[0]?.code).toBe('requireExplanationToPublish');
+    expect(await w.status(noExpl.questionId)).toBe('DRAFT');
+
+    // Create-and-publish rolls back whole: no half-created draft is left behind.
+    const before = await prisma.question.count();
+    const created = await createQuestion(prisma, w.editor, {
+      content: mcq({ stem: 'আরেকটি', explanation: undefined }),
+      publish: true,
+    });
+    expect(created).toMatchObject({ ok: false, error: 'verification_required' });
+    expect(await prisma.question.count()).toBe(before);
+
+    // Restore from the archive is a publish too.
+    expect(
+      await transitionQuestion(prisma, w.editor, {
+        questionId: archived.questionId,
+        action: 'restore',
+      }),
+    ).toMatchObject({ ok: false, error: 'verification_required' });
+    expect(await w.status(archived.questionId)).toBe('ARCHIVED');
+
+    // Bulk publish skips the failing one with a reason and publishes the rest.
+    const good = await newQuestion(w.editor, mcq({ stem: 'ব্যাখ্যা আছে' }));
+    const r = await runBulkAction(prisma, w.editor, {
+      kind: 'PUBLISH',
+      publicCodes: [noExpl.publicCode, good.publicCode],
+    });
+    expect(r).toMatchObject({ ok: true, changed: 1 });
+    if (r.ok)
+      expect(r.skipped).toEqual([
+        { publicCode: noExpl.publicCode, reason: 'verification_required' },
+      ]);
+    expect(await w.status(good.questionId)).toBe('PUBLISHED');
+    expect(await w.status(noExpl.questionId)).toBe('DRAFT');
+
+    // A CQ has no tier-1 explanation to require.
+    const cqq = await newQuestion(w.editor, cq());
+    expect(await w.publish(cqq)).toMatchObject({ ok: true });
+    expect(await w.status(alreadyLive.questionId)).toBe('PUBLISHED');
+  });
+
+  it('requireChapterMappingToPublish ON: an unmapped question is refused until it is mapped', async () => {
+    const w = await setup();
+    await w.turnOn('requireChapterMappingToPublish');
+    const q = await newQuestion(w.editor, mcq());
+    const refused = await w.publish(q);
+    expect(refused).toMatchObject({ ok: false, error: 'verification_required' });
+    expect(refused.ok ? null : refused.issues?.[0]?.code).toBe('requireChapterMappingToPublish');
+    await w.map(q.questionId);
+    expect(await w.publish(q)).toMatchObject({ ok: true });
+    expect(await w.status(q.questionId)).toBe('PUBLISHED');
+  });
+
+  it('turning a switch back OFF lets the refused question publish again', async () => {
+    const w = await setup();
+    await w.turnOn('requireExplanationToPublish');
+    const q = await newQuestion(w.editor, mcq({ explanation: undefined }));
+    expect(await w.publish(q)).toMatchObject({ ok: false, error: 'verification_required' });
+    await updateSetting(prisma, ctx(w.sa), { key: 'requireExplanationToPublish', value: false });
+    expect(await w.publish(q)).toMatchObject({ ok: true });
   });
 });
 

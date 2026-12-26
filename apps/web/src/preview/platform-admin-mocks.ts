@@ -285,8 +285,8 @@ const ROWS: Partial<Record<SettingKey, Partial<SettingRowDTO>>> = {
     updatedByName: 'রুমান আহমেদ',
   },
   requireExplanationToPublish: { impactCount: 42 },
-  requireChapterMappingToPublish: { impactCount: 7 },
-  requireHumanCheckToPublish: { impactCount: 0 },
+  requireChapterMappingToPublish: { impactCount: 0 },
+  requireHumanCheckToPublish: { impactCount: 7 },
 };
 
 export function settingsPage(opts: { storedInvalid?: boolean } = {}): SettingsPageDTO {

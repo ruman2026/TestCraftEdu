@@ -161,7 +161,11 @@ export function SettingsView({
                               : l.impactNone}
                           </p>
                         )}
-                        {r.locked && <p className="text-caption text-ink-muted">{l.locked}</p>}
+                        {r.locked && (
+                          <p className="text-caption text-ink-muted">
+                            {r.key === 'requireHumanCheckToPublish' ? l.lockedHuman : l.locked}
+                          </p>
+                        )}
                         <div>
                           <Button
                             variant="secondary"

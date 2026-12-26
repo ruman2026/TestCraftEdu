@@ -341,7 +341,8 @@ export function NoticeDrawer({
       body: body.trim(),
       audience: audience as (typeof ADMIN_NOTICE_AUDIENCES)[number],
       audienceHscYear: hsc ? yearNum : null,
-      ...(starts ? { startsAt: fromLocal(starts) } : {}),
+      // An empty start means "now", also when editing (the field is pre-filled, so clearing it is a deliberate choice).
+      startsAt: starts ? fromLocal(starts) : new Date().toISOString(),
       endsAt: ends ? fromLocal(ends) : null,
       isPinned: pinned,
     };

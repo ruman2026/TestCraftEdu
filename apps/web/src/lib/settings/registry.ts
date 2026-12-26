@@ -6,7 +6,8 @@ import { z } from 'zod';
 //
 // Only settings that something READS are listed (CLAUDE.md: no invented keys, no controls that do nothing). PDF, Notices
 // and the rest of Engagement (daily-goal default, streak freeze) have no consumer yet and appear on ADM-25 as groups with
-// no entries; the verification switches are stored and counted but not yet enforced at publish (see `enforced`).
+// no entries. The explanation and chapter-mapping switches are enforced by `publish-gate.ts` at every publish path; the
+// human-check and review switches are locked off until something can satisfy them (see `locked`).
 
 export const SETTING_GROUPS = [
   'guest',
@@ -29,12 +30,12 @@ type TextDef = Base & { kind: 'text'; maxLength: number; default: null };
 type SwitchDef = Base & {
   kind: 'switch';
   default: false;
+  /** True when `publish-gate.ts` reads the switch on every publish path (a question that fails it is not published). */
+  enforced: boolean;
   /**
-   * False until the publish paths read the switch. P2-S9b stores, counts and audits it (the PRD J.11 deliverable);
-   * enforcing it when a question is published is a separate change to the publish services, so ADM-25 says so.
+   * The switch cannot be turned on yet: review (Phase 4, PRD B.4, J.11) has no workflow, and human check has no screen
+   * that can mark a question as checked, so enforcing either would make every editor-created question unpublishable.
    */
-  enforced: false;
-  /** Phase 4 (PRD B.4, J.11): there is no review workflow to count or enforce, so the switch is locked off. */
   locked?: true;
 };
 export type SettingDef = IntDef | FloatDef | TextDef | SwitchDef;
@@ -75,19 +76,20 @@ export const SETTINGS = {
     group: 'verification',
     kind: 'switch',
     default: false,
-    enforced: false,
+    enforced: true,
   },
   requireChapterMappingToPublish: {
     group: 'verification',
     kind: 'switch',
     default: false,
-    enforced: false,
+    enforced: true,
   },
   requireHumanCheckToPublish: {
     group: 'verification',
     kind: 'switch',
     default: false,
     enforced: false,
+    locked: true,
   },
   requireReviewBeforePublish: {
     group: 'verification',
@@ -119,6 +121,13 @@ export function settingSchema(key: SettingKey): z.ZodType<number | string | bool
       return z.boolean();
   }
 }
+
+/** The switches `publish-gate.ts` enforces today. */
+export const ENFORCED_KEYS = [
+  'requireExplanationToPublish',
+  'requireChapterMappingToPublish',
+] as const;
+export type EnforcedKey = (typeof ENFORCED_KEYS)[number];
 
 /** The four J.11 switches that gate publishing. */
 export const VERIFICATION_KEYS = [
