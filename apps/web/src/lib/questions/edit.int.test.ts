@@ -294,8 +294,8 @@ describe('answer key correction (OV-22, PRD J.4)', () => {
   });
 });
 
-describe('draft exams follow the live version (PRD E.2)', () => {
-  it('re-pins a DRAFT exam question to the new live version and leaves PUBLISHED exams pinned', async () => {
+describe('exams keep their pinned version when a question goes live with a new one', () => {
+  it('leaves DRAFT and PUBLISHED exam questions on their pinned version (model tests re-pin at exam publish, P2-S6b)', async () => {
     const q = await published();
     const owner = await makeUser(prisma, { roles: ['STUDENT'] });
     const mkExam = (title: string) =>
@@ -333,10 +333,11 @@ describe('draft exams follow the live version (PRD E.2)', () => {
       changeKind: 'TYPO',
       makeCurrent: true,
     });
-    expect(r).toMatchObject({ ok: true, repinned: 1 });
+    expect(r).toMatchObject({ ok: true, current: true });
     if (!r.ok) throw new Error('unreachable');
     const eq = (examId: string) => prisma.examQuestion.findFirstOrThrow({ where: { examId } });
-    expect((await eq(draft.id)).questionVersionId).toBe(r.versionId);
+    // Neither moves: the draft is flagged "outdated" by the model-test editor and re-pinned when the exam is published.
+    expect((await eq(draft.id)).questionVersionId).toBe(q.versionId);
     expect((await eq(pub.id)).questionVersionId).toBe(q.versionId);
   });
 });

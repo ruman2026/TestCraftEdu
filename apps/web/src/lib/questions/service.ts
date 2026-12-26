@@ -448,8 +448,6 @@ export interface CreateVersionOk {
   changeKind: Exclude<ChangeKind, 'INITIAL'>;
   /** Past attempts that now show a correction notice (only when the new version is live). */
   notices: number;
-  /** Draft exams re-pinned to the new version (PRD E.2). */
-  repinned: number;
   reportsClosed: number;
 }
 
@@ -514,20 +512,19 @@ export async function countCorrectionImpact(tx: Tx, questionId: string): Promise
 }
 
 /**
- * What must happen in the SAME transaction whenever a version becomes the question's live version (PRD E.2):
- * DRAFT exams that contain the question re-pin to it, and an answer-key correction puts a notice on every past
- * submitted attempt that used an older version. Past attempts are never rescored. Idempotent (ON CONFLICT).
+ * What must happen in the SAME transaction whenever a version becomes the question's live version: an answer-key
+ * correction puts a notice on every past submitted attempt that used an older version (PRD E.2). Past attempts are
+ * never rescored. Idempotent (ON CONFLICT).
+ *
+ * DRAFT exams are deliberately NOT re-pinned here. PRD E.2 says they re-pin on publish of a new version, but the
+ * shipped model-test editor (P2-S6b, OV-43) keeps a draft on its pinned version, flags it "outdated", and re-pins at
+ * exam publish. That behaviour is tested and visible to editors, so it stays; the conflict is listed in the PR.
  */
 export async function onVersionCurrent(
   tx: Tx,
   questionId: string,
   versionId: string,
-): Promise<{ notices: number; repinned: number }> {
-  const repinned = await tx.$executeRaw`
-    UPDATE "ExamQuestion" eq SET "questionVersionId" = ${versionId}::uuid
-    FROM "Exam" e
-    WHERE e.id = eq."examId" AND e.status = 'DRAFT' AND eq."questionId" = ${questionId}::uuid
-      AND eq."questionVersionId" <> ${versionId}::uuid`;
+): Promise<{ notices: number }> {
   const v = await tx.questionVersion.findUniqueOrThrow({
     where: { id: versionId },
     select: { changeKind: true, versionNo: true },
@@ -545,7 +542,7 @@ export async function onVersionCurrent(
         AND iv."versionNo" < ${v.versionNo}
       ON CONFLICT DO NOTHING`;
   }
-  return { notices, repinned };
+  return { notices };
 }
 
 /** Close the question's open reports as FIXED with the NEW version (PRD J.8). Same transaction as the save. */
@@ -674,10 +671,9 @@ export async function createVersionInTx(
     meta: input.meta ?? {},
   });
   let notices = 0;
-  let repinned = 0;
   if (current) {
     await tx.question.update({ where: { id: q.id }, data: { currentVersionId: versionId } });
-    ({ notices, repinned } = await onVersionCurrent(tx, q.id, versionId));
+    ({ notices } = await onVersionCurrent(tx, q.id, versionId));
     await refreshQuestionSearch(q.id, tx);
   }
   const reportsClosed = input.closeReports
@@ -688,7 +684,7 @@ export async function createVersionInTx(
     action: 'question.version.create',
     entityType: 'Question',
     entityId: q.id,
-    after: { versionId, versionNo, changeKind: kind, current, notices, repinned, reportsClosed },
+    after: { versionId, versionNo, changeKind: kind, current, notices, reportsClosed },
   });
   return {
     ok: true as const,
@@ -697,7 +693,6 @@ export async function createVersionInTx(
     current,
     changeKind: kind,
     notices,
-    repinned,
     reportsClosed,
   };
 }
@@ -724,7 +719,7 @@ export async function publishVersion(
   prisma: PrismaClient,
   actor: QuestionActor,
   input: { questionId: string; versionId: string },
-): Promise<QResult<{ status: 'PUBLISHED'; notices: number; repinned: number }>> {
+): Promise<QResult<{ status: 'PUBLISHED' }>> {
   assertCan(actor, 'question.publish');
   return prisma.$transaction(async (tx) => {
     await lockQuestion(tx, input.questionId);
@@ -749,7 +744,7 @@ export async function publishVersion(
         publishedAt: q.publishedAt ?? new Date(),
       },
     });
-    const { notices, repinned } = await onVersionCurrent(tx, q.id, v.id);
+    const { notices } = await onVersionCurrent(tx, q.id, v.id);
     await refreshQuestionSearch(q.id, tx);
     await writeAudit(tx, {
       ...auditBase(actor),
@@ -757,9 +752,9 @@ export async function publishVersion(
       entityType: 'Question',
       entityId: q.id,
       before: { status: q.status, currentVersionId: q.currentVersionId },
-      after: { status: 'PUBLISHED', currentVersionId: v.id, notices, repinned },
+      after: { status: 'PUBLISHED', currentVersionId: v.id, notices },
     });
-    return { ok: true as const, status: 'PUBLISHED' as const, notices, repinned };
+    return { ok: true as const, status: 'PUBLISHED' as const };
   }, TX_OPTIONS);
 }
 
