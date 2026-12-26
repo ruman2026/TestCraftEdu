@@ -1,8 +1,10 @@
 import {
+  detectBijoy,
   normalizeText,
   prepareQuestionVersion,
   renderRich,
   stimulusContentHash,
+  stripOptionLabel,
   type CqContent,
   type FieldIssue,
   type McqContent,
@@ -16,6 +18,7 @@ import {
   writeAudit,
   type ChangeKind,
   type PrismaClient,
+  type QuestionStatus,
 } from '@hsc/db';
 import type { Tx } from '@/lib/academic/nodes';
 import { authorize, type Action, type AuthUser } from '@/lib/auth/authorize';
@@ -47,10 +50,14 @@ export type QuestionError =
   | 'not_publishable'
   | 'stimulus_invalid'
   | 'version_incomplete'
-  | 'version_not_found';
+  | 'version_not_found'
+  // P2-S9a editor save (PRD J.3, J.4): someone else saved a newer version first; the answer key changed and the
+  // editor has not confirmed the correction notices yet (`impact` = past attempts that will show one).
+  | 'version_conflict'
+  | 'answer_key_changed';
 
 export type QResult<T> =
-  ({ ok: true } & T) | { ok: false; error: QuestionError; issues?: FieldIssue[] };
+  ({ ok: true } & T) | { ok: false; error: QuestionError; issues?: FieldIssue[]; impact?: number };
 
 const fail = (
   error: QuestionError,
@@ -71,11 +78,13 @@ export interface VersionMeta {
   importBatchId?: string | null;
 }
 
-function assertCan(actor: QuestionActor, action: Action): void {
+/** @internal shared with the P2-S9a editor modules (edit.ts, bulk.ts, duplicates.ts). */
+export function assertCan(actor: QuestionActor, action: Action): void {
   if (!authorize(actor.user, action).ok) throw new DomainError('FORBIDDEN');
 }
 
-function auditBase(actor: QuestionActor) {
+/** @internal */
+export function auditBase(actor: QuestionActor) {
   return {
     actorId: actor.user.id,
     actorRole: highestRole(actor.user.roles),
@@ -84,10 +93,12 @@ function auditBase(actor: QuestionActor) {
 }
 
 const IMPORT_KEY = /^[a-z0-9][a-z0-9-]{4,78}[a-z0-9]$/;
-const TX_OPTIONS = { timeout: 30_000, maxWait: 10_000 } as const;
+/** @internal */
+export const TX_OPTIONS = { timeout: 30_000, maxWait: 10_000 } as const;
 
 /** Map the database's own refusals to a result; anything unknown is rethrown. */
-function mapDbError(e: unknown): ReturnType<typeof fail> | null {
+/** @internal */
+export function mapDbError(e: unknown): ReturnType<typeof fail> | null {
   const msg = e instanceof Error ? e.message : '';
   const code = (e as { code?: string } | null)?.code;
   if (msg.includes('VERSION_INCOMPLETE')) return fail('version_incomplete');
@@ -113,7 +124,8 @@ async function allocatePublicCode(tx: Tx): Promise<string> {
   throw new Error('could not allocate a public code');
 }
 
-async function lockQuestion(tx: Tx, id: string): Promise<void> {
+/** @internal */
+export async function lockQuestion(tx: Tx, id: string): Promise<void> {
   await tx.$queryRaw`SELECT id FROM "Question" WHERE id = ${id}::uuid FOR UPDATE`;
 }
 
@@ -127,7 +139,8 @@ interface VersionInsert {
 }
 
 /** Insert one immutable version and all its child rows (PRD D.10). Returns the new version id. */
-async function insertVersion(
+/** @internal */
+export async function insertVersion(
   tx: Tx,
   actor: QuestionActor,
   p: PreparedVersion,
@@ -244,7 +257,8 @@ async function insertVersion(
 }
 
 /** Prepare content against the live asset table inside the caller's transaction. */
-async function prepare(
+/** @internal */
+export async function prepare(
   tx: Tx,
   content: QuestionContent,
   stimulusHash: string | null,
@@ -261,7 +275,8 @@ async function prepare(
 }
 
 /** Publishability (PRD D.3.6). Structure is also guaranteed by the deferred trigger; this names the reason. */
-async function isPublishable(tx: Tx, versionId: string): Promise<boolean> {
+/** @internal */
+export async function isPublishable(tx: Tx, versionId: string): Promise<boolean> {
   const v = await tx.questionVersion.findUnique({
     where: { id: versionId },
     select: {
@@ -413,16 +428,167 @@ export interface CreateVersionInput {
    */
   makeCurrent?: boolean;
   meta?: VersionMeta;
+  // ── editor path (P2-S9a, ADM-09). Imports and the CLI never set these, so their behaviour is unchanged. ──
+  /** The newest version number the form was loaded from. A newer one on the server means "someone saved first". */
+  expectedVersionNo?: number;
+  /**
+   * Compare the content's answer key with the live version's (PRD J.4). A changed key needs `confirmAnswerKeyChange`
+   * (OV-22) and is always saved as `ANSWER_KEY_CORRECTION`; that kind with an unchanged key is refused.
+   */
+  guardAnswerKey?: boolean;
+  confirmAnswerKeyChange?: boolean;
+  /** Opened from ADM-14: close this question's open reports as FIXED, pointing at the NEW version (PRD J.8). */
+  closeReports?: boolean;
 }
 
-/** "Save new version" (PRD E.2). The previous version stays readable and unchanged. */
-export async function createVersion(
-  prisma: PrismaClient,
+export interface CreateVersionOk {
+  versionId: string;
+  versionNo: number;
+  current: boolean;
+  changeKind: Exclude<ChangeKind, 'INITIAL'>;
+  /** Past attempts that now show a correction notice (only when the new version is live). */
+  notices: number;
+  /** Draft exams re-pinned to the new version (PRD E.2). */
+  repinned: number;
+  reportsClosed: number;
+}
+
+/** Rich-text fields of the content with the dotted path `prepareQuestionVersion` uses for its issues. */
+export function richFieldPaths(c: QuestionContent): Array<[string, string]> {
+  const out: Array<[string, string]> = [['stem', c.stem]];
+  if (c.type === 'MCQ') {
+    c.options.forEach((o, i) => out.push([`options[${i}].text`, o.text]));
+    out.push(['explanation.concept', c.explanation?.concept ?? '']);
+    out.push(['explanation.reasoning', c.explanation?.reasoning ?? '']);
+    out.push(['explanation.misconception', c.explanation?.misconception ?? '']);
+    (c.optionNotes ?? []).forEach((n, i) => out.push([`optionNotes[${i}].note`, n.note]));
+  } else {
+    c.subQuestions.forEach((s, i) => {
+      out.push([`subQuestions[${i}].prompt`, s.prompt]);
+      out.push([`subQuestions[${i}].answer.text`, s.answer?.text ?? '']);
+    });
+  }
+  return out;
+}
+
+/**
+ * PRD E.9: the server rejects Bijoy (ANSI) Bengali on every editor save, whatever the browser said. Only a clear
+ * detection is an error; a suspicion stays a warning in the import wizard and is not blocked here.
+ */
+export function bijoyIssues(c: QuestionContent): FieldIssue[] {
+  if (c.language !== 'BN') return [];
+  return richFieldPaths(c).flatMap(([path, text]) =>
+    text && detectBijoy(normalizeText(text)) === 'DETECTED'
+      ? [
+          {
+            path,
+            code: 'BIJOY_DETECTED',
+            message: 'looks like Bijoy (ANSI) text. Convert it to Unicode first',
+          },
+        ]
+      : [],
+  );
+}
+
+/**
+ * Did the answer key change between two MCQ contents? (PRD J.4) A key is the CORRECT TEXT, not a position: when the old
+ * correct text is still among the new options the key changed exactly when the correct text differs; when it is gone
+ * (the option was reworded) only a different position counts. A typo fix in the correct option, or a reorder that
+ * carries the key with it, is therefore not a key change.
+ */
+export function answerKeyChanged(before: McqContent, after: McqContent): boolean {
+  const text = (t: string | undefined) => stripOptionLabel(normalizeText(t ?? ''));
+  const oldCorrect = text(before.options[before.correctOption - 1]?.text);
+  const newCorrect = text(after.options[after.correctOption - 1]?.text);
+  const stillThere = after.options.some((o) => text(o.text) === oldCorrect);
+  return stillThere ? newCorrect !== oldCorrect : after.correctOption !== before.correctOption;
+}
+
+/** Past attempts (submitted or auto-submitted) that used any version of the question: what OV-22 tells the editor. */
+export async function countCorrectionImpact(tx: Tx, questionId: string): Promise<number> {
+  const r = await tx.$queryRaw<Array<{ n: bigint }>>`
+    SELECT count(DISTINCT a.id)::bigint AS n
+    FROM "AttemptItem" i JOIN "ExamAttempt" a ON a.id = i."attemptId"
+    WHERE i."questionId" = ${questionId}::uuid AND a.status IN ('SUBMITTED', 'AUTO_SUBMITTED')`;
+  return Number(r[0]?.n ?? 0);
+}
+
+/**
+ * What must happen in the SAME transaction whenever a version becomes the question's live version (PRD E.2):
+ * DRAFT exams that contain the question re-pin to it, and an answer-key correction puts a notice on every past
+ * submitted attempt that used an older version. Past attempts are never rescored. Idempotent (ON CONFLICT).
+ */
+export async function onVersionCurrent(
+  tx: Tx,
+  questionId: string,
+  versionId: string,
+): Promise<{ notices: number; repinned: number }> {
+  const repinned = await tx.$executeRaw`
+    UPDATE "ExamQuestion" eq SET "questionVersionId" = ${versionId}::uuid
+    FROM "Exam" e
+    WHERE e.id = eq."examId" AND e.status = 'DRAFT' AND eq."questionId" = ${questionId}::uuid
+      AND eq."questionVersionId" <> ${versionId}::uuid`;
+  const v = await tx.questionVersion.findUniqueOrThrow({
+    where: { id: versionId },
+    select: { changeKind: true, versionNo: true },
+  });
+  let notices = 0;
+  if (v.changeKind === 'ANSWER_KEY_CORRECTION') {
+    notices = await tx.$executeRaw`
+      INSERT INTO "AttemptCorrectionNotice" ("attemptItemId", "newVersionId", "kind", "createdAt")
+      SELECT i.id, ${versionId}::uuid, 'ANSWER_KEY_CORRECTION'::"ChangeKind", now()
+      FROM "AttemptItem" i
+      JOIN "ExamAttempt" a ON a.id = i."attemptId"
+      JOIN "QuestionVersion" iv ON iv.id = i."questionVersionId"
+      WHERE i."questionId" = ${questionId}::uuid
+        AND a.status IN ('SUBMITTED', 'AUTO_SUBMITTED')
+        AND iv."versionNo" < ${v.versionNo}
+      ON CONFLICT DO NOTHING`;
+  }
+  return { notices, repinned };
+}
+
+/** Close the question's open reports as FIXED with the NEW version (PRD J.8). Same transaction as the save. */
+async function closeOpenReports(
+  tx: Tx,
+  actor: QuestionActor,
+  questionId: string,
+  versionId: string,
+  versionNo: number,
+): Promise<number> {
+  assertCan(actor, 'report.handle');
+  await assertQuestionScope(tx, actor, questionId, 'report.handle');
+  const r = await tx.mistakeReport.updateMany({
+    where: { questionId, status: { in: ['OPEN', 'IN_REVIEW'] } },
+    data: {
+      status: 'FIXED',
+      resolvedById: actor.user.id,
+      resolvedAt: new Date(),
+      resolutionNote: `সংশোধন হয়েছে (সংস্করণ ${versionNo})`,
+      fixedInVersionId: versionId,
+    },
+  });
+  if (r.count > 0)
+    await writeAudit(tx, {
+      ...auditBase(actor),
+      action: 'report.resolve',
+      entityType: 'Question',
+      entityId: questionId,
+      after: { outcome: 'FIXED', reports: r.count, versionId, via: 'editor' },
+    });
+  return r.count;
+}
+
+/**
+ * "Save as new version" inside the caller's transaction (PRD E.2, J.3, J.4). The previous version and every child row
+ * stay untouched; the new one is `max + 1` with a required note. Shared by the editor, restore and the plain API.
+ */
+export async function createVersionInTx(
+  tx: Tx,
   actor: QuestionActor,
   input: CreateVersionInput,
   opts: ServiceOptions = {},
-): Promise<QResult<{ versionId: string; versionNo: number; current: boolean }>> {
-  assertCan(actor, 'question.edit');
+): Promise<QResult<CreateVersionOk>> {
   const note = normalizeText(input.changeNote);
   if (note.length === 0 || note.length > 500)
     return fail('invalid', [
@@ -433,60 +599,119 @@ export async function createVersion(
       },
     ]);
 
-  try {
-    return await prisma.$transaction(async (tx) => {
-      await lockQuestion(tx, input.questionId);
-      await assertQuestionScope(tx, actor, input.questionId, 'question.edit');
-      const q = await tx.question.findUnique({
-        where: { id: input.questionId },
-        select: {
-          id: true,
-          type: true,
-          status: true,
-          stimulusGroupId: true,
-          stimulusGroup: { select: { contentHash: true } },
+  await lockQuestion(tx, input.questionId);
+  await assertQuestionScope(tx, actor, input.questionId, 'question.edit');
+  const q = await tx.question.findUnique({
+    where: { id: input.questionId },
+    select: {
+      id: true,
+      type: true,
+      status: true,
+      currentVersionId: true,
+      stimulusGroupId: true,
+      stimulusGroup: { select: { contentHash: true } },
+    },
+  });
+  if (!q) return fail('not_found');
+  if (q.type !== input.content.type)
+    return fail('invalid', [
+      { path: 'type', code: 'TYPE_CHANGE_NOT_ALLOWED', message: 'a question never changes type' },
+    ]);
+
+  const current = input.makeCurrent ?? q.status !== 'PUBLISHED';
+  if (current && q.status === 'PUBLISHED') {
+    // Changing what students see is publishing (C.0 "Publish / archive questions").
+    assertCan(actor, 'question.publish');
+    await assertQuestionScope(tx, actor, q.id, 'question.publish');
+  }
+
+  const last = await tx.questionVersion.aggregate({
+    where: { questionId: q.id },
+    _max: { versionNo: true },
+  });
+  const latestNo = last._max.versionNo ?? 0;
+  if (input.expectedVersionNo !== undefined && input.expectedVersionNo !== latestNo)
+    return fail('version_conflict');
+
+  const bijoy = bijoyIssues(input.content);
+  if (bijoy.length > 0) return fail('invalid', bijoy);
+
+  let kind = input.changeKind;
+  if (input.guardAnswerKey) {
+    const keyChanged =
+      input.content.type === 'MCQ' && q.currentVersionId
+        ? answerKeyChanged(await loadMcqContent(tx, q.currentVersionId), input.content)
+        : false;
+    if (keyChanged) {
+      if (!input.confirmAnswerKeyChange)
+        return {
+          ok: false,
+          error: 'answer_key_changed',
+          impact: await countCorrectionImpact(tx, q.id),
+        };
+      kind = 'ANSWER_KEY_CORRECTION';
+    } else if (kind === 'ANSWER_KEY_CORRECTION') {
+      return fail('invalid', [
+        {
+          path: 'changeKind',
+          code: 'KEY_UNCHANGED',
+          message: 'the answer key is the same as the live version',
         },
-      });
-      if (!q) return fail('not_found');
-      if (q.type !== input.content.type)
-        return fail('invalid', [
-          {
-            path: 'type',
-            code: 'TYPE_CHANGE_NOT_ALLOWED',
-            message: 'a question never changes type',
-          },
-        ]);
+      ]);
+    }
+  }
 
-      const prepared = await prepare(tx, input.content, q.stimulusGroup?.contentHash ?? null, opts);
-      if (!prepared.version) return fail('invalid', prepared.issues);
+  const prepared = await prepare(tx, input.content, q.stimulusGroup?.contentHash ?? null, opts);
+  if (!prepared.version) return fail('invalid', prepared.issues);
 
-      const last = await tx.questionVersion.aggregate({
-        where: { questionId: q.id },
-        _max: { versionNo: true },
-      });
-      const versionNo = (last._max.versionNo ?? 0) + 1;
-      const versionId = await insertVersion(tx, actor, prepared.version, {
-        questionId: q.id,
-        versionNo,
-        changeKind: input.changeKind,
-        changeNote: note,
-        stimulusGroupId: q.stimulusGroupId,
-        meta: input.meta ?? {},
-      });
-      const current = input.makeCurrent ?? q.status !== 'PUBLISHED';
-      if (current) {
-        await tx.question.update({ where: { id: q.id }, data: { currentVersionId: versionId } });
-        await refreshQuestionSearch(q.id, tx);
-      }
-      await writeAudit(tx, {
-        ...auditBase(actor),
-        action: 'question.version.create',
-        entityType: 'Question',
-        entityId: q.id,
-        after: { versionId, versionNo, changeKind: input.changeKind, current },
-      });
-      return { ok: true as const, versionId, versionNo, current };
-    }, TX_OPTIONS);
+  const versionNo = latestNo + 1;
+  const versionId = await insertVersion(tx, actor, prepared.version, {
+    questionId: q.id,
+    versionNo,
+    changeKind: kind,
+    changeNote: note,
+    stimulusGroupId: q.stimulusGroupId,
+    meta: input.meta ?? {},
+  });
+  let notices = 0;
+  let repinned = 0;
+  if (current) {
+    await tx.question.update({ where: { id: q.id }, data: { currentVersionId: versionId } });
+    ({ notices, repinned } = await onVersionCurrent(tx, q.id, versionId));
+    await refreshQuestionSearch(q.id, tx);
+  }
+  const reportsClosed = input.closeReports
+    ? await closeOpenReports(tx, actor, q.id, versionId, versionNo)
+    : 0;
+  await writeAudit(tx, {
+    ...auditBase(actor),
+    action: 'question.version.create',
+    entityType: 'Question',
+    entityId: q.id,
+    after: { versionId, versionNo, changeKind: kind, current, notices, repinned, reportsClosed },
+  });
+  return {
+    ok: true as const,
+    versionId,
+    versionNo,
+    current,
+    changeKind: kind,
+    notices,
+    repinned,
+    reportsClosed,
+  };
+}
+
+/** "Save new version" (PRD E.2). The previous version stays readable and unchanged. */
+export async function createVersion(
+  prisma: PrismaClient,
+  actor: QuestionActor,
+  input: CreateVersionInput,
+  opts: ServiceOptions = {},
+): Promise<QResult<CreateVersionOk>> {
+  assertCan(actor, 'question.edit');
+  try {
+    return await prisma.$transaction((tx) => createVersionInTx(tx, actor, input, opts), TX_OPTIONS);
   } catch (e) {
     const mapped = mapDbError(e);
     if (mapped) return mapped;
@@ -499,7 +724,7 @@ export async function publishVersion(
   prisma: PrismaClient,
   actor: QuestionActor,
   input: { questionId: string; versionId: string },
-): Promise<QResult<{ status: 'PUBLISHED' }>> {
+): Promise<QResult<{ status: 'PUBLISHED'; notices: number; repinned: number }>> {
   assertCan(actor, 'question.publish');
   return prisma.$transaction(async (tx) => {
     await lockQuestion(tx, input.questionId);
@@ -524,6 +749,7 @@ export async function publishVersion(
         publishedAt: q.publishedAt ?? new Date(),
       },
     });
+    const { notices, repinned } = await onVersionCurrent(tx, q.id, v.id);
     await refreshQuestionSearch(q.id, tx);
     await writeAudit(tx, {
       ...auditBase(actor),
@@ -531,9 +757,9 @@ export async function publishVersion(
       entityType: 'Question',
       entityId: q.id,
       before: { status: q.status, currentVersionId: q.currentVersionId },
-      after: { status: 'PUBLISHED', currentVersionId: v.id },
+      after: { status: 'PUBLISHED', currentVersionId: v.id, notices, repinned },
     });
-    return { ok: true as const, status: 'PUBLISHED' as const };
+    return { ok: true as const, status: 'PUBLISHED' as const, notices, repinned };
   }, TX_OPTIONS);
 }
 
@@ -550,39 +776,46 @@ const TRANSITIONS: Record<
   hide: { from: ['PUBLISHED'], to: 'HIDDEN_PENDING_REVIEW' },
 };
 
+/** The E.1 lifecycle inside the caller's transaction (bulk actions run many of these in one). */
+export async function transitionInTx(
+  tx: Tx,
+  actor: QuestionActor,
+  input: { questionId: string; action: QuestionTransition },
+): Promise<QResult<{ status: QuestionStatus; previous: QuestionStatus }>> {
+  const rule = TRANSITIONS[input.action];
+  await lockQuestion(tx, input.questionId);
+  await assertQuestionScope(tx, actor, input.questionId, 'question.publish');
+  const q = await tx.question.findUnique({
+    where: { id: input.questionId },
+    select: { id: true, status: true, currentVersionId: true },
+  });
+  if (!q) return fail('not_found');
+  if (!rule.from.includes(q.status)) return fail('invalid_transition');
+  if (
+    rule.to === 'PUBLISHED' &&
+    (!q.currentVersionId || !(await isPublishable(tx, q.currentVersionId)))
+  )
+    return fail('not_publishable');
+  await tx.question.update({ where: { id: q.id }, data: { status: rule.to } });
+  await refreshQuestionSearch(q.id, tx);
+  await writeAudit(tx, {
+    ...auditBase(actor),
+    action: `question.${input.action}`,
+    entityType: 'Question',
+    entityId: q.id,
+    before: { status: q.status },
+    after: { status: rule.to },
+  });
+  return { ok: true as const, status: rule.to, previous: q.status };
+}
+
 export async function transitionQuestion(
   prisma: PrismaClient,
   actor: QuestionActor,
   input: { questionId: string; action: QuestionTransition },
 ): Promise<QResult<{ status: string }>> {
   assertCan(actor, 'question.publish');
-  const rule = TRANSITIONS[input.action];
-  return prisma.$transaction(async (tx) => {
-    await lockQuestion(tx, input.questionId);
-    await assertQuestionScope(tx, actor, input.questionId, 'question.publish');
-    const q = await tx.question.findUnique({
-      where: { id: input.questionId },
-      select: { id: true, status: true, currentVersionId: true },
-    });
-    if (!q) return fail('not_found');
-    if (!rule.from.includes(q.status)) return fail('invalid_transition');
-    if (
-      rule.to === 'PUBLISHED' &&
-      (!q.currentVersionId || !(await isPublishable(tx, q.currentVersionId)))
-    )
-      return fail('not_publishable');
-    await tx.question.update({ where: { id: q.id }, data: { status: rule.to } });
-    await refreshQuestionSearch(q.id, tx);
-    await writeAudit(tx, {
-      ...auditBase(actor),
-      action: `question.${input.action}`,
-      entityType: 'Question',
-      entityId: q.id,
-      before: { status: q.status },
-      after: { status: rule.to },
-    });
-    return { ok: true as const, status: rule.to };
-  }, TX_OPTIONS);
+  return prisma.$transaction((tx) => transitionInTx(tx, actor, input), TX_OPTIONS);
 }
 
 // ───────── stimulus blocks (PRD D.3.8) ─────────
@@ -655,7 +888,7 @@ async function insertStimulus(
 }
 
 /** Rebuild editable content from a stored version (admin context: reads answer tables on purpose). */
-async function loadMcqContent(tx: Tx, versionId: string): Promise<McqContent> {
+export async function loadMcqContent(tx: Tx, versionId: string): Promise<McqContent> {
   const v = await tx.questionVersion.findUniqueOrThrow({
     where: { id: versionId },
     select: {
@@ -703,6 +936,52 @@ async function loadMcqContent(tx: Tx, versionId: string): Promise<McqContent> {
       note: n.noteSource,
     })),
   };
+}
+
+/** CQ counterpart of `loadMcqContent`: stimulus, sub-questions and their answers (admin editor and restore only). */
+export async function loadCqContent(tx: Tx, versionId: string): Promise<CqContent> {
+  const v = await tx.questionVersion.findUniqueOrThrow({
+    where: { id: versionId },
+    select: {
+      language: true,
+      stemSource: true,
+      difficulty: true,
+      subQuestions: {
+        orderBy: { position: 'asc' },
+        select: {
+          label: true,
+          promptSource: true,
+          marks: true,
+          cognitiveLevel: true,
+          answer: { select: { answerSource: true, origin: true, sourceRef: true } },
+        },
+      },
+    },
+  });
+  return {
+    type: 'CQ',
+    language: v.language,
+    stem: v.stemSource,
+    difficulty: v.difficulty,
+    subQuestions: v.subQuestions.map((s) => ({
+      label: s.label,
+      prompt: s.promptSource,
+      marks: Number(s.marks),
+      cognitiveLevel: s.cognitiveLevel,
+      answer: s.answer
+        ? { text: s.answer.answerSource, origin: s.answer.origin, sourceRef: s.answer.sourceRef }
+        : null,
+    })),
+  };
+}
+
+/** The editable content of any stored version, MCQ or CQ (ADM-09 form, OV-23 restore, version diff). */
+export async function loadVersionContent(tx: Tx, versionId: string): Promise<QuestionContent> {
+  const v = await tx.questionVersion.findUniqueOrThrow({
+    where: { id: versionId },
+    select: { question: { select: { type: true } } },
+  });
+  return v.question.type === 'MCQ' ? loadMcqContent(tx, versionId) : loadCqContent(tx, versionId);
 }
 
 /**
@@ -770,6 +1049,7 @@ export async function editPassage(
         where: { id: m.id },
         data: { stimulusGroupId: g.id, currentVersionId: versionId },
       });
+      await onVersionCurrent(tx, m.id, versionId);
       await refreshQuestionSearch(m.id, tx);
       versionIds.push(versionId);
     }

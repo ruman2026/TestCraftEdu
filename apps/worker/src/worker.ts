@@ -2,6 +2,10 @@ import { PgBoss } from 'pg-boss';
 import { createPrismaClient, touchSystemHealth, WORKER_HEARTBEAT_KEY } from '@hsc/db';
 import {
   createLogger,
+  DUPLICATE_SCAN_CRON,
+  DUPLICATE_SCAN_QUEUE,
+  DUPLICATE_SCAN_QUEUE_OPTIONS,
+  DUPLICATE_SCAN_TZ,
   EMAIL_QUEUE,
   EMAIL_QUEUE_OPTIONS,
   errorFields,
@@ -33,6 +37,7 @@ import { runMonitor } from './monitoring/monitor';
 import { rollUpSamples } from './monitoring/rollup';
 import { createTelegramNotify, type Notify } from './monitoring/telegram';
 import { createRevalidateNotifier } from './revalidate/notify';
+import { runDuplicateScan } from './duplicates/scan';
 import { runSearchReconcile } from './search/reconcile';
 import { getAssetStore } from '@/lib/imports/asset-store';
 import { cleanupAssets } from '@/lib/imports/cleanup';
@@ -190,6 +195,12 @@ async function main(): Promise<void> {
       await runSearchReconcile({ prisma, log, notify });
     },
   );
+  // PRD J.7: weekly near-duplicate scan (Sunday 04:00 Asia/Dhaka). Files pairs for review; never merges.
+  await boss.createQueue(DUPLICATE_SCAN_QUEUE, DUPLICATE_SCAN_QUEUE_OPTIONS);
+  await boss.schedule(DUPLICATE_SCAN_QUEUE, DUPLICATE_SCAN_CRON, null, { tz: DUPLICATE_SCAN_TZ });
+  await boss.work(DUPLICATE_SCAN_QUEUE, { batchSize: 1, pollingIntervalSeconds: 60 }, async () => {
+    await runDuplicateScan({ prisma, log });
+  });
   // PRD G.8: exam deadline sweeper every 60 seconds (pg-boss cron, singleton queue). Idempotent.
   await boss.createQueue(EXAM_SWEEP_QUEUE, EXAM_SWEEP_QUEUE_OPTIONS);
   await boss.schedule(EXAM_SWEEP_QUEUE, EXAM_SWEEP_CRON, null);

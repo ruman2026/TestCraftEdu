@@ -36,6 +36,8 @@ export async function wipeQuestionsForTests(prisma: PrismaClient): Promise<void>
     await tx.guestRevealCounter.deleteMany();
     await tx.appSetting.deleteMany();
     await tx.questionSearch.deleteMany();
+    await tx.duplicatePair.deleteMany(); // P2-S9a (cascades with questions anyway; explicit keeps the wipe order obvious)
+    await tx.bulkAction.deleteMany(); // P2-S9a: no FK, so nothing else clears it
     await tx.questionAppearance.deleteMany();
     await tx.questionFamily.updateMany({ data: { representativeQuestionId: null } });
     await tx.familyMember.deleteMany();

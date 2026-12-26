@@ -569,6 +569,8 @@ model Question {
   mistakeEntries   MistakeEntry[]
   bookmarks        Bookmark[]
   reports          MistakeReport[]
+  pairsAsA         DuplicatePair[]           @relation("DuplicatePairA")
+  pairsAsB         DuplicatePair[]           @relation("DuplicatePairB")
 
   @@index([status, type])
   @@index([stimulusGroupId, stimulusOrder])
@@ -1707,4 +1709,67 @@ model FeatureUsage {
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@id([userId, featureKey, periodKey, refKey])
+}
+
+// ───────── P2-S9a: content admin core (PRD D.9 BulkAction, J.5 undo, J.7 duplicate queue) ─────────
+// Deviations are listed in 0018_content_admin. No FK on the actor columns (like AuditLog): a history row must never
+// block account anonymisation. DuplicatePair rows cascade with either question.
+
+enum BulkActionKind {
+  PUBLISH
+  UNPUBLISH
+  ARCHIVE
+  MAP_CHAPTER
+  SET_RIGHTS
+}
+
+/// One bulk action over 1..100 questions with the state needed to undo it for 24 hours (PRD J.5). `inverse` holds the
+/// per-question before/after state; `skipped` the targets the action left alone, with a reason.
+model BulkAction {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  actorId    String         @db.Uuid
+  kind       BulkActionKind
+  targetIds  String[]       @db.Uuid
+  params     Json           @default("{}")
+  inverse    Json
+  skipped    Json           @default("[]")
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  undoneAt   DateTime?      @db.Timestamptz(3)
+  undoneById String?        @db.Uuid
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+}
+
+enum DuplicatePairSource {
+  IMPORT
+  SCAN
+}
+
+enum DuplicatePairStatus {
+  OPEN
+  MERGED
+  VARIANT
+  DISMISSED
+}
+
+/// A suggested near-duplicate pair (PRD J.7). questionAId < questionBId (check constraint); unique per pair, so a
+/// DISMISSED pair is never suggested again (inserts use ON CONFLICT DO NOTHING).
+model DuplicatePair {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  questionAId  String              @db.Uuid
+  questionBId  String              @db.Uuid
+  similarity   Decimal             @db.Decimal(4, 3)
+  source       DuplicatePairSource
+  status       DuplicatePairStatus @default(OPEN)
+  resolvedById String?             @db.Uuid
+  resolvedAt   DateTime?           @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+
+  questionA Question @relation("DuplicatePairA", fields: [questionAId], references: [id], onDelete: Cascade)
+  questionB Question @relation("DuplicatePairB", fields: [questionBId], references: [id], onDelete: Cascade)
+
+  @@unique([questionAId, questionBId])
+  @@index([questionBId])
+  @@index([status, id])
 }

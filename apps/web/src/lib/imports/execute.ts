@@ -9,6 +9,7 @@ import type { Tx } from '@/lib/academic/nodes';
 import type { AuthUser } from '@/lib/auth/authorize';
 import { addAppearance } from '@/lib/questions/appearances';
 import { createExamSource } from '@/lib/questions/exam-sources';
+import { recordDuplicatePair } from '@/lib/questions/duplicates';
 import { addFamilyMember, createFamily } from '@/lib/questions/families';
 import { addMapping, replaceMappings } from '@/lib/questions/mappings';
 import {
@@ -317,6 +318,16 @@ export async function executeRecord(
     );
     await tx.familyMember.update({ where: { questionId }, data: { importBatchId: ctx.batchId } });
   }
+
+  // PRD J.7: a near-duplicate warning also files the pair for the ADM-12 review queue, in this record's transaction.
+  if (plan.nearDuplicate && questionId !== plan.nearDuplicate.questionId)
+    await recordDuplicatePair(
+      tx,
+      questionId,
+      plan.nearDuplicate.questionId,
+      plan.nearDuplicate.similarity,
+      'IMPORT',
+    );
 
   await writeAudit(tx, {
     actorId: ctx.user.id,
