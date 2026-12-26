@@ -3,6 +3,8 @@ import type { Dict } from '@/i18n';
 import { highestRole } from '@hsc/db';
 import type { NavItem } from '@/lib/admin-nav';
 import { AdminShell, type ShellUser } from '@/components/layout/admin-shell';
+import { ContentDashboard } from '@/components/admin/content-dashboard';
+import type { DashboardDTO } from '@/dto/admin/dashboard';
 import { Banner } from '@/components/ui/banner';
 import { Button, LinkButton } from '@/components/ui/button';
 import { ChevronRightIcon } from '@/components/ui/icons';
@@ -19,6 +21,7 @@ export function AdminHomeView({
   status,
   showImport,
   referenceId,
+  dashboard,
   signOutAction,
   onRetry,
 }: {
@@ -29,6 +32,8 @@ export function AdminHomeView({
   status: AdminHomeStatus;
   showImport: boolean;
   referenceId?: string;
+  /** Content progress (P2-S9a). Absent for roles without content access and while it loads. */
+  dashboard?: DashboardDTO | null;
   signOutAction?: (formData: FormData) => void | Promise<void>;
   onRetry?: () => void;
 }) {
@@ -36,7 +41,7 @@ export function AdminHomeView({
   const top = highestRole(user.roles);
   return (
     <AdminShell t={t} user={user} nav={nav} currentPath="/admin" signOutAction={signOutAction}>
-      <div className="flex max-w-[720px] flex-col gap-6">
+      <div className="flex max-w-[1040px] flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-title text-ink desktop:text-display">
             {t.admin.welcome}, {user.displayName}
@@ -99,6 +104,10 @@ export function AdminHomeView({
               </ul>
             </section>
           ))}
+
+        {dashboard && (status === 'success' || status === 'offline') && (
+          <ContentDashboard t={t} data={dashboard} />
+        )}
 
         {showImport && status !== 'loading' && status !== 'error' && (
           <LinkButton href="/admin/imports/new">{t.admin.newImport}</LinkButton>

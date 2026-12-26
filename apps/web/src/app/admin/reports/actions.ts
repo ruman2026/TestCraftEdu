@@ -8,9 +8,8 @@ import { requirePageAccess } from '@/lib/auth/guards';
 import { clientIp } from '@/lib/client-ip';
 import { getPrisma } from '@/lib/db';
 import { getEnv } from '@/lib/env';
-import { getLogger } from '@/lib/logger';
 import { hideQuestionForCopyright, markInReview, resolveReports } from '@/lib/reports/resolve';
-import { cloudflarePurge } from '@/lib/revalidate';
+import { revalidatePublicContent } from '@/lib/admin/action-support';
 import type { Action } from '@/lib/auth/authorize';
 import { z } from 'zod';
 
@@ -65,16 +64,7 @@ export async function hideQuestionAction(raw: unknown): Promise<ReportActionResp
   if (!input.success) return INVALID;
   const r = await hideQuestionForCopyright(getPrisma(), a, input.data);
   if (!r.ok) return r;
-  revalidatePath('/', 'layout');
-  const env = getEnv();
-  const purge = await cloudflarePurge(
-    env.CLOUDFLARE_ZONE_ID && env.CLOUDFLARE_API_TOKEN
-      ? { zoneId: env.CLOUDFLARE_ZONE_ID, token: env.CLOUDFLARE_API_TOKEN }
-      : null,
-    { scope: 'all' },
-    env.BETTER_AUTH_URL,
-  );
-  if (purge === 'failed') getLogger().error('cache.purge_failed', { reason: 'question_hidden' });
+  await revalidatePublicContent('question_hidden');
   revalidatePath(PATH);
   return { ok: true };
 }
