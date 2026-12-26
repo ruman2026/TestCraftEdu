@@ -28,13 +28,35 @@ export const ADMIN_NAV: readonly NavItem[] = [
     built: true,
     slice: 'P1-S3',
   },
+  {
+    key: 'examSources',
+    href: '/admin/exam-sources',
+    action: 'academic.manage',
+    built: true,
+    slice: 'P2-S9a',
+  },
   { key: 'imports', href: '/admin/imports', action: 'import.run', built: true, slice: 'P1-S6' },
   {
+    // `question.view`: the payments Admin reads the list for reports context; only content roles edit (P2-S9a).
     key: 'questions',
     href: '/admin/questions',
-    action: 'question.edit',
+    action: 'question.view',
     built: true,
     slice: 'P1-S8',
+  },
+  {
+    key: 'duplicates',
+    href: '/admin/duplicates',
+    action: 'question.edit',
+    built: true,
+    slice: 'P2-S9a',
+  },
+  {
+    key: 'bulkActions',
+    href: '/admin/bulk-actions',
+    action: 'question.edit',
+    built: true,
+    slice: 'P2-S9a',
   },
   { key: 'reports', href: '/admin/reports', action: 'report.handle', built: true, slice: 'P2-S5' },
   {

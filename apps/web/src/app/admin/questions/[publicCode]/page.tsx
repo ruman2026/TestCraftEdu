@@ -1,11 +1,11 @@
-import { notFound } from 'next/navigation';
+import { forbidden, notFound } from 'next/navigation';
 import { QuestionPreviewView } from '@/components/admin/questions/question-preview-view';
 import { publicCodeParam, versionParam } from '@/dto/admin/questions.schema';
 import { getDict } from '@/i18n';
 import { visibleNav } from '@/lib/admin-nav';
 import { requirePageAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/db';
-import { loadQuestionPreview } from '@/lib/questions/admin-read';
+import { loadPreviewForViewer } from '@/lib/questions/editor-read';
 import { signOutAction } from '../../../(auth)/actions';
 
 export const dynamic = 'force-dynamic';
@@ -29,13 +29,17 @@ export default async function QuestionPreviewPage({
   const code = publicCodeParam.safeParse(publicCode);
   if (!code.success) notFound();
   const prisma = getPrisma();
-  const [me, question] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { displayName: true } }),
-    loadQuestionPreview(prisma, code.data, {
-      versionNo: versionParam.parse((await searchParams).v),
-    }),
-  ]);
-  if (!question) notFound();
+  // The preview carries answers: a Content Editor outside the question's subjects gets the 403 page, as on /edit.
+  const loaded = await loadPreviewForViewer(prisma, user, code.data, {
+    versionNo: versionParam.parse((await searchParams).v),
+  });
+  if (loaded.kind === 'not_found') notFound();
+  if (loaded.kind === 'forbidden') forbidden();
+  const question = loaded.dto;
+  const me = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { displayName: true },
+  });
 
   return (
     <QuestionPreviewView

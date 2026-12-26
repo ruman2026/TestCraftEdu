@@ -40,6 +40,21 @@ import {
 } from '@/components/admin/questions/question-preview-view';
 import * as im from './import-mocks';
 import * as qm from './question-mocks';
+import * as cm from './content-admin-mocks';
+import {
+  QuestionEditorView,
+  type EditorGalleryPreview,
+  type EditorViewStatus,
+} from '@/components/admin/editor/question-editor-view';
+import { NewQuestionView } from '@/components/admin/editor/new-question-view';
+import {
+  DuplicatesView,
+  type DuplicatesStatus,
+} from '@/components/admin/duplicates/duplicates-view';
+import { BulkActionsView, type BulkPageStatus } from '@/components/admin/bulk/bulk-actions-view';
+import { ExamSourcesView, type SourcesStatus } from '@/components/admin/sources/exam-sources-view';
+import type { EditorDTO } from '@/dto/admin/editor';
+import type { Action } from '@/lib/auth/authorize';
 import * as sm from './student-mocks';
 import * as em from './exam-mocks';
 import { ExamBuilderScreen } from '@/components/exam/builder-screen';
@@ -271,23 +286,42 @@ function historyPage({ state, role, lang }: PreviewCtx) {
   );
 }
 
-/** ADM-07. 'needs-chapter' shows the filtered list (B.1 criterion 3). */
-function questionListPage({ state, role, lang }: PreviewCtx) {
-  const t = getDict(lang);
-  const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
-  if (state === 'forbidden' || !can(user, 'question.edit')) {
-    return <ForbiddenView t={t} neededRole={neededRoleFor('question.edit') as NeededRole} />;
-  }
+/** The staff user for a gallery frame, or the shared 403 page when the role may not open the screen. */
+function staffFrame(c: PreviewCtx, action: Action, as?: Role) {
+  const t = getDict(c.lang);
+  const { user, displayName } = mockUser(as ?? (c.role === 'GUEST' ? 'CONTENT_ADMIN' : c.role));
+  const denied =
+    c.state === 'forbidden' || !can(user, action) ? (
+      <ForbiddenView t={t} neededRole={neededRoleFor(action) as NeededRole} />
+    ) : null;
+  return {
+    t,
+    user,
+    shell: { displayName, roles: user.roles },
+    nav: visibleNav(user, { includeUnbuilt: true }),
+    denied,
+  };
+}
+const listState = (state: string) =>
+  state === 'loading' || state === 'empty' || state === 'error' || state === 'offline'
+    ? state
+    : 'success';
+
+/**
+ * ADM-07. 'needs-chapter' shows the filtered list (B.1 criterion 3), 'selected' the bulk bar, 'read-only' what the
+ * payments Admin sees (view only, P2-S9a).
+ */
+function questionListPage(c: PreviewCtx) {
+  const { state } = c;
+  const f = staffFrame(c, 'question.view', state === 'read-only' ? 'ADMIN' : undefined);
+  if (f.denied) return f.denied;
   const needs = state === 'needs-chapter';
-  const status: QuestionListStatus =
-    state === 'loading' || state === 'empty' || state === 'error' || state === 'offline'
-      ? state
-      : 'success';
+  const status: QuestionListStatus = listState(state);
   return (
     <QuestionListView
-      t={t}
-      user={{ displayName, roles: user.roles }}
-      nav={visibleNav(user, { includeUnbuilt: true })}
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
       status={status}
       items={
         status === 'empty'
@@ -303,7 +337,95 @@ function questionListPage({ state, role, lang }: PreviewCtx) {
           ? '/admin/questions?cursor=0190a000-0000-7000-8000-0000000000ff'
           : null
       }
+      readOnly={!can(f.user, 'question.edit')}
+      canPublish={can(f.user, 'question.publish')}
+      preview={state === 'selected' ? { selected: 2 } : {}}
       referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** ADM-09 and OV-21..OV-26: the editor, optionally on a tab or with a sheet open. */
+function editorPage(
+  c: PreviewCtx,
+  dto: EditorDTO,
+  gallery: EditorGalleryPreview = {},
+  fromReports = false,
+) {
+  const f = staffFrame(c, 'question.edit');
+  if (f.denied) return f.denied;
+  const status: EditorViewStatus =
+    c.state === 'loading' || c.state === 'error' || c.state === 'offline' ? c.state : 'success';
+  return (
+    <QuestionEditorView
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
+      status={status}
+      dto={status === 'loading' || status === 'error' ? null : dto}
+      options={qm.MOCK_FILTER_OPTIONS}
+      sources={cm.MOCK_APPEARANCE_SOURCES}
+      fromReports={fromReports}
+      canPublish={can(f.user, 'question.publish')}
+      canManage={can(f.user, 'question.manage')}
+      preview={dto.type === 'MCQ' ? { html: cm.MOCK_EDITOR_PREVIEW_HTML, ...gallery } : gallery}
+      referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** ADM-12 and OV-27. */
+function duplicatesPage(c: PreviewCtx, preview?: { panel?: 'merge' | 'variant'; pair?: number }) {
+  // 'no-merge' is the Content Editor's view: the "same question" decision needs a Content Admin.
+  const f = staffFrame(c, 'question.edit', c.state === 'no-merge' ? 'CONTENT_EDITOR' : undefined);
+  if (f.denied) return f.denied;
+  const status: DuplicatesStatus = listState(c.state);
+  return (
+    <DuplicatesView
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
+      status={status}
+      pairs={status === 'empty' ? [] : cm.MOCK_PAIRS}
+      openCount={status === 'empty' ? 0 : 7}
+      canMerge={can(f.user, 'question.manage')}
+      moreHref={
+        status === 'success'
+          ? '/admin/duplicates?cursor=0190a000-0000-7000-8000-0000000000ff'
+          : null
+      }
+      referenceId={REFERENCE_ID}
+      {...(preview ? { preview } : {})}
+    />
+  );
+}
+
+/** ADM-11 and OV-28: Content Admin and Super Admin only. */
+function sourcesPage(
+  c: PreviewCtx,
+  wizard?: Parameters<typeof ExamSourcesView>[0]['preview'],
+  form?: Parameters<typeof ExamSourcesView>[0]['galleryForm'],
+) {
+  const f = staffFrame(c, 'academic.manage');
+  if (f.denied) return f.denied;
+  const status: SourcesStatus = listState(c.state);
+  return (
+    <ExamSourcesView
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
+      status={status}
+      rows={status === 'empty' ? [] : cm.MOCK_SOURCE_ROWS}
+      filters={c.state === 'filtered' ? { year: 2024, incomplete: true } : {}}
+      options={cm.MOCK_SOURCE_OPTIONS}
+      moreHref={
+        status === 'success'
+          ? '/admin/exam-sources?cursor=0190a000-0000-7000-8000-0000000000ff'
+          : null
+      }
+      referenceId={REFERENCE_ID}
+      {...(wizard ? { preview: wizard } : {})}
+      {...(form ? { galleryForm: form } : {})}
     />
   );
 }
@@ -779,6 +901,7 @@ export const ENTRIES: readonly Entry[] = [
     title: 'ADM-01 Admin home',
     route: '/admin',
     usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
     states: ['success', 'loading', 'error', 'offline'],
     render: ({ state, role, lang }) => {
       const { user, displayName } = mockUser(role === 'GUEST' ? 'CONTENT_ADMIN' : role);
@@ -791,6 +914,13 @@ export const ENTRIES: readonly Entry[] = [
           nav={visibleNav(user, opts)}
           status={state as AdminHomeStatus}
           showImport={canStartImport(user, opts)}
+          dashboard={
+            !can(user, 'question.view')
+              ? null
+              : !can(user, 'payment.review') && !can(user, 'question.manage')
+                ? cm.MOCK_DASHBOARD_EDITOR
+                : cm.MOCK_DASHBOARD
+          }
           referenceId={REFERENCE_ID}
         />
       );
@@ -883,7 +1013,18 @@ export const ENTRIES: readonly Entry[] = [
     title: 'ADM-07 Question list',
     route: '/admin/questions',
     usesRole: true,
-    states: ['success', 'needs-chapter', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    defaultRole: 'CONTENT_ADMIN',
+    states: [
+      'success',
+      'selected',
+      'needs-chapter',
+      'read-only',
+      'loading',
+      'empty',
+      'error',
+      'offline',
+      'forbidden',
+    ],
     render: (c) => questionListPage(c),
   },
   {
@@ -905,6 +1046,224 @@ export const ENTRIES: readonly Entry[] = [
       'forbidden',
     ],
     render: (c) => questionPreviewPage(c),
+  },
+  {
+    id: 'adm-09',
+    title: 'ADM-09 Question editor',
+    route: '/admin/questions/[publicCode]/edit',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['mcq', 'cq', 'from-reports', 'conflict', 'loading', 'error', 'offline', 'forbidden'],
+    render: (c) =>
+      editorPage(
+        c,
+        c.state === 'cq' ? cm.MOCK_EDITOR_CQ : cm.MOCK_EDITOR_MCQ,
+        c.state === 'conflict' ? { overlay: 'conflict' } : {},
+        c.state === 'from-reports',
+      ),
+  },
+  {
+    id: 'adm-10',
+    title: 'ADM-10 New question',
+    route: '/admin/questions/new',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['mcq', 'cq', 'passage', 'error', 'offline', 'forbidden'],
+    render: (c) => {
+      const f = staffFrame(c, 'question.edit');
+      if (f.denied) return f.denied;
+      return (
+        <NewQuestionView
+          t={f.t}
+          user={f.shell}
+          nav={f.nav}
+          options={qm.MOCK_FILTER_OPTIONS}
+          offline={c.state === 'offline'}
+          preview={{
+            kind: c.state === 'cq' ? 'CQ' : 'MCQ',
+            ...(c.state === 'passage' ? { passage: 'new' as const } : {}),
+            ...(c.state === 'error' ? { error: true } : {}),
+          }}
+        />
+      );
+    },
+  },
+  {
+    id: 'adm-11',
+    title: 'ADM-11 Exam sources',
+    route: '/admin/exam-sources',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: [
+      'success',
+      'filtered',
+      'form-create',
+      'form-edit',
+      'form-error',
+      'loading',
+      'empty',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+    render: (c) =>
+      c.state === 'form-create'
+        ? sourcesPage({ ...c, state: 'success' }, undefined, { mode: 'create' })
+        : c.state === 'form-edit'
+          ? sourcesPage({ ...c, state: 'success' }, undefined, { mode: 'edit' })
+          : c.state === 'form-error'
+            ? sourcesPage({ ...c, state: 'success' }, undefined, { mode: 'create', error: true })
+            : sourcesPage(c),
+  },
+  {
+    id: 'adm-12',
+    title: 'ADM-12 Duplicate review',
+    route: '/admin/duplicates',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['success', 'no-merge', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => duplicatesPage(c),
+  },
+  {
+    id: 'adm-13',
+    title: 'ADM-13 Bulk actions',
+    route: '/admin/bulk-actions',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => {
+      const f = staffFrame(c, 'question.edit');
+      if (f.denied) return f.denied;
+      const status: BulkPageStatus = listState(c.state);
+      return (
+        <BulkActionsView
+          t={f.t}
+          user={f.shell}
+          nav={f.nav}
+          status={status}
+          rows={status === 'empty' ? [] : cm.MOCK_BULK_ROWS}
+          now={cm.MOCK_BULK_NOW}
+          referenceId={REFERENCE_ID}
+        />
+      );
+    },
+  },
+  {
+    id: 'ov-21',
+    title: 'OV-21 Save as new version',
+    route: '/admin/questions/[publicCode]/edit (dialog)',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['open', 'draft'],
+    render: (c) =>
+      c.state === 'draft'
+        ? editorPage(c, cm.MOCK_EDITOR_CQ, { overlay: 'save' })
+        : editorPage(c, cm.MOCK_EDITOR_MCQ, { overlay: 'save' }, true),
+  },
+  {
+    id: 'ov-22',
+    title: 'OV-22 Answer key is changing',
+    route: '/admin/questions/[publicCode]/edit (dialog)',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['impact', 'no-impact'],
+    render: (c) =>
+      editorPage(c, cm.MOCK_EDITOR_MCQ, {
+        overlay: 'key',
+        keyImpact: c.state === 'no-impact' ? 0 : 4,
+      }),
+  },
+  {
+    id: 'ov-23',
+    title: 'OV-23 Versions: compare and restore',
+    route: '/admin/questions/[publicCode]/edit (dialog)',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['diff', 'restore', 'restore-key-change'],
+    render: (c) =>
+      editorPage(c, cm.MOCK_EDITOR_MCQ, {
+        tab: 'versions',
+        versions:
+          c.state === 'diff'
+            ? { diff: { from: 2, diff: cm.MOCK_DIFF } }
+            : c.state === 'restore'
+              ? { restore: 2 }
+              : { restore: 2, keyImpact: 3 },
+      }),
+  },
+  {
+    id: 'ov-24',
+    title: 'OV-24 Chapter and topic mappings',
+    route: '/admin/questions/[publicCode]/edit (tab)',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['list', 'none'],
+    render: (c) =>
+      editorPage(
+        c,
+        c.state === 'none' ? { ...cm.MOCK_EDITOR_MCQ, mappings: [] } : cm.MOCK_EDITOR_MCQ,
+        { tab: 'mappings' },
+      ),
+  },
+  {
+    id: 'ov-25',
+    title: 'OV-25 Where it appeared',
+    route: '/admin/questions/[publicCode]/edit (tab)',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['list', 'none'],
+    render: (c) =>
+      editorPage(
+        c,
+        c.state === 'none' ? { ...cm.MOCK_EDITOR_MCQ, appearances: [] } : cm.MOCK_EDITOR_MCQ,
+        { tab: 'appearances' },
+      ),
+  },
+  {
+    id: 'ov-26',
+    title: 'OV-26 Variation family',
+    route: '/admin/questions/[publicCode]/edit (tab)',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['member', 'none'],
+    render: (c) =>
+      editorPage(
+        c,
+        c.state === 'none' ? { ...cm.MOCK_EDITOR_MCQ, family: null } : cm.MOCK_EDITOR_MCQ,
+        { tab: 'family' },
+      ),
+  },
+  {
+    id: 'ov-27',
+    title: 'OV-27 Merge or link duplicates',
+    route: '/admin/duplicates (dialog)',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['merge', 'merge-blocked', 'variant'],
+    render: (c) =>
+      duplicatesPage(
+        { ...c, state: 'success' },
+        c.state === 'variant'
+          ? { panel: 'variant' }
+          : { panel: 'merge', pair: c.state === 'merge-blocked' ? 1 : 0 },
+      ),
+  },
+  {
+    id: 'ov-28',
+    title: 'OV-28 Create papers for a new year',
+    route: '/admin/exam-sources (dialog)',
+    usesRole: true,
+    defaultRole: 'CONTENT_ADMIN',
+    states: ['form', 'preview', 'done', 'error'],
+    render: (c) =>
+      sourcesPage(
+        { ...c, state: 'success' },
+        c.state === 'preview'
+          ? { step: 'preview', plan: cm.MOCK_WIZARD_PLAN }
+          : c.state === 'done'
+            ? { step: 'done', created: { ok: true, created: 5, skipped: [] } }
+            : { step: 'form', ...(c.state === 'error' ? { error: true } : {}) },
+      ),
   },
   {
     id: 'ov-01',

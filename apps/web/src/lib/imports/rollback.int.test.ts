@@ -48,6 +48,7 @@ const ROLLBACK_INTERNAL_TABLES: readonly string[] = [
   'QuestionFamily', // representativeQuestionId, reassigned by release_family_member()
   'QuestionAppearance', // checked below
   'ImportRow', // ON DELETE SET NULL: the report keeps its own copy
+  'DuplicatePair', // ON DELETE CASCADE (0018): a suggestion about two questions goes with either of them
   'Question', // currentVersionId / the question row itself
 ];
 

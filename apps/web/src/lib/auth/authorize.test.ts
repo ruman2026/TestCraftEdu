@@ -66,9 +66,32 @@ describe('authorize: PRD C.0 matrix, one role at a time', () => {
       'exam.attempt',
       'question.hide',
       'exam.manage',
+      'question.view',
+      'question.manage',
     ];
     for (const a of Object.keys(ACTIONS) as Action[])
       expect(covered.has(a) || extra.includes(a)).toBe(true);
+  });
+});
+
+describe('authorize: P2-S9a content-admin actions (UI inventory ADM-07, ADM-12, OV-27)', () => {
+  // S T E C A X
+  const CELLS: Record<'question.view' | 'question.manage', string> = {
+    'question.view': '001111', // every staff role; Admin is read-only (it has no `question.edit`)
+    'question.manage': '000101', // Content Admin and Super Admin
+  };
+  for (const [action, cells] of Object.entries(CELLS) as [keyof typeof CELLS, string][])
+    COLS.forEach((role, i) => {
+      it(`${action} / ${role}: ${cells[i] === '1' ? 'allowed' : 'forbidden'}`, () => {
+        expect(authorize(user([role]), action).ok).toBe(cells[i] === '1');
+      });
+    });
+
+  it('Admin may list questions but not edit or publish them', () => {
+    const admin = user(['ADMIN']);
+    expect(authorize(admin, 'question.view').ok).toBe(true);
+    expect(authorize(admin, 'question.edit').ok).toBe(false);
+    expect(authorize(admin, 'question.publish').ok).toBe(false);
   });
 });
 

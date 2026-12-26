@@ -1,5 +1,5 @@
 import type { Tx } from '@/lib/academic/nodes';
-import { authorize, type Action } from '@/lib/auth/authorize';
+import { authorize, type Action, type AuthUser } from '@/lib/auth/authorize';
 import { DomainError } from '@/lib/auth/errors';
 import type { QuestionActor } from './service';
 
@@ -56,4 +56,14 @@ export async function subjectIdOfChapter(tx: Tx, chapterId: string): Promise<str
     select: { paper: { select: { subjectId: true } } },
   });
   return c?.paper.subjectId ?? null;
+}
+
+/**
+ * The subjects a list may show for this viewer, or `null` for "all". Mirrors `authorize`: Content Admin, Admin and
+ * Super Admin are never scoped; a Content Editor with assignments sees their subjects plus unmapped questions.
+ */
+export function listScopeSubjectIds(user: AuthUser): string[] | null {
+  if (user.roles.some((r) => r === 'CONTENT_ADMIN' || r === 'ADMIN' || r === 'SUPER_ADMIN'))
+    return null;
+  return user.editorSubjectIds.length > 0 ? [...user.editorSubjectIds] : null;
 }

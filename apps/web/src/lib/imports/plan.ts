@@ -798,15 +798,15 @@ async function nearDuplicate(
   const text = rv.prepared.searchText;
   if (text.length < 20) return;
   const ids = [...subjectIds];
-  const rows = await ctx.db.$queryRaw<Array<{ publicCode: string; sim: number }>>`
-    SELECT q."publicCode" AS "publicCode", similarity(s."searchText", ${text}) AS sim
+  const rows = await ctx.db.$queryRaw<Array<{ id: string; publicCode: string; sim: number }>>`
+    SELECT q.id AS id, q."publicCode" AS "publicCode", similarity(s."searchText", ${text}) AS sim
     FROM "QuestionSearch" s JOIN "Question" q ON q.id = s."questionId"
     WHERE s."subjectIds" && ${ids}::uuid[]
       AND s."searchText" % ${text}
       AND q."importKey" IS DISTINCT FROM ${rec.importKey}
     ORDER BY sim DESC LIMIT 1`;
   const top = rows[0];
-  if (top && top.sim >= NEAR_DUPLICATE_THRESHOLD)
+  if (top && top.sim >= NEAR_DUPLICATE_THRESHOLD) {
     plan.messages.push(
       warn(
         'NEAR_DUPLICATE',
@@ -814,4 +814,6 @@ async function nearDuplicate(
         `looks similar (${Math.round(top.sim * 100)}%) to ${top.publicCode}`,
       ),
     );
+    plan.nearDuplicate = { questionId: top.id, similarity: Number(top.sim) };
+  }
 }

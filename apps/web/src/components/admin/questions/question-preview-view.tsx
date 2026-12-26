@@ -9,7 +9,7 @@ import { useOnline } from '@/lib/use-online';
 import { AdminShell, type ShellUser } from '@/components/layout/admin-shell';
 import { QuestionView } from '@/components/question/question-view';
 import { Banner } from '@/components/ui/banner';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import { ChevronRightIcon } from '@/components/ui/icons';
 import { ErrorState } from '@/components/ui/messages';
@@ -277,6 +277,12 @@ export function QuestionPreviewView({
               <span className="num text-caption text-ink-muted">
                 {fmt(p.version, { n: formatCount(question.versionNo, lang) })}
               </span>
+              <Link
+                href={`/admin/questions/${question.publicCode}/edit`}
+                className={buttonClass('secondary')}
+              >
+                {t.contentAdmin.list.edit}
+              </Link>
             </>
           )}
         </div>

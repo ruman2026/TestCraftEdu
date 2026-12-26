@@ -79,6 +79,11 @@ export interface RecordPlan {
   mappings: ResolvedMapping[];
   appearances: ResolvedAppearance[];
   family: ResolvedFamily | null;
+  /**
+   * The closest existing question when the stem is near-identical (E.7, similarity >= 0.85, same subject). The warning
+   * message names it in words; this carries it structurally so the commit can file the pair for ADM-12 (PRD J.7).
+   */
+  nearDuplicate?: { questionId: string; similarity: number };
 }
 
 export const hasError = (m: readonly ImportMessage[]): boolean =>

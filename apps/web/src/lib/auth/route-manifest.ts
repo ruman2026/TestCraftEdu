@@ -96,8 +96,13 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/admin/imports/[batchId]', kind: 'page', action: 'import.run' }, // ADM-06
   { path: '/api/admin/imports', kind: 'api', action: 'import.run' }, // upload (POST)
   { path: '/api/admin/imports/[batchId]/failed-rows', kind: 'api', action: 'import.run' },
-  { path: '/admin/questions', kind: 'page', action: 'question.edit' }, // ADM-07
+  { path: '/admin/questions', kind: 'page', action: 'question.view' }, // ADM-07 (Admin reads; content roles edit, P2-S9a)
+  { path: '/admin/questions/new', kind: 'page', action: 'question.edit' }, // ADM-10 (P2-S9a)
   { path: '/admin/questions/[publicCode]', kind: 'page', action: 'question.edit' }, // ADM-08
+  { path: '/admin/questions/[publicCode]/edit', kind: 'page', action: 'question.edit' }, // ADM-09 (+ OV-21..OV-26)
+  { path: '/admin/exam-sources', kind: 'page', action: 'academic.manage' }, // ADM-11 (+ OV-28)
+  { path: '/admin/duplicates', kind: 'page', action: 'question.edit' }, // ADM-12 (+ OV-27; merge: question.manage)
+  { path: '/admin/bulk-actions', kind: 'page', action: 'question.edit' }, // ADM-13
   { path: '/media/[...key]', kind: 'api', action: 'question.edit' }, // question images (admin until R2)
 ];
 

@@ -60,7 +60,17 @@ const SCREENS: Shot[] = [
   { entry: 'adm-03', states: ['success', 'loading', 'error', 'offline', 'forbidden'] },
   {
     entry: 'adm-07',
-    states: ['success', 'needs-chapter', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    states: [
+      'success',
+      'selected',
+      'needs-chapter',
+      'read-only',
+      'loading',
+      'empty',
+      'error',
+      'offline',
+      'forbidden',
+    ],
   },
   {
     entry: 'adm-08',
@@ -78,6 +88,40 @@ const SCREENS: Shot[] = [
       'forbidden',
     ],
   },
+  // P2-S9a: content admin core.
+  {
+    entry: 'adm-09',
+    states: ['mcq', 'cq', 'from-reports', 'conflict', 'loading', 'error', 'offline', 'forbidden'],
+  },
+  { entry: 'adm-10', states: ['mcq', 'cq', 'passage', 'error', 'offline', 'forbidden'] },
+  {
+    entry: 'adm-11',
+    states: [
+      'success',
+      'filtered',
+      'form-create',
+      'form-edit',
+      'form-error',
+      'loading',
+      'empty',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+  },
+  {
+    entry: 'adm-12',
+    states: ['success', 'no-merge', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+  },
+  { entry: 'adm-13', states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'] },
+  { entry: 'ov-21', states: ['open', 'draft'] },
+  { entry: 'ov-22', states: ['impact', 'no-impact'] },
+  { entry: 'ov-23', states: ['diff', 'restore', 'restore-key-change'] },
+  { entry: 'ov-24', states: ['list', 'none'] },
+  { entry: 'ov-25', states: ['list', 'none'] },
+  { entry: 'ov-26', states: ['member', 'none'] },
+  { entry: 'ov-27', states: ['merge', 'merge-blocked', 'variant'] },
+  { entry: 'ov-28', states: ['form', 'preview', 'done', 'error'] },
   {
     entry: 'ov-01',
     states: [
@@ -366,6 +410,11 @@ const SCREENS: Shot[] = [
 ];
 /** Overlay entries must actually open their dialog (a screenshot of a closed overlay proves nothing). */
 const OVERLAYS = new Set([
+  'ov-21',
+  'ov-22',
+  'ov-23',
+  'ov-27',
+  'ov-28',
   'ov-01',
   'ov-02',
   'ov-03',
@@ -437,6 +486,14 @@ for (const entry of [
   'adm-01',
   'adm-02',
   'adm-03',
+  'adm-07',
+  'adm-09',
+  'adm-11',
+  'adm-12',
+  'adm-13',
+  'ov-21',
+  'ov-27',
+  'ov-28',
   'ov-01',
   'sys-03',
   'adm-04',
@@ -670,4 +727,83 @@ test('stu-06 grid: "জমা দাও" opens OV-16 and it stays open', async (
   );
   expect(sheets.find((d) => d.confirm)?.open, 'OV-16 is open').toBe(true);
   expect(sheets.find((d) => d.grid)?.open, 'OV-15 is closed').toBe(false);
+});
+
+// P2-S9a: who sees what. Admin reads ADM-07 but cannot edit; ADM-11 is Content Admin / Super Admin only.
+for (const [entry, roles] of [
+  ['adm-07', ['CONTENT_EDITOR', 'ADMIN', 'STUDENT']],
+  ['adm-09', ['CONTENT_EDITOR', 'ADMIN']],
+  ['adm-11', ['CONTENT_ADMIN', 'SUPER_ADMIN', 'CONTENT_EDITOR', 'ADMIN']],
+  ['adm-12', ['CONTENT_ADMIN', 'CONTENT_EDITOR', 'ADMIN']],
+] as const) {
+  for (const role of roles) {
+    test(`${entry} 360 role ${role}`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS['360']);
+      await page.goto(`/_preview/frame/${entry}?role=${role}`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({
+        path: path.join(OUT, `${entry}-360-role-${role}.png`),
+        fullPage: true,
+      });
+    });
+  }
+}
+
+test('adm-07: J and K move the highlighted row, X selects it and the bulk bar appears', async ({
+  page,
+}) => {
+  await page.setViewportSize(VIEWPORTS['1280']);
+  await page.goto('/_preview/frame/adm-07?state=success&lang=en');
+  await page.evaluate(() => document.fonts.ready);
+  await page.keyboard.press('j');
+  await page.keyboard.press('x');
+  await expect(page.locator('tr[aria-current="true"]')).toHaveCount(1);
+  await expect(page.getByRole('toolbar')).toBeVisible();
+  await page.keyboard.press('j');
+  await page.keyboard.press('k'); // back on the first row
+  await page.keyboard.press('x'); // deselect it
+  await expect(page.getByRole('toolbar')).toHaveCount(0);
+});
+
+test('adm-07 read-only: no selection boxes and no bulk bar', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['1280']);
+  await page.goto('/_preview/frame/adm-07?state=read-only&lang=en');
+  await expect(page.locator('input[type="checkbox"][aria-label^="Select"]')).toHaveCount(0);
+  await page.keyboard.press('j');
+  await page.keyboard.press('x');
+  await expect(page.getByRole('toolbar')).toHaveCount(0);
+});
+
+test('adm-09: typing in the editor flags unsaved changes', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['1280']);
+  await page.goto('/_preview/frame/adm-09?state=mcq&lang=en');
+  await page.evaluate(() => document.fonts.ready);
+  const stem = page.getByLabel('Stem');
+  await stem.fill('changed stem');
+  await expect(page.getByText('You have unsaved changes')).toBeVisible();
+});
+
+test('adm-11: the single-paper form hides the set code for board papers', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['1280']);
+  await page.goto('/_preview/frame/adm-11?state=form-create&lang=en');
+  await page.evaluate(() => document.fonts.ready);
+  const dialog = page.getByRole('dialog', { name: 'New paper' });
+  await expect(dialog).toBeVisible();
+  // A board paper is one canonical source: no set or unit code is offered (board_paper_no_set).
+  await expect(dialog.getByLabel('Set code (optional)')).toHaveCount(0);
+  await dialog.getByLabel('Exam type').selectOption('ADMISSION');
+  await expect(dialog.getByLabel('Set code (optional)')).toBeVisible();
+  await dialog.getByLabel('Exam type').selectOption('HSC_BOARD');
+  await expect(dialog.getByLabel('Set code (optional)')).toHaveCount(0);
+});
+
+test('adm-11: editing a paper shows its identity read-only', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/adm-11?state=form-edit&lang=en');
+  await page.evaluate(() => document.fonts.ready);
+  const dialog = page.getByRole('dialog', { name: 'Edit paper details' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('cannot be changed here')).toBeVisible();
+  await expect(dialog.getByLabel('Set code (optional)')).toHaveCount(0);
+  await expect(dialog.getByLabel('Expected number of questions (optional)')).toBeVisible();
 });

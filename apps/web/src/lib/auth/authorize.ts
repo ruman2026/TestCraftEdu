@@ -50,6 +50,12 @@ export const ACTIONS = {
   'payment.submit': { roles: ['STUDENT', 'TEACHER'] },
   'paper.build': { roles: ['TEACHER', 'SUPER_ADMIN'] },
   'question.edit': { roles: ['CONTENT_EDITOR', 'CONTENT_ADMIN', 'SUPER_ADMIN'] },
+  // P2-S9a (UI inventory ADM-07: "Admin read-only in Phase 2 for reports context"): list questions without being able to
+  // change them. Admin gets nothing else of the content screens; `question.edit` stays Editor / Content Admin / Super Admin.
+  'question.view': { roles: STAFF },
+  // P2-S9a (UI inventory ADM-12, OV-27, ADM-09 `examOnly`, ADM-13; PRD J.13 "Content Admin: merge"): the Content Admin tier of
+  // question work: merge two questions, flip `examOnly`, see and undo other members' bulk actions.
+  'question.manage': { roles: ['CONTENT_ADMIN', 'SUPER_ADMIN'] },
   'question.publish': { roles: ['CONTENT_EDITOR', 'CONTENT_ADMIN', 'SUPER_ADMIN'] },
   'import.run': { roles: ['CONTENT_ADMIN', 'SUPER_ADMIN'] },
   'academic.manage': { roles: ['CONTENT_ADMIN', 'SUPER_ADMIN'] },

@@ -72,8 +72,19 @@ function whereOf(f: QuestionListFilters): Prisma.QuestionWhereInput {
     { ownerTeacherId: null, currentVersionId: { not: null } },
   ];
   if (f.type) and.push({ type: f.type });
+  if (f.status) and.push({ status: f.status });
+  if (f.examOnly !== undefined) and.push({ examOnly: f.examOnly });
+  if (f.rights) and.push({ rightsStatus: f.rights });
+  if (f.scopeSubjectIds && f.scopeSubjectIds.length > 0)
+    and.push({
+      OR: [
+        { mappings: { none: {} } },
+        { mappings: { some: { chapter: { paper: { subjectId: { in: f.scopeSubjectIds } } } } } },
+      ],
+    });
   if (f.triage) and.push({ currentVersion: { is: { aiTriage: f.triage } } });
   if (f.needsChapter) and.push({ mappings: { none: {} } });
+  else if (f.topicId) and.push({ mappings: { some: { topicId: f.topicId } } });
   else if (f.chapterId) and.push({ mappings: { some: { chapterId: f.chapterId } } });
   else if (f.paperId) and.push({ mappings: { some: { chapter: { paperId: f.paperId } } } });
   else if (f.subject)
@@ -106,7 +117,10 @@ export async function loadQuestionList(
   });
 }
 
-export async function loadFilterOptions(prisma: PrismaClient): Promise<FilterOptionsDTO> {
+export async function loadFilterOptions(
+  prisma: PrismaClient,
+  opts: { topics?: boolean } = {},
+): Promise<FilterOptionsDTO> {
   const subjects = await prisma.subject.findMany({
     where: { status: { not: 'ARCHIVED' } },
     orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
@@ -122,7 +136,19 @@ export async function loadFilterOptions(prisma: PrismaClient): Promise<FilterOpt
           chapters: {
             where: { status: { not: 'ARCHIVED' } },
             orderBy: [{ sortOrder: 'asc' }, { chapterNo: 'asc' }],
-            select: { id: true, nameBn: true },
+            select: {
+              id: true,
+              nameBn: true,
+              ...(opts.topics
+                ? {
+                    topics: {
+                      where: { status: { not: 'ARCHIVED' } },
+                      orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }],
+                      select: { id: true, nameBn: true },
+                    },
+                  }
+                : {}),
+            },
           },
         },
       },
@@ -136,6 +162,19 @@ export async function loadFilterOptions(prisma: PrismaClient): Promise<FilterOpt
     chapters: subjects.flatMap((s) =>
       s.papers.flatMap((p) =>
         p.chapters.map((c) => ({ id: c.id, paperId: p.id, nameBn: c.nameBn })),
+      ),
+    ),
+    topics: subjects.flatMap((s) =>
+      s.papers.flatMap((p) =>
+        p.chapters.flatMap((c) =>
+          'topics' in c && Array.isArray(c.topics)
+            ? (c.topics as Array<{ id: string; nameBn: string }>).map((t) => ({
+                id: t.id,
+                chapterId: c.id,
+                nameBn: t.nameBn,
+              }))
+            : [],
+        ),
       ),
     ),
   };

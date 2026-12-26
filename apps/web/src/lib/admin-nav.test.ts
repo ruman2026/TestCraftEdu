@@ -15,13 +15,22 @@ const keys = (roles: Role[], includeUnbuilt = true) =>
 
 describe('admin nav (ADM-01, B.1 criterion 9)', () => {
   it('Content Editor sees no import or academic entries; Content Admin sees them', () => {
-    expect(keys(['CONTENT_EDITOR'])).toEqual(['home', 'questions', 'reports']);
+    expect(keys(['CONTENT_EDITOR'])).toEqual([
+      'home',
+      'questions',
+      'duplicates',
+      'bulkActions',
+      'reports',
+    ]);
     expect(keys(['CONTENT_ADMIN'])).toEqual([
       'home',
       'academic',
       'examBodies',
+      'examSources',
       'imports',
       'questions',
+      'duplicates',
+      'bulkActions',
       'reports',
       'modelTests',
     ]);
@@ -29,9 +38,10 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
   it('a student sees nothing (they never reach /admin)', () => {
     expect(keys(['STUDENT'])).toEqual([]);
   });
-  it('Admin (payments role) sees Home, Reports, Model tests, Payments, Plans and Receiving accounts', () => {
+  it('Admin (payments role) sees Home, the read-only question list, Reports, Model tests, Payments, Plans and Receiving accounts', () => {
     expect(keys(['ADMIN'])).toEqual([
       'home',
+      'questions', // question.view: read-only, no edit/duplicates/bulk entries (P2-S9a)
       'reports',
       'modelTests',
       'payments',
@@ -42,13 +52,16 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
     expect(keys(['CONTENT_ADMIN'])).not.toContain('payments');
     expect(keys(['CONTENT_EDITOR'])).not.toContain('plans');
   });
-  it('production hides unbuilt screens: Home, P1-S3, P1-S6 imports, the P1-S8 question list and the P2-S5 reports queue exist so far', () => {
+  it('production hides unbuilt screens: every listed screen exists as of P2-S9a', () => {
     expect(keys(['SUPER_ADMIN'], false)).toEqual([
       'home',
       'academic',
       'examBodies',
+      'examSources',
       'imports',
       'questions',
+      'duplicates',
+      'bulkActions',
       'reports',
       'modelTests',
       'payments',
@@ -59,13 +72,22 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
       'home',
       'academic',
       'examBodies',
+      'examSources',
       'imports',
       'questions',
+      'duplicates',
+      'bulkActions',
       'reports',
       'modelTests',
     ]);
-    // A Content Editor reads questions (question.edit) but cannot open import or academic screens (B.1 criterion 9).
-    expect(keys(['CONTENT_EDITOR'], false)).toEqual(['home', 'questions', 'reports']);
+    // A Content Editor works questions but cannot open import, academic or exam-source screens (B.1 criterion 9).
+    expect(keys(['CONTENT_EDITOR'], false)).toEqual([
+      'home',
+      'questions',
+      'duplicates',
+      'bulkActions',
+      'reports',
+    ]);
     expect(canStartImport(u(['CONTENT_ADMIN']))).toBe(true);
     expect(canStartImport(u(['CONTENT_EDITOR']))).toBe(false);
     expect(canStartImport(u(['CONTENT_ADMIN']), { includeUnbuilt: true })).toBe(true);
