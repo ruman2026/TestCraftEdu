@@ -425,7 +425,7 @@ describe('first-time-only offers (P2-S10a)', () => {
     });
   });
 
-  it('an ACTIVE paid entitlement counts even without a payment row; a free grant and a REVERSED payment do not', async () => {
+  it('any prior paid entitlement counts even without a payment row, and so does a REVERSED payment; a free grant does not', async () => {
     await makeOffer();
     const granted = await makeUser(prisma, { roles: ['STUDENT'] });
     await prisma.user.update({ where: { id: granted.id }, data: { emailVerified: true } });
@@ -466,7 +466,11 @@ describe('first-time-only offers (P2-S10a)', () => {
       trxId: '4GH2KX4LQ6',
     });
     await setStatus((old as { body: { id: string } }).body.id, 'REVERSED');
-    expect(await submit(reversed, { trxId: '3JK2KX4LQ7' })).toMatchObject({ status: 201 });
+    // a refund does not make the student a first-time buyer again
+    expect(await submit(reversed, { trxId: '3JK2KX4LQ7' })).toEqual({
+      status: 409,
+      code: 'FIRST_TIME_ONLY',
+    });
   });
 
   it('one first-time payment waits for review at a time; the same pending transaction can still be resent', async () => {

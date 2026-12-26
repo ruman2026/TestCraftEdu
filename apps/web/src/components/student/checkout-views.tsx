@@ -41,6 +41,7 @@ export type CheckoutPreview = {
     | 'duplicate'
     | 'pending-cap'
     | 'rate-limited'
+    | 'first-time'
     | 'submitting';
   delayMs?: number;
   verify?: VerifyPhase;
@@ -129,7 +130,9 @@ export function CheckoutScreen({
         ? 'pending-cap'
         : pv === 'rate-limited'
           ? 'rate-limited'
-          : null,
+          : pv === 'first-time'
+            ? 'first-time'
+            : null,
   );
   const [busy, setBusy] = useState(pv === 'submitting');
   const [done, setDone] = useState(pv === 'done');

@@ -17,7 +17,7 @@ import { useStudent } from './student-context';
 
 // PUB-14 `/pricing` (PRD I.1, I.2, K.7; UI_PAGE_INVENTORY PUB-14). The HTML is the same for everyone (public, cached):
 // plans, prices and limits come from the plan rows. A guest who presses "প্রিমিয়াম নাও" gets the OV-10 sheet; a signed-in
-// student goes straight to STU-16. The honest line "সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি" is always on the page.
+// student goes straight to STU-16. The honest line (MCQ answers and explanations are always free; scoped to MCQ in P2-S10a, CQ answers are Premium on gated chapters) is always on the page.
 
 export type PricingPreview = {
   state?: 'loading' | 'offline' | 'error';

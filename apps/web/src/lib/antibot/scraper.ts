@@ -1,5 +1,9 @@
 import { LruTtlCache } from '../lru';
 
+// PREMISE: Question.publicCode is random (generatePublicCode, crypto.randomInt), never sequential or time-ordered, so listing
+// order and import order do not correlate with code order. antibot.test.ts pins this with the real generator. If the code
+// format ever changes, revisit the walk detector first.
+//
 // Scraping signals (PRD L.4): a very high number of distinct questions viewed by one account in a day, and a walk through
 // the question-code space. Both are in-process (single app instance) and bounded. They only DECIDE; flagging and
 // throttling are in `fair-use.ts`. No automatic ban.

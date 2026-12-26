@@ -1718,11 +1718,17 @@ export const ENTRIES: readonly Entry[] = [
     id: 'pub-11',
     title: 'PUB-11 HSC chapter page',
     route: '/hsc/[subject]/[paper]/[chapter]',
-    states: ['success', 'empty', 'loading-more', 'more-error'],
+    states: ['success', 'locked', 'empty', 'loading-more', 'more-error'],
     render: ({ state, lang }) => (
       <HscChapterPageView
         key={state}
-        page={state === 'empty' ? sm.MOCK_HSC_CHAPTER_EMPTY : sm.MOCK_HSC_CHAPTER}
+        page={
+          state === 'empty'
+            ? sm.MOCK_HSC_CHAPTER_EMPTY
+            : state === 'locked'
+              ? sm.MOCK_HSC_CHAPTER_LOCKED
+              : sm.MOCK_HSC_CHAPTER
+        }
         jsonLd={null}
         preview={{
           loadingMore: state === 'loading-more',
@@ -1997,6 +2003,9 @@ export const ENTRIES: readonly Entry[] = [
       'duplicate',
       'pending-cap',
       'rate-limited',
+      'first-time-used',
+      'first-time-pending',
+      'first-time-refused',
       'submitting',
       'offline',
       'loading',
@@ -2011,7 +2020,7 @@ export const ENTRIES: readonly Entry[] = [
         <CheckoutScreen
           key={state}
           data={
-            state === 'unavailable'
+            state === 'unavailable' || state === 'first-time-used' || state === 'first-time-pending'
               ? null
               : state === 'unverified'
                 ? pm.MOCK_CHECKOUT_UNVERIFIED
@@ -2030,9 +2039,14 @@ export const ENTRIES: readonly Entry[] = [
               state === 'offline' ||
               state === 'loading'
                 ? state
-                : undefined,
+                : state === 'first-time-refused'
+                  ? 'first-time'
+                  : undefined,
             sheet: state === 'unverified',
           }}
+          blocked={
+            state === 'first-time-used' ? 'used' : state === 'first-time-pending' ? 'pending' : null
+          }
         />
       </StudentShell>
     ),
@@ -2059,7 +2073,7 @@ export const ENTRIES: readonly Entry[] = [
     id: 'ov-12',
     title: 'OV-12 Plan limit / upgrade',
     route: '(sheet)',
-    states: ['bookmarks', 'exams', 'mistakes', 'model-test'],
+    states: ['bookmarks', 'exams', 'mistakes', 'model-test', 'practice-checks', 'cq-answers'],
     render: ({ state, lang }) => (
       <StudentShell copy={studentCopyByLang()} lang={lang} pathname="/exams">
         <PlanLimitSheet

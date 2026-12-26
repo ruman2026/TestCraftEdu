@@ -1440,7 +1440,7 @@ export const en: Dict = {
         },
         MODEL_TEST_ACCESS: {
           title: 'This is a Premium model test',
-          body: 'Premium is needed to take this model test. Correct answers and explanations are always free.',
+          body: 'Premium is needed to take this model test. Correct answers and explanations of multiple-choice questions are always free.',
         },
         PRACTICE_CHECKS_PER_DAY: {
           title: 'Today’s answer checks are used up',
@@ -1454,8 +1454,8 @@ export const en: Dict = {
       pricing: {
         title: 'Plans and prices',
         description:
-          'Free and Premium plans compared. Correct answers and explanations are always free.',
-        honest: 'Correct answers and explanations are always free',
+          'Free and Premium plans compared. Correct answers and explanations of multiple-choice questions are always free.',
+        honest: 'Correct answers and explanations of multiple-choice questions are always free',
         buy: 'Get Premium',
         free: 'Free',
         days: '{n} days',

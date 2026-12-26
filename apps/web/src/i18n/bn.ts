@@ -1442,7 +1442,7 @@ export const bn = {
         },
         MODEL_TEST_ACCESS: {
           title: 'এটা প্রিমিয়াম মডেল টেস্ট', // DRAFT
-          body: 'এই মডেল টেস্ট দিতে প্রিমিয়াম লাগে। সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT
+          body: 'এই মডেল টেস্ট দিতে প্রিমিয়াম লাগে। বহুনির্বাচনি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT (P2-S10a: scoped to MCQ)
         },
         PRACTICE_CHECKS_PER_DAY: {
           title: 'আজকের উত্তর যাচাই শেষ', // DRAFT
@@ -1455,8 +1455,9 @@ export const bn = {
       },
       pricing: {
         title: 'প্ল্যান ও দাম', // DRAFT
-        description: 'ফ্রি আর প্রিমিয়াম প্ল্যানের তুলনা। সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT
-        honest: 'সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি', // DOC (PUB-14)
+        description:
+          'ফ্রি আর প্রিমিয়াম প্ল্যানের তুলনা। বহুনির্বাচনি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT (P2-S10a: scoped to MCQ)
+        honest: 'বহুনির্বাচনি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি', // DRAFT (P2-S10a: was DOC "সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি"; CQ answers are Premium on gated chapters)
         buy: 'প্রিমিয়াম নাও', // DOC (PUB-14)
         free: 'ফ্রি', // DOC (PUB-14 mock)
         days: '{n} দিন', // DOC (PUB-14 mock)

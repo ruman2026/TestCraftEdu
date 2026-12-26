@@ -151,4 +151,6 @@ export const MOCK_LIMITS = {
   exams: limit('EXAMS_PER_DAY', 3, 3),
   mistakes: limit('MISTAKE_PRACTICE_SESSIONS_PER_DAY', 3, 3),
   'model-test': limit('MODEL_TEST_ACCESS', null, 0, 'NOT_INCLUDED'),
+  'practice-checks': limit('PRACTICE_CHECKS_PER_DAY', 20, 20),
+  'cq-answers': limit('CQ_ANSWER_VIEW', null, 0, 'NOT_INCLUDED'),
 } as const;

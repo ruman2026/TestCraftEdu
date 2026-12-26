@@ -1,3 +1,4 @@
+import { generatePublicCode } from '@hsc/db';
 import { describe, expect, it } from 'vitest';
 import { isScraperUserAgent } from './ua-guard';
 import {
@@ -119,6 +120,23 @@ describe('WalkDetector (sequential publicCode walk)', () => {
     for (let i = 0; i < 500; i++) expect(w.observe('u', code(rnd() % 30_000_000))).toBe(false);
     for (let i = 0; i < 20; i++) expect(w.observe('same', code(5))).toBe(false);
     for (let i = 0; i < 20; i++) expect(w.observe('bad', 'nope')).toBe(false);
+  });
+
+  it('a student working down a chapter is not a walk: real generated codes, in displayed order, at any pace', () => {
+    // The detector's premise is that Question.publicCode is random (generatePublicCode, crypto.randomInt), so the order
+    // a chapter is listed in (id order) says nothing about code order. This pins that premise with the real generator:
+    // if codes ever became sequential or time-ordered, this test fails before real students get throttled.
+    const w = new WalkDetector();
+    for (let i = 0; i < 2_000; i++) expect(w.observe('student', generatePublicCode())).toBe(false);
+  });
+
+  it('a fast scripted walk through neighbouring codes is flagged', () => {
+    const w = new WalkDetector();
+    const start = 123_456_789;
+    const hits = Array.from({ length: 30 }, (_, i) => w.observe('bot', code(start + i * 2))).filter(
+      Boolean,
+    );
+    expect(hits.length).toBeGreaterThanOrEqual(3);
   });
 
   it('a step wider than WALK_MAX_STEP breaks the run', () => {

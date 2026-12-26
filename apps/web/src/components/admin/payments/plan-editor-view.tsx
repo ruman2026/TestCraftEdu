@@ -14,6 +14,7 @@ import type { PlanDetailDTO } from '@/dto/admin/payments';
 import { fmt, formatCount, type Dict } from '@/i18n';
 import type { NavItem } from '@/lib/admin-nav';
 import { useOnline } from '@/lib/use-online';
+import { percentOff } from '@/components/student/pricing-views';
 import { PlanStatusChip, termText } from './plans-view';
 import { taka } from './shared';
 
@@ -124,6 +125,8 @@ export function PlanEditorView({
     setV((p) => ({ ...p, [k]: val }));
     setSaved(false);
   };
+  const pp = t.student.plans.pricing;
+  const offPct = free ? 0 : percentOff(v.priceBdt, v.compareAtPriceBdt);
   const limitOf = (k: Feature) => v.limits.find((l) => l.featureKey === k);
   const setLimit = (k: Feature, patch: Partial<Limit>) => {
     setSaved(false);
@@ -490,6 +493,32 @@ export function PlanEditorView({
               <h2 id="preview" className="text-section text-ink">
                 {e.preview}
               </h2>
+              {!free && (offPct > 0 || v.promoBadgeBn?.trim() || v.firstTimeOnly) && (
+                <div
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                  data-testid="offer-preview"
+                >
+                  {v.promoBadgeBn?.trim() && (
+                    <span className="rounded-control bg-brand-tint px-2 py-[2px] text-caption text-brand">
+                      {v.promoBadgeBn.trim()}
+                    </span>
+                  )}
+                  {offPct > 0 && v.compareAtPriceBdt !== null && (
+                    <>
+                      <span className="num text-ui text-ink-muted line-through">
+                        <span className="sr-only">{pp.was} </span>
+                        {taka(t, v.compareAtPriceBdt)}
+                      </span>
+                      <span className="num rounded-control bg-success-tint px-2 py-[2px] text-caption text-success-text">
+                        {fmt(pp.percentOff, { n: formatCount(offPct, 'bn') })}
+                      </span>
+                    </>
+                  )}
+                  {v.firstTimeOnly && (
+                    <span className="text-caption text-ink-muted">{pp.firstTimeNote}</span>
+                  )}
+                </div>
+              )}
               <p className="text-ui text-ink">
                 {v.nameBn || '—'} · {free ? t.adminPlans.list.free : taka(t, v.priceBdt)}
                 {' · '}
