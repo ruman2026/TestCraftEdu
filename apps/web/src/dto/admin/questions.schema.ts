@@ -153,8 +153,23 @@ export const questionListQuerySchema = z.object({
   paper: z.uuid().optional().catch(undefined),
   chapter: z.uuid().optional().catch(undefined),
   needs: z.enum(['1']).optional().catch(undefined),
+  topic: z.uuid().optional().catch(undefined),
   triage: triage.optional().catch(undefined),
   type: z.enum(['MCQ', 'CQ']).optional().catch(undefined),
+  status: status.optional().catch(undefined),
+  /** `examonly=1` shows only exam-only questions, `examonly=0` hides them. */
+  examonly: z.enum(['0', '1']).optional().catch(undefined),
+  rights: z
+    .enum([
+      'UNKNOWN',
+      'ORIGINAL',
+      'OFFICIAL_EXAM_PAPER',
+      'LICENSED',
+      'TEACHER_OWNED',
+      'THIRD_PARTY_UNLICENSED',
+    ])
+    .optional()
+    .catch(undefined),
 });
 
 /** ADM-08 `?v=N`: view an older version. Anything that is not a positive integer means the current one. */

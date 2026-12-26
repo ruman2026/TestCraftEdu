@@ -31,7 +31,8 @@ export type LinkError =
   | 'sort_key_taken'
   | 'version_mismatch'
   | 'section_mismatch'
-  | 'question_archived';
+  | 'question_archived'
+  | 'too_many';
 
 export type LResult<T> =
   ({ ok: true } & T) | { ok: false; error: LinkError; issues?: FieldIssue[] };

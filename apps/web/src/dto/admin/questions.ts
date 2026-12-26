@@ -26,13 +26,31 @@ export interface QuestionListItemDTO {
   chapterLabel: string | null;
 }
 
+export type RightsStatusDTO =
+  | 'UNKNOWN'
+  | 'ORIGINAL'
+  | 'OFFICIAL_EXAM_PAPER'
+  | 'LICENSED'
+  | 'TEACHER_OWNED'
+  | 'THIRD_PARTY_UNLICENSED';
+
 export interface QuestionListFilters {
   subject?: string;
   paperId?: string;
   chapterId?: string;
+  topicId?: string;
   needsChapter?: boolean;
   triage?: TriageDTO;
   type?: QuestionKind;
+  status?: QuestionStatusDTO;
+  /** true = only exam-only questions, false = none of them. */
+  examOnly?: boolean;
+  rights?: RightsStatusDTO;
+  /**
+   * A Content Editor's assigned subjects: the list then shows those subjects' questions plus unmapped ones (PRD C.0).
+   * Never read from the URL; the page derives it from the signed-in user.
+   */
+  scopeSubjectIds?: string[];
 }
 
 export interface QuestionListDTO {
@@ -44,6 +62,8 @@ export interface FilterOptionsDTO {
   subjects: Array<{ code: string; nameBn: string }>;
   papers: Array<{ id: string; subjectCode: string; nameBn: string }>;
   chapters: Array<{ id: string; paperId: string; nameBn: string }>;
+  /** Topics are loaded for the picker; they stay empty where a screen does not need them. */
+  topics: Array<{ id: string; chapterId: string; nameBn: string }>;
 }
 
 export interface McqOptionDTO {

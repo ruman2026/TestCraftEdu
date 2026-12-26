@@ -302,4 +302,11 @@ export const MOCK_FILTER_OPTIONS: FilterOptionsDTO = {
       nameBn: 'রাসায়নিক সাম্য',
     },
   ],
+  topics: [
+    {
+      id: '0190a000-0000-7000-8000-000000000301',
+      chapterId: '0190a000-0000-7000-8000-000000000201',
+      nameBn: 'ভেক্টরের যোজন',
+    },
+  ],
 };
