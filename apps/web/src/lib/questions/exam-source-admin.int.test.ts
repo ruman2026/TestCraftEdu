@@ -48,6 +48,10 @@ describe('bulk create wizard (OV-28)', () => {
     const prev = await previewBulkExamSources(prisma, admin, wizard());
     expect(prev).toMatchObject({ ok: true, plan: { toCreate: 6, existing: 0 } });
     expect(await prisma.examSource.count()).toBe(0); // preview writes nothing
+    // The audit log is append-only and not wiped between runs: count the delta, not the total.
+    const auditBefore = await prisma.auditLog.count({
+      where: { action: 'examsource.bulk_create' },
+    });
     const r = await bulkCreateExamSources(prisma, admin, wizard());
     expect(r).toMatchObject({ ok: true, created: 6, skipped: [] });
     const rows = await prisma.examSource.findMany();
@@ -61,7 +65,9 @@ describe('bulk create wizard (OV-28)', () => {
     expect(rows.every((x) => x.levelId === t.level.id && x.curriculumVersionId === t.cv.id)).toBe(
       true,
     );
-    expect(await prisma.auditLog.count({ where: { action: 'examsource.bulk_create' } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { action: 'examsource.bulk_create' } })).toBe(
+      auditBefore + 1,
+    );
   });
 
   it('skips existing sources, lists them, never edits them, and is idempotent', async () => {
