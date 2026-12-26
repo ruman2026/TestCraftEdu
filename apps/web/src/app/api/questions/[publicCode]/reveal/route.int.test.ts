@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { AuthUser } from '@/lib/auth/authorize';
 import { makeUser } from '@/lib/auth/test-helpers';
 import { prisma, wipe } from '@/lib/imports/test-support';
-import { MARK, buildPublicWorld } from '@/lib/public-test-world';
+import { grantPremiumForTests } from '@/lib/plans/test-support';
+import { MARK, buildPublicWorld, openChapters } from '@/lib/public-test-world';
 
 // PRD K.3, K.7, N.4 #14: the HTTP layer. The database is real; only the session lookup and the Prisma
 // singleton accessor are swapped for the test's own client.
@@ -42,6 +43,7 @@ beforeEach(async () => {
   state.user = null;
   await prisma.guestRevealCounter.deleteMany();
   await prisma.appSetting.deleteMany();
+  await openChapters();
 });
 
 interface CallOpts {
@@ -110,6 +112,31 @@ describe('POST /api/questions/[publicCode]/reveal', () => {
     expect((await call(mcqCode(1))).res.status).toBe(429);
     expect((await call(mcqCode(1), { ip: '198.51.100.9' })).res.status).toBe(200); // another /24
     expect((await call(mcqCode(1), { ip: '203.0.113.200' })).res.status).toBe(429); // same /24
+  });
+
+  it('a CQ in a chapter with a free preview below 100% is 403 PLAN_LIMIT for a guest and a Free student; Premium gets the answers (P2-S10a)', async () => {
+    await prisma.appSetting.deleteMany(); // the default preview: 30%
+    const paywall = {
+      code: 'PLAN_LIMIT',
+      featureKey: 'CQ_ANSWER_VIEW',
+      limit: null,
+      used: 0,
+      reason: 'NOT_INCLUDED',
+    };
+    const g = await call(cqCode);
+    expect(g.res.status).toBe(403);
+    expect(g.json).toEqual(paywall);
+    expect(g.res.headers.get('cache-control')).toBe('private, no-store');
+    expect(JSON.stringify(g.json)).not.toContain(MARK);
+    const student = await makeUser(prisma, { roles: ['STUDENT'] });
+    state.user = student;
+    const s = await call(cqCode);
+    expect([s.res.status, s.json]).toEqual([403, paywall]);
+    await grantPremiumForTests(prisma, student.id);
+    const p = await call(cqCode);
+    expect(p.res.status).toBe(200);
+    expect(JSON.stringify(p.json)).toContain(`${MARK}CQ-KA`);
+    await prisma.entitlement.deleteMany({ where: { userId: student.id } });
   });
 
   it('401 LOGIN_REQUIRED for a guest asking for a CQ; a signed-in user gets the answers', async () => {

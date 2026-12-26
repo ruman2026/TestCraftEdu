@@ -18,6 +18,7 @@ import { useOnline } from '@/lib/use-online';
 import type { StudentCopy } from './copy';
 import { AiNote, AnswerTabs, InExamNotice } from './revealable-question';
 import { PersonalBar } from './personal-status';
+import { PlanLimitSheet } from './plan-limit-sheet';
 import { SignInSheet } from './sign-in-sheet';
 import { useStudent } from './student-context';
 
@@ -228,6 +229,14 @@ export function PracticeQuestion({
         )}
       </div>
 
+      {view.kind === 'plan-limit' && (
+        <PlanLimitSheet
+          body={view.body}
+          lang={lang}
+          c={c}
+          onClose={() => setView({ kind: 'idle' })}
+        />
+      )}
       {view.kind === 'guest-limit' && (
         <SignInSheet
           kind="guest-limit"

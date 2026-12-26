@@ -32,6 +32,7 @@ export async function usageOf(db: Db, userId: string, key: FeatureKey, now: Date
         },
       });
     case 'MISTAKE_PRACTICE_SESSIONS_PER_DAY':
+    case 'PRACTICE_CHECKS_PER_DAY':
       return db.featureUsage.count({
         where: { userId, featureKey: key, periodKey: dhakaDayKey(now) },
       });
@@ -68,6 +69,44 @@ export async function inTx<T>(
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
   return '$transaction' in db ? db.$transaction((tx) => fn(tx)) : fn(db);
+}
+
+/**
+ * One practice check for today (P2-S10a). Idempotent per question: checking the same question again today is the same row,
+ * never a second use (re-checks are free, like the answer state the check updates). Call it inside the transaction that
+ * records the answer, so a refused check records nothing and never returns the key.
+ */
+export async function claimPracticeCheck(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  questionId: string,
+  now: Date = new Date(),
+): Promise<{ ok: true } | { ok: false; check: LimitCheck }> {
+  const key = 'PRACTICE_CHECKS_PER_DAY' as const;
+  // An unlimited plan (Premium) has nothing to count: no lock and no usage row, so the busiest write path of a paying
+  // student costs no extra rows. Only a plan with a daily number (Free) records which questions it has used today.
+  const limit = limitOf(await getEffectivePlan(tx, userId, now), key);
+  if (limit.enabled && limit.limitValue === null) return { ok: true };
+  await lockUser(tx, userId);
+  const periodKey = dhakaDayKey(now);
+  const had = await tx.featureUsage.findUnique({
+    where: {
+      userId_featureKey_periodKey_refKey: {
+        userId,
+        featureKey: key,
+        periodKey,
+        refKey: questionId,
+      },
+    },
+    select: { refKey: true },
+  });
+  if (had) return { ok: true };
+  const check = await checkFeatureLimit(tx, userId, key, now);
+  if (!check.allowed) return { ok: false, check };
+  await tx.featureUsage.create({
+    data: { userId, featureKey: key, periodKey, refKey: questionId },
+  });
+  return { ok: true };
 }
 
 /**

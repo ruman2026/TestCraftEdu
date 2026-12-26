@@ -76,8 +76,11 @@ model User {
   mustChangePassword Boolean         @default(false)
   /// Questions a day for the goal ring and streak (PRD C.10, C.14); 10..200 by CHECK. Default 30.
   dailyGoal          Int             @default(30)
-  /// Set when the student asks to delete the account (PRD C.1, OV-20). The 30-day anonymisation job is not built yet.
+  /// Set when the student asks to delete the account (PRD C.1, OV-20); the same transaction sets `status = DELETED`.
+  /// The nightly worker job anonymises the row 30 days later (P2-S10a) and stamps `anonymizedAt`.
   deleteRequestedAt  DateTime?       @db.Timestamptz(3)
+  /// Set once the personal data of a DELETED account has been scrubbed; makes the job idempotent.
+  anonymizedAt       DateTime?       @db.Timestamptz(3)
   createdAt          DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
 
@@ -335,6 +338,9 @@ model Chapter {
   nameEn    String
   sortOrder Int        @default(0)
   status    NodeStatus @default(ACTIVE)
+  /// Share of the chapter's public questions that guests and Free students can open (0-100, CHECK in 0019). null = use
+  /// the `defaultFreeChapterPreviewPercent` setting. 100 = the whole chapter is free (P2-S10a).
+  freePreviewPercent Int?
   createdAt DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
 
@@ -1142,6 +1148,7 @@ enum FeatureKey {
   PDF_PAPER_GENERATION
   TEACHER_PRIVATE_QUESTIONS_MAX
   TEACHER_ONLINE_EXAMS_PER_MONTH
+  PRACTICE_CHECKS_PER_DAY
 }
 
 /// Typed in code with defaults; changes are audit-logged (PRD I.9).
@@ -1586,6 +1593,13 @@ model Plan {
   isPurchasable Boolean      @default(true)
   status        PlanStatus   @default(ACTIVE)
   sortOrder     Int          @default(0)
+  /// Promo display (P2-S10a): the crossed-out "was" price, shown on PUB-14 with an automatic "% ছাড়" pill. Display only:
+  /// the price charged is always `priceBdt`. CHECK `compareAtPriceBdt > priceBdt` in 0019.
+  compareAtPriceBdt Int?
+  promoBadgeBn  String?
+  promoBadgeEn  String?
+  /// Only students who never paid can buy this plan (checked on STU-16 and POST /api/payments).
+  firstTimeOnly Boolean      @default(false)
 
   limits       PlanFeatureLimit[]
   entitlements Entitlement[]

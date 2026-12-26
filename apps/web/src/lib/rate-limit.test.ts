@@ -43,3 +43,42 @@ describe('TokenBucketLimiter', () => {
     for (let i = 0; i < 10; i++) expect(byAcct.consume('a').allowed).toBe(true);
   });
 });
+
+describe('weighted requests (P2-S10a throttle: a flagged account pays 10 tokens, i.e. 10% of its rate)', () => {
+  it('a cost-10 request takes ten tokens; the bucket then lasts a tenth as long', () => {
+    const l = new TokenBucketLimiter(100, 60 * MIN, 100, () => 0);
+    let allowed = 0;
+    while (l.consume('k', 10).allowed) allowed++;
+    expect(allowed).toBe(10);
+    let normal = 0;
+    const m = new TokenBucketLimiter(100, 60 * MIN, 100, () => 0);
+    while (m.consume('k').allowed) normal++;
+    expect(normal).toBe(100);
+  });
+
+  it('a cost above the capacity is clamped, so a tiny bucket can still be used once', () => {
+    const l = new TokenBucketLimiter(5, 60 * MIN, 100, () => 0);
+    expect(l.consume('k', 10).allowed).toBe(true);
+    expect(l.consume('k', 10).allowed).toBe(false);
+  });
+
+  it('check() does not consume; consumeAll charges every bucket its own cost only when all allow', () => {
+    const a = new TokenBucketLimiter(10, 60 * MIN, 100, () => 0);
+    const b = new TokenBucketLimiter(10, 60 * MIN, 100, () => 0);
+    expect(a.check('k', 10).allowed).toBe(true);
+    expect(a.check('k', 10).allowed).toBe(true);
+    expect(
+      consumeAll([
+        { limiter: a, key: 'k', cost: 10 },
+        { limiter: b, key: 'k', cost: 1 },
+      ]).allowed,
+    ).toBe(true);
+    expect(
+      consumeAll([
+        { limiter: a, key: 'k', cost: 1 },
+        { limiter: b, key: 'k', cost: 1 },
+      ]).allowed,
+    ).toBe(false);
+    expect(b.consume('k').allowed).toBe(true); // b was charged once by the first call only
+  });
+});

@@ -11,6 +11,7 @@ import { z } from 'zod';
 
 export const SETTING_GROUPS = [
   'guest',
+  'access',
   'exam',
   'search',
   'engagement',
@@ -53,6 +54,10 @@ export const SETTINGS = {
   guestRevealsPerDay: int('guest', 1, 100_000, 10),
   guestPracticeQuestionsPerDay: int('guest', 1, 1_000, 10),
   guestRevealsPerIpRangePerDay: int('guest', 1, 100_000, 250),
+  // Free preview and silent fair-use caps (P2-S10a). The caps are never shown on a student screen or on /pricing.
+  defaultFreeChapterPreviewPercent: int('access', 0, 100, 30),
+  premiumDailyExamFairUseCap: int('access', 1, 1_000, 25),
+  dailyDistinctQuestionCap: int('access', 50, 5_000, 800),
   // Exam defaults (PRD G.8, C.4)
   graceSeconds: int('exam', 0, 300, 30),
   unrankedLateSyncSeconds: int('exam', 0, 86_400, 900),

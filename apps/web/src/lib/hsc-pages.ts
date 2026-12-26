@@ -97,6 +97,7 @@ export async function loadHscChapterPage(
     topic,
     items: first.items,
     nextCursor: first.nextCursor,
+    locked: first.locked ?? null,
   };
 }
 
@@ -105,6 +106,7 @@ export async function loadHscChapterMore(
   db: Db,
   raw: HscParams,
   cursor: string,
+  view: 'free' | 'full' = 'free',
 ): Promise<ChapterQuestionPageDTO | null> {
   if (!canBrowse()) return null;
   let p: ReturnType<typeof parseParams>;
@@ -120,6 +122,7 @@ export async function loadHscChapterMore(
     topicSlug: p.topic,
     cursor,
     limit: PUBLIC_PAGE_MAX,
+    view,
   });
 }
 

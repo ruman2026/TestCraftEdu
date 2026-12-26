@@ -29,6 +29,7 @@ const EMPTY: NodeFormValues = {
   status: 'ACTIVE',
   effectiveFromYear: '',
   effectiveToYear: '',
+  freePreviewPercent: '',
   groups: [],
 };
 const form = (o: Partial<NodeFormValues>): NodeFormValues => ({ ...EMPTY, ...o });
@@ -320,6 +321,75 @@ describe('update, rename, status', () => {
         values: form({ nameBn: 'ক', nameEn: 'N', code: 'NEXT', effectiveFromYear: '2030' }),
       }),
     ).toEqual({ ok: true });
+  });
+
+  it("a chapter's free preview percent is set at creation, edited, audited, and validated (P2-S10a)", async () => {
+    const t = await chain();
+    const base = { nameBn: 'ক', nameEn: 'X', slug: 'p', number: '7' };
+    expect(
+      await createNode(prisma, admin, {
+        parentId: t.paper.id,
+        kind: 'chapter',
+        values: form({ ...base, freePreviewPercent: '40' }),
+      }),
+    ).toEqual({ ok: true });
+    const created = await prisma.chapter.findFirstOrThrow({ where: { chapterNo: 7 } });
+    expect(created.freePreviewPercent).toBe(40);
+    // Chapters made before the feature have no value: they follow the global default.
+    expect(t.chapter.freePreviewPercent).toBeNull();
+
+    const edit = (freePreviewPercent: string) =>
+      updateNode(prisma, admin, {
+        id: created.id,
+        kind: 'chapter',
+        values: form({ nameBn: 'ক', nameEn: 'X', freePreviewPercent }),
+      });
+    expect(await edit('100')).toEqual({ ok: true });
+    expect(
+      (await prisma.chapter.findUniqueOrThrow({ where: { id: created.id } })).freePreviewPercent,
+    ).toBe(100);
+    expect(await edit('0')).toEqual({ ok: true });
+    expect(
+      (await prisma.chapter.findUniqueOrThrow({ where: { id: created.id } })).freePreviewPercent,
+    ).toBe(0);
+    expect(await edit('')).toEqual({ ok: true }); // blank = back to the default
+    expect(
+      (await prisma.chapter.findUniqueOrThrow({ where: { id: created.id } })).freePreviewPercent,
+    ).toBeNull();
+
+    for (const bad of ['101', '1000', '-5', '3.5', 'abc'])
+      expect(await edit(bad), bad).toEqual({
+        ok: false,
+        error: 'invalid',
+        field: 'freePreviewPercent',
+      });
+    expect(
+      (await prisma.chapter.findUniqueOrThrow({ where: { id: created.id } })).freePreviewPercent,
+    ).toBeNull();
+
+    const audits = await prisma.auditLog.findMany({
+      where: { action: 'academic.node.update', entityId: created.id, actorId: admin.user.id },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(audits[0]?.before).toMatchObject({ freePreviewPercent: 40 });
+    expect(audits[0]?.after).toMatchObject({ freePreviewPercent: 100 });
+
+    // Other kinds ignore the field; the tree DTO carries it for chapters only.
+    expect(
+      await updateNode(prisma, admin, {
+        id: t.subject.id,
+        kind: 'subject',
+        values: form({ nameBn: 'পদার্থ', nameEn: 'Physics', freePreviewPercent: '55' }),
+      }),
+    ).toEqual({ ok: true });
+    const tree = JSON.stringify(await loadAcademicTree(prisma));
+    expect(tree).toContain('"freePreviewPercent":null');
+    await updateNode(prisma, admin, {
+      id: created.id,
+      kind: 'chapter',
+      values: form({ nameBn: 'ক', nameEn: 'X', freePreviewPercent: '35' }),
+    });
+    expect(JSON.stringify(await loadAcademicTree(prisma))).toContain('"freePreviewPercent":35');
   });
 
   it('rename is audited with before and after', async () => {

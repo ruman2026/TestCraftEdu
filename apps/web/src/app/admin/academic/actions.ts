@@ -43,7 +43,9 @@ export async function createNodeAction(
   kind: NodeKind,
   values: NodeFormValues,
 ): Promise<ActionResult> {
-  return done(await createNode(getPrisma(), await actor(), { parentId, kind, values }));
+  const r = done(await createNode(getPrisma(), await actor(), { parentId, kind, values }));
+  if (r.ok && kind === 'chapter') revalidatePath('/hsc', 'layout');
+  return r;
 }
 
 export async function updateNodeAction(
@@ -51,7 +53,10 @@ export async function updateNodeAction(
   kind: NodeKind,
   values: NodeFormValues,
 ): Promise<ActionResult> {
-  return done(await updateNode(getPrisma(), await actor(), { id, kind, values }));
+  const r = done(await updateNode(getPrisma(), await actor(), { id, kind, values }));
+  // A chapter's free-preview percent changes what its public page shows (P2-S10a): refresh the ISR pages under /hsc.
+  if (r.ok && kind === 'chapter') revalidatePath('/hsc', 'layout');
+  return r;
 }
 
 export async function renameNodeAction(

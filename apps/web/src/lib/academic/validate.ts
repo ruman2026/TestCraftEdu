@@ -24,6 +24,7 @@ export const nodeFormSchema = z.object({
   status,
   effectiveFromYear: z.string().max(4).trim(),
   effectiveToYear: z.string().max(4).trim(),
+  freePreviewPercent: z.string().max(16).trim().default(''),
   groups: z
     .array(z.object({ groupId: z.uuid(), isCompulsory: z.boolean() }))
     .max(20)
@@ -59,6 +60,7 @@ export interface CreateData {
   status: NodeFormValues['status'];
   fromYear: number | null;
   toYear: number | null;
+  freePreviewPercent: number | null;
   groups: NodeFormValues['groups'];
 }
 
@@ -87,6 +89,8 @@ export function validateCreate(
   const years = validateYears(kind, v);
   if (!years.ok) return years;
   if (kind !== 'subject' && v.groups.length > 0) return bad('invalid', 'nameEn');
+  const preview = validateFreePreview(kind, v);
+  if (!preview.ok) return preview;
   return {
     ok: true,
     data: {
@@ -98,9 +102,23 @@ export function validateCreate(
       status: v.status,
       fromYear: years.fromYear,
       toYear: years.toYear,
+      freePreviewPercent: preview.percent,
       groups: v.groups,
     },
   };
+}
+
+/** A chapter's free preview (P2-S10a): blank = the global default, else a whole number 0 to 100. Other kinds have none. */
+export function validateFreePreview(
+  kind: NodeKind,
+  v: Pick<NodeFormValues, 'freePreviewPercent'>,
+): { ok: true; percent: number | null } | Bad {
+  if (kind !== 'chapter') return { ok: true, percent: null };
+  if (v.freePreviewPercent === '') return { ok: true, percent: null };
+  if (!/^\d{1,3}$/.test(v.freePreviewPercent)) return bad('invalid', 'freePreviewPercent');
+  const percent = Number(v.freePreviewPercent);
+  if (percent > 100) return bad('invalid', 'freePreviewPercent');
+  return { ok: true, percent };
 }
 
 export function validateYears(

@@ -6,6 +6,7 @@ import { getAssetStore } from '@/lib/imports/asset-store';
 import { createBatch, runValidation } from '@/lib/imports/batch';
 import { readPackage, rewriteFileRefs } from '@/lib/imports/package';
 import { admin, prisma } from '@/lib/imports/test-support';
+import { openChapters } from '@/lib/public-test-world';
 import { academicNeeds } from './academic-needs';
 import { goldenZip, type GoldenSet } from './load';
 
@@ -17,6 +18,8 @@ import { goldenZip, type GoldenSet } from './load';
  * records (academic-needs.ts), so the real set needs no edit here. Names are placeholders.
  */
 export async function goldenAcademicWorld(set: GoldenSet) {
+  // The golden leak tests reveal every answer, CQ ones included: chapters start fully open (P2-S10a gating has its own suite).
+  await openChapters();
   const needs = academicNeeds(set.doc);
   const names = (n: string) => ({ nameBn: `বাংলা ${n}`, nameEn: n });
   const cv = await prisma.curriculumVersion.findFirstOrThrow({ select: { id: true } });

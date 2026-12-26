@@ -22,7 +22,15 @@ import { VerifyEmailSheet, type VerifyPhase } from './verify-email-sheet';
 // submit fails or the phone is offline.
 
 type Field = 'senderMsisdn' | 'trxId' | 'amountBdt';
-type Banner_ = 'duplicate' | 'pending-cap' | 'rate-limited' | 'failed' | 'unverified' | null;
+type Banner_ =
+  | 'duplicate'
+  | 'pending-cap'
+  | 'rate-limited'
+  | 'failed'
+  | 'unverified'
+  | 'first-time'
+  | 'first-time-pending'
+  | null;
 
 export type CheckoutPreview = {
   state?:
@@ -88,10 +96,16 @@ function CopyButton({ value, label, done }: { value: string; label: string; done
 
 export function CheckoutScreen({
   data,
+  blocked = null,
   preview,
 }: {
-  /** null = the plan cannot be bought (retired, hidden, free or unknown). */
+  /** null = the plan cannot be bought (retired, hidden, free or unknown, or `blocked`). */
   data: CheckoutDTO | null;
+  /**
+   * A first-time offer this student cannot take: `used` = they have paid before, `pending` = one is already waiting
+   * for review (P2-S10a).
+   */
+  blocked?: 'used' | 'pending' | null;
   preview?: CheckoutPreview;
 }) {
   const { lang, c } = useStudent();
@@ -143,7 +157,13 @@ export function CheckoutScreen({
       <div className="flex flex-col gap-4" data-testid="checkout-unavailable">
         <h1 className="text-title text-ink">{t.title}</h1>
         <EmptyState
-          message={t.unavailable}
+          message={
+            blocked === 'used'
+              ? t.firstTimeUsed
+              : blocked === 'pending'
+                ? t.firstTimePending
+                : t.unavailable
+          }
           action={<LinkButton href={STUDENT_ROUTES.pricing}>{t.back}</LinkButton>}
         />
       </div>
@@ -219,6 +239,9 @@ export function CheckoutScreen({
       if (res.status === 403 && code === 'EMAIL_UNVERIFIED') return setSheet(true);
       if (res.status === 409 && code === 'DUPLICATE_TRX') return setBanner('duplicate');
       if (res.status === 409 && code === 'PENDING_CAP') return setBanner('pending-cap');
+      if (res.status === 409 && code === 'FIRST_TIME_ONLY') return setBanner('first-time');
+      if (res.status === 409 && code === 'FIRST_TIME_PENDING')
+        return setBanner('first-time-pending');
       if (res.status === 429) return setBanner('rate-limited');
       setBanner('failed');
     } catch {
@@ -283,6 +306,10 @@ export function CheckoutScreen({
           >
             {banner === 'duplicate' && <Banner tone="error">{t.duplicate}</Banner>}
             {banner === 'pending-cap' && <Banner tone="warning">{t.pendingCap}</Banner>}
+            {banner === 'first-time' && <Banner tone="warning">{t.firstTimeUsed}</Banner>}
+            {banner === 'first-time-pending' && (
+              <Banner tone="warning">{t.firstTimePending}</Banner>
+            )}
             {banner === 'rate-limited' && <Banner tone="warning">{t.rateLimited}</Banner>}
             {banner === 'failed' && <Banner tone="error">{t.failed}</Banner>}
             <TextField

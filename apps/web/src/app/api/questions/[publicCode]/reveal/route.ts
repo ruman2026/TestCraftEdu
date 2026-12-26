@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { publicCodeInput } from '@/dto/public/questions';
+import { noteQuestionViews } from '@/lib/antibot/fair-use';
+import { throttleCostFor } from '@/lib/antibot/scraper';
 import { currentSession } from '@/lib/auth/guards';
 import { clientIp } from '@/lib/client-ip';
 import { getPrisma } from '@/lib/db';
@@ -51,7 +53,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ publicCode
   const session = await currentSession();
   const user = session?.user ?? null;
   if (user) {
-    const r = userLimiter.consume(user.id);
+    const r = userLimiter.consume(user.id, throttleCostFor(user.id));
     if (!r.allowed)
       return NextResponse.json(
         { code: 'RATE_LIMITED' },
@@ -61,6 +63,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ publicCode
 
   const secret = getEnv().BETTER_AUTH_SECRET;
   const guest = user ? null : resolveGuestIdentity(secret, req.cookies.get(DEVICE_COOKIE)?.value);
+  // The code is noted before the lookup, so a client probing codes that do not exist is seen too (walk detector).
+  await noteQuestionViews(prisma, user, [params.data.publicCode]);
   const outcome = await revealQuestion(prisma, params.data.publicCode, {
     user,
     guest,
@@ -70,7 +74,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ publicCode
   const res =
     outcome.status === 200
       ? reply(200, outcome.body)
-      : reply(outcome.status, { code: outcome.code });
+      : outcome.code === 'PLAN_LIMIT'
+        ? reply(403, outcome.body)
+        : reply(outcome.status, { code: outcome.code });
   if (guest?.newCookieValue && (outcome.status === 200 || outcome.status === 429))
     res.cookies.set(DEVICE_COOKIE, guest.newCookieValue, {
       httpOnly: true,

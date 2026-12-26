@@ -34,6 +34,7 @@ const FEATURES = [
   'PDF_PAPER_GENERATION',
   'TEACHER_PRIVATE_QUESTIONS_MAX',
   'TEACHER_ONLINE_EXAMS_PER_MONTH',
+  'PRACTICE_CHECKS_PER_DAY',
 ] as const;
 type Feature = (typeof FEATURES)[number];
 const PERIODS = ['DAY', 'MONTH', 'ENTITLEMENT', 'NONE'] as const;
@@ -51,6 +52,11 @@ export interface PlanFormValues {
   isPurchasable: boolean;
   status: 'ACTIVE' | 'HIDDEN' | 'RETIRED';
   sortOrder: number;
+  /** Promo offer (P2-S10a): the crossed-out price, short badges, and the first-purchase-only rule. */
+  compareAtPriceBdt: number | null;
+  promoBadgeBn: string | null;
+  promoBadgeEn: string | null;
+  firstTimeOnly: boolean;
   limits: Limit[];
 }
 export type PlanSaveInput = Partial<PlanFormValues> & { create?: boolean };
@@ -67,6 +73,10 @@ export const NEW_PLAN: PlanFormValues = {
   isPurchasable: true,
   status: 'ACTIVE',
   sortOrder: 10,
+  compareAtPriceBdt: null,
+  promoBadgeBn: null,
+  promoBadgeEn: null,
+  firstTimeOnly: false,
   limits: [],
 };
 
@@ -166,6 +176,10 @@ export function PlanEditorView({
               priceBdt: v.priceBdt,
               isPurchasable: v.isPurchasable,
               status: v.status,
+              compareAtPriceBdt: v.compareAtPriceBdt,
+              promoBadgeBn: v.promoBadgeBn?.trim() ? v.promoBadgeBn.trim() : null,
+              promoBadgeEn: v.promoBadgeEn?.trim() ? v.promoBadgeEn.trim() : null,
+              firstTimeOnly: v.firstTimeOnly,
               ...termPatch(),
             }),
         ...(creating ? { create: true, code: v.code.trim(), audience: v.audience } : {}),
@@ -355,6 +369,67 @@ export function PlanEditorView({
                 </label>
               )}
             </div>
+
+            {!free && (
+              <section aria-labelledby="promo" className="flex flex-col gap-3">
+                <h2 id="promo" className="text-section text-ink">
+                  {e.promo}
+                </h2>
+                <p className="text-caption text-ink-muted">{e.promoHelp}</p>
+                <div className="grid gap-4 tablet:grid-cols-2">
+                  <TextField
+                    label={e.compareAt}
+                    inputMode="numeric"
+                    placeholder={e.noOffer}
+                    value={v.compareAtPriceBdt === null ? '' : String(v.compareAtPriceBdt)}
+                    onChange={(ev) => {
+                      const n = Number(digits(ev.target.value));
+                      set('compareAtPriceBdt', n > 0 ? n : null);
+                    }}
+                    helper={
+                      v.compareAtPriceBdt !== null && v.compareAtPriceBdt > v.priceBdt
+                        ? fmt(e.discountPreview, {
+                            n: formatCount(
+                              Math.floor(
+                                ((v.compareAtPriceBdt - v.priceBdt) * 100) / v.compareAtPriceBdt,
+                              ),
+                              'bn',
+                            ),
+                          })
+                        : v.compareAtPriceBdt !== null
+                          ? e.compareAtTooLow
+                          : undefined
+                    }
+                  />
+                  <label className="flex min-h-12 items-center gap-3 text-ui text-ink">
+                    <input
+                      type="checkbox"
+                      className="size-5"
+                      checked={v.firstTimeOnly}
+                      onChange={(ev) => set('firstTimeOnly', ev.target.checked)}
+                    />
+                    <span className="flex flex-col">
+                      {e.firstTimeOnly}
+                      <span className="text-caption text-ink-muted">{e.firstTimeOnlyHelp}</span>
+                    </span>
+                  </label>
+                  <TextField
+                    label={e.badgeBn}
+                    value={v.promoBadgeBn ?? ''}
+                    onChange={(ev) => set('promoBadgeBn', ev.target.value)}
+                    maxLength={40}
+                    autoComplete="off"
+                  />
+                  <TextField
+                    label={e.badgeEn}
+                    value={v.promoBadgeEn ?? ''}
+                    onChange={(ev) => set('promoBadgeEn', ev.target.value)}
+                    maxLength={40}
+                    autoComplete="off"
+                  />
+                </div>
+              </section>
+            )}
 
             <section aria-labelledby="limits" className="flex flex-col gap-2">
               <h2 id="limits" className="text-section text-ink">

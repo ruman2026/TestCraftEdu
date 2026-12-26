@@ -376,3 +376,131 @@ describe('STU-16 checkout data and STU-17 history', () => {
     expect(await loadMyPayments(prisma, student, 'not-a-cursor')).toMatchObject({ status: 400 });
   });
 });
+
+describe('first-time-only offers (P2-S10a)', () => {
+  const OFFER = 'STUDENT_PREMIUM_1M';
+  const offer = (over: Record<string, unknown> = {}) => ({
+    planCode: OFFER,
+    senderMsisdn: '01712345678',
+    trxId: '9BH2KX4LQ1',
+    amountBdt: 149,
+    ...over,
+  });
+  const submit = (user: AuthUser, over: Record<string, unknown> = {}, key: string | null = null) =>
+    submitPayment(prisma, user, offer(over), { idempotencyKey: key, ipHash: IP });
+  const makeOffer = () =>
+    prisma.plan.update({
+      where: { code: OFFER },
+      data: { firstTimeOnly: true, compareAtPriceBdt: 199, promoBadgeBn: 'লঞ্চ অফার' },
+    });
+  const setStatus = (id: string, status: 'APPROVED' | 'REVERSED') =>
+    prisma.payment.update({ where: { id }, data: { status } });
+
+  it('a student who never paid can buy it; one who has an APPROVED payment cannot, at checkout or on submit', async () => {
+    await makeOffer();
+    expect(await loadCheckout(prisma, student, OFFER)).toMatchObject({ status: 200 });
+    const first = await submit(student);
+    expect(first).toMatchObject({ status: 201 });
+    const paymentId = (first as { body: { id: string } }).body.id;
+    await setStatus(paymentId, 'APPROVED');
+    expect(await loadCheckout(prisma, student, OFFER)).toEqual({
+      status: 409,
+      code: 'FIRST_TIME_ONLY',
+    });
+    expect(await submit(student, { trxId: '8XY2KX4LQ2' })).toEqual({
+      status: 409,
+      code: 'FIRST_TIME_ONLY',
+    });
+    expect(await count({ userId: student.id })).toBe(1); // the refused submit stored nothing
+    // another student is unaffected, and so is a plan that is not a first-time offer
+    expect(await submit(other, { trxId: '7AB2KX4LQ3' })).toMatchObject({ status: 201 });
+    expect(
+      await submit(student, {
+        planCode: 'STUDENT_PREMIUM_6M',
+        amountBdt: 499,
+        trxId: '6CD2KX4LQ4',
+      }),
+    ).toMatchObject({
+      status: 201,
+    });
+  });
+
+  it('an ACTIVE paid entitlement counts even without a payment row; a free grant and a REVERSED payment do not', async () => {
+    await makeOffer();
+    const granted = await makeUser(prisma, { roles: ['STUDENT'] });
+    await prisma.user.update({ where: { id: granted.id }, data: { emailVerified: true } });
+    await prisma.entitlement.create({
+      data: {
+        id: uuidv7(),
+        userId: granted.id,
+        planId: plans.m6.id,
+        source: 'ADMIN_GRANT',
+        startsAt: new Date(Date.now() - 1000),
+        endsAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+    expect(await submit(granted)).toMatchObject({ status: 201 }); // a gift is not a purchase
+
+    const paid = await makeUser(prisma, { roles: ['STUDENT'] });
+    await prisma.user.update({ where: { id: paid.id }, data: { emailVerified: true } });
+    await prisma.entitlement.create({
+      data: {
+        id: uuidv7(),
+        userId: paid.id,
+        planId: plans.m6.id,
+        source: 'PAYMENT',
+        startsAt: new Date(Date.now() - 1000),
+        endsAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+    expect(await submit(paid, { trxId: '5EF2KX4LQ5' })).toEqual({
+      status: 409,
+      code: 'FIRST_TIME_ONLY',
+    });
+
+    const reversed = await makeUser(prisma, { roles: ['STUDENT'] });
+    await prisma.user.update({ where: { id: reversed.id }, data: { emailVerified: true } });
+    const old = await submit(reversed, {
+      planCode: 'STUDENT_PREMIUM_6M',
+      amountBdt: 499,
+      trxId: '4GH2KX4LQ6',
+    });
+    await setStatus((old as { body: { id: string } }).body.id, 'REVERSED');
+    expect(await submit(reversed, { trxId: '3JK2KX4LQ7' })).toMatchObject({ status: 201 });
+  });
+
+  it('one first-time payment waits for review at a time; the same pending transaction can still be resent', async () => {
+    await makeOffer();
+    const a = await submit(student, {}, null);
+    expect(a).toMatchObject({ status: 201 });
+    expect(await submit(student, { trxId: '2LM2KX4LQ8' })).toEqual({
+      status: 409,
+      code: 'FIRST_TIME_PENDING',
+    });
+    expect(await loadCheckout(prisma, student, OFFER)).toEqual({
+      status: 409,
+      code: 'FIRST_TIME_PENDING',
+    });
+    // resubmitting my own pending transaction id answers with that payment, not an error
+    expect(await submit(student)).toMatchObject({ status: 200, body: { created: false } });
+    expect(await count({ userId: student.id })).toBe(1);
+  });
+
+  it('concurrent first-time submissions of two transaction ids create one payment', async () => {
+    await makeOffer();
+    const out = await Promise.all([
+      submit(student, { trxId: 'AAAA2222BB' }),
+      submit(student, { trxId: 'CCCC3333DD' }),
+      submit(student, { trxId: 'EEEE4444FF' }),
+    ]);
+    expect(out.filter((o) => o.status === 201)).toHaveLength(1);
+    expect(await count({ userId: student.id })).toBe(1);
+  });
+
+  it('a plan without the flag is unaffected by anything above', async () => {
+    const paid = await submit(student, { planCode: 'STUDENT_PREMIUM_6M', amountBdt: 499 });
+    await setStatus((paid as { body: { id: string } }).body.id, 'APPROVED');
+    expect(await loadCheckout(prisma, student, OFFER)).toMatchObject({ status: 200 });
+    expect(await submit(student, { trxId: '1NP2KX4LQ9' })).toMatchObject({ status: 201 });
+  });
+});

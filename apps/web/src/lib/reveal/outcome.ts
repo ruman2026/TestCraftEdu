@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { planLimitSchema, type PlanLimitBody } from '@/dto/plans/limit';
 import { revealSchema, type RevealDTO } from '@/dto/student/reveal';
 
 // What the question page shows after `POST /api/questions/[publicCode]/reveal` (PRD K.3, K.4, K.7; DESIGN_SYSTEM
@@ -17,6 +18,8 @@ export type RevealView =
   | { kind: 'login-required' }
   /** 429 RATE_LIMITED (signed-in hourly limit). */
   | { kind: 'rate-limited' }
+  /** 403 PLAN_LIMIT: this CQ answer is Premium-only (P2-S10a). OV-12. */
+  | { kind: 'plan-limit'; body: PlanLimitBody }
   /** The reveal answers for a newer version than the cached page shows: never highlight a possibly wrong option. */
   | { kind: 'changed' }
   | { kind: 'error' };
@@ -39,6 +42,10 @@ export function revealOutcome(
     }
     case 401:
       return { kind: 'login-required' };
+    case 403: {
+      const l = planLimitSchema.safeParse(body);
+      return l.success ? { kind: 'plan-limit', body: l.data } : { kind: 'error' };
+    }
     case 409:
       return code === 'IN_EXAM' ? { kind: 'in-exam' } : { kind: 'error' };
     case 429:

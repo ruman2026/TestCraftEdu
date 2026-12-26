@@ -1421,6 +1421,7 @@ export const ENTRIES: readonly Entry[] = [
     states: [
       'create-subject',
       'create-chapter',
+      'edit-chapter',
       'edit-topic',
       'field-errors',
       'form-error',
@@ -1435,6 +1436,14 @@ export const ENTRIES: readonly Entry[] = [
       switch (c.state) {
         case 'create-chapter':
           return academicPage(c, { preview: { ...base, overlay: create('chapter', 'phy-p2') } });
+        case 'edit-chapter':
+          return academicPage(c, {
+            preview: {
+              ...base,
+              overlay: { type: 'node', mode: 'edit', id: 'phy-ch3' },
+              drawerErrors: { freePreviewPercent: getDict(c.lang).academic.dialogs.errInvalid },
+            },
+          });
         case 'edit-topic':
           return academicPage(c, {
             preview: { ...base, overlay: { type: 'node', mode: 'edit', id: 'phy-ch3-t1' } },

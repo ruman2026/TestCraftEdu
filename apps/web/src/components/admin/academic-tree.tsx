@@ -71,6 +71,10 @@ function formFromNode(n: AcademicNodeDTO): NodeFormValues {
       n.effectiveToYear === undefined || n.effectiveToYear === null
         ? ''
         : String(n.effectiveToYear),
+    freePreviewPercent:
+      n.freePreviewPercent === undefined || n.freePreviewPercent === null
+        ? ''
+        : String(n.freePreviewPercent),
     groups: n.groups ?? [],
   };
 }

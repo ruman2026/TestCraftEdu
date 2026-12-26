@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { AuthUser } from '@/lib/auth/authorize';
 import { makeUser } from '@/lib/auth/test-helpers';
 import { prisma, wipe } from '@/lib/imports/test-support';
+import { seedDefaultPlans } from '@/lib/plans/test-support';
 import { MARK, buildPublicWorld } from '@/lib/public-test-world';
 
 // PRD K.3, K.7, L.2, L.4: the HTTP layer of POST /api/practice/check. The database is real; only the session lookup
@@ -95,6 +96,32 @@ describe('POST /api/practice/check', () => {
     expect(r.res.status).toBe(200);
     expect(r.setCookie).toBeNull();
     expect(await prisma.userQuestionState.count({ where: { userId: state.user.id } })).toBe(1);
+  });
+
+  it('a Free student past the daily number gets 409 PLAN_LIMIT (OV-12): no key, nothing recorded (P2-S10a)', async () => {
+    await prisma.entitlement.deleteMany();
+    await prisma.planFeatureLimit.deleteMany();
+    await prisma.plan.deleteMany();
+    await seedDefaultPlans(prisma, { freeLimits: { PRACTICE_CHECKS_PER_DAY: 2 } });
+    const student = await makeUser(prisma, { roles: ['STUDENT'] });
+    state.user = student;
+    expect((await call(ask(1))).res.status).toBe(200);
+    expect((await call(ask(2))).res.status).toBe(200);
+    const over = await call(ask(3));
+    expect(over.res.status).toBe(409);
+    expect(over.json).toEqual({
+      code: 'PLAN_LIMIT',
+      featureKey: 'PRACTICE_CHECKS_PER_DAY',
+      limit: 2,
+      used: 2,
+      reason: 'LIMIT_REACHED',
+    });
+    expect(over.res.headers.get('cache-control')).toBe('private, no-store');
+    expect(JSON.stringify(over.json)).not.toMatch(/correctPosition|isCorrect/);
+    expect(await prisma.userQuestionState.count({ where: { userId: student.id } })).toBe(2);
+    expect((await call(ask(1))).res.status).toBe(200); // a counted question again: free
+    await prisma.planFeatureLimit.deleteMany();
+    await prisma.plan.deleteMany();
   });
 
   it('400 for a bad or oversized body and for a CQ, 403 off-origin, 404 for an unknown code', async () => {

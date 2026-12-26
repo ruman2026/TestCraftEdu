@@ -7,7 +7,9 @@ import { resolveSession } from '@/lib/auth/session';
 import { cookieHeaderFrom, makeTestAuth } from '@/lib/auth/test-auth';
 import { makeUser, testPrisma, wipeUsers } from '@/lib/auth/test-helpers';
 import { getAuthUser, invalidateUserCache } from '@/lib/auth/user-context';
+import { readPremiumExamCap } from '@/lib/antibot/exam-cap';
 import { loadExamSettings } from '@/lib/exams/settings';
+import { readDefaultPreviewPercent } from '@/lib/gating/preview';
 import {
   createNotice,
   listAdminNotices,
@@ -203,6 +205,7 @@ describe('ADM-25 settings', () => {
     const groups = Object.fromEntries(r.body.groups.map((g) => [g.group, g.items]));
     expect(Object.keys(groups).sort()).toEqual(
       [
+        'access',
         'engagement',
         'exam',
         'guest',
@@ -303,6 +306,9 @@ describe('ADM-25 settings', () => {
       unrankedLateSyncSeconds: async () => (await loadExamSettings(prisma)).unrankedLateSyncSeconds,
       searchWordSimilarityThreshold: () => loadSearchThreshold(prisma),
       pendingPaymentsMax: () => readNumberSetting(prisma, 'pendingPaymentsMax'),
+      defaultFreeChapterPreviewPercent: () => readDefaultPreviewPercent(prisma),
+      premiumDailyExamFairUseCap: () => readPremiumExamCap(prisma),
+      dailyDistinctQuestionCap: () => readNumberSetting(prisma, 'dailyDistinctQuestionCap'),
     };
     for (const key of Object.keys(SETTINGS)) {
       if (!isSettingKey(key)) continue;

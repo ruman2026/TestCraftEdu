@@ -127,6 +127,7 @@ const SCREENS: Shot[] = [
     states: [
       'create-subject',
       'create-chapter',
+      'edit-chapter',
       'edit-topic',
       'field-errors',
       'form-error',

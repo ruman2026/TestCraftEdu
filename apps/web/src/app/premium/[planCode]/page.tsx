@@ -31,7 +31,16 @@ export default async function CheckoutPage({ params }: Props) {
       title={byLang((t) => t.student.plans.checkout.title)}
       showBack
     >
-      <CheckoutScreen data={out.status === 200 ? out.body : null} />
+      <CheckoutScreen
+        data={out.status === 200 ? out.body : null}
+        blocked={
+          out.status === 409 && out.code !== 'PLAN_UNAVAILABLE'
+            ? out.code === 'FIRST_TIME_ONLY'
+              ? 'used'
+              : 'pending'
+            : null
+        }
+      />
     </StudentShell>
   );
 }

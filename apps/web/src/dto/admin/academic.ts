@@ -29,6 +29,11 @@ export interface AcademicNodeDTO {
   questionCount: number;
   /** Subjects only: the groups this subject belongs to. */
   groups?: NodeGroupLinkDTO[];
+  /**
+   * Chapters only (P2-S10a): the share of the chapter's public questions that guests and Free students see, 0 to 100.
+   * null = the global default (ADM-25 `defaultFreeChapterPreviewPercent`).
+   */
+  freePreviewPercent?: number | null;
   /** Curriculum versions only; `effectiveToYear` null = current. */
   effectiveFromYear?: number;
   effectiveToYear?: number | null;
@@ -75,6 +80,8 @@ export interface NodeFormValues {
   status: NodeStatus;
   effectiveFromYear: string;
   effectiveToYear: string;
+  /** Chapters only: 0 to 100, or '' for "use the global default". */
+  freePreviewPercent: string;
   groups: NodeGroupLinkDTO[];
 }
 
@@ -88,7 +95,14 @@ export interface ExamBodyFormValues {
 }
 
 export type FieldKey =
-  'nameBn' | 'nameEn' | 'code' | 'slug' | 'number' | 'effectiveFromYear' | 'effectiveToYear';
+  | 'nameBn'
+  | 'nameEn'
+  | 'code'
+  | 'slug'
+  | 'number'
+  | 'effectiveFromYear'
+  | 'effectiveToYear'
+  | 'freePreviewPercent';
 
 export type ActionError =
   | 'required'

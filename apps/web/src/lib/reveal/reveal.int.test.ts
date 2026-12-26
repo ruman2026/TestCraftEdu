@@ -3,7 +3,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { makeUser } from '@/lib/auth/test-helpers';
 import type { AuthUser } from '@/lib/auth/authorize';
 import { admin, prisma, wipe } from '@/lib/imports/test-support';
-import { BLOCK, DRAFT, EXAM_ONLY, MARK, SAMPLE, buildPublicWorld } from '@/lib/public-test-world';
+import {
+  BLOCK,
+  DRAFT,
+  EXAM_ONLY,
+  MARK,
+  SAMPLE,
+  buildPublicWorld,
+  openChapters,
+} from '@/lib/public-test-world';
 import { resolveGuestIdentity } from './guest-limits';
 import { revealQuestion, type RevealCaller } from './reveal';
 
@@ -24,6 +32,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await prisma.guestRevealCounter.deleteMany();
   await prisma.appSetting.deleteMany();
+  await openChapters();
 });
 
 const guest = (deviceId?: string, ipScopeKey = 'ip-a'): RevealCaller => ({

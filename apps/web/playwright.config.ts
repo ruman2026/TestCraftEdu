@@ -2,6 +2,12 @@ import { defineConfig } from '@playwright/test';
 
 const GALLERY = 3100;
 const FLOWS = 3101;
+/**
+ * A real browser User-Agent: Playwright's headless Chromium announces "HeadlessChrome", which the /api User-Agent guard
+ * in proxy.ts (P2-S10a) refuses, so the gallery's client fetches and the flows' request calls would all be blocked.
+ */
+const CHROME_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 const DB =
   process.env.E2E_DATABASE_URL ?? 'postgresql://hsc_owner:hsc_test_password@localhost:5433/hsc_e2e';
 
@@ -24,7 +30,12 @@ export default defineConfig({
       name: 'gallery',
       testMatch: 'gate1.spec.ts',
       fullyParallel: true,
-      use: { baseURL: `http://localhost:${GALLERY}`, locale: 'bn-BD', timezoneId: 'Asia/Dhaka' },
+      use: {
+        baseURL: `http://localhost:${GALLERY}`,
+        locale: 'bn-BD',
+        timezoneId: 'Asia/Dhaka',
+        userAgent: CHROME_UA,
+      },
     },
     // HTTP-level auth flows against the real app, real PostgreSQL and the real Better Auth. Serial: the
     // flows share one database and exercise per-account rate limits.
@@ -33,7 +44,12 @@ export default defineConfig({
       testMatch: 'flows.spec.ts',
       fullyParallel: false,
       workers: 1,
-      use: { baseURL: `http://localhost:${FLOWS}`, locale: 'bn-BD', timezoneId: 'Asia/Dhaka' },
+      use: {
+        baseURL: `http://localhost:${FLOWS}`,
+        locale: 'bn-BD',
+        timezoneId: 'Asia/Dhaka',
+        userAgent: CHROME_UA,
+      },
     },
   ],
   webServer: [

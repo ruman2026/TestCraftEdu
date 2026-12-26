@@ -23,6 +23,12 @@ export const planCardSchema = z
     durationDays: z.number().int().positive().nullable(),
     fixedEndAt: z.iso.datetime().nullable(),
     isFree: z.boolean(),
+    /** Promo (P2-S10a): the crossed-out price, shown with an automatic percent-off pill. Display only. */
+    compareAtPriceBdt: z.number().int().positive().nullable().optional(),
+    promoBadgeBn: z.string().max(40).nullable().optional(),
+    promoBadgeEn: z.string().max(40).nullable().optional(),
+    /** Only for students who have never paid: STU-16 and the payment API enforce it. */
+    firstTimeOnly: z.boolean().optional(),
     features: z.array(planFeatureSchema).length(LIMITED_FEATURES.length),
   })
   .strict();

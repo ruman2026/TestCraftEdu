@@ -276,7 +276,12 @@ describe('MISTAKE_PRACTICE_SESSIONS_PER_DAY (Free: 3 a day)', () => {
     await session('x2');
     const out = await Promise.all(['y1', 'y2', 'y3', 'y4'].map((s) => session(s)));
     expect(out.filter((o) => o.status === 200)).toHaveLength(1);
-    expect(await prisma.featureUsage.count({ where: { userId: student.id } })).toBe(3);
+    // The practice check that made the mistake is a (different) feature row: count only the sessions.
+    expect(
+      await prisma.featureUsage.count({
+        where: { userId: student.id, featureKey: 'MISTAKE_PRACTICE_SESSIONS_PER_DAY' },
+      }),
+    ).toBe(3);
   });
 
   it('claimMistakeSession is idempotent per seed inside one day', async () => {

@@ -21,6 +21,7 @@ import {
 } from '../public-browse';
 import { PUBLIC_Q_SQL, resolveSubject } from '../personal/rows';
 import { claimMistakeSession, planLimitOutcome, type PlanLimitOutcome } from '../plans/limits';
+import { bypassesGating, chapterPreviewCutoff, readDefaultPreviewPercent } from '../gating/preview';
 import { guestCounterToday } from '../reveal/guest-limits';
 import { newSeed, pickSession, type PoolRow } from './order';
 import { loadPracticeSettings } from './settings';
@@ -51,7 +52,14 @@ export interface SessionCaller {
 }
 
 type Scope =
-  | { chapterId: string; topicId: string | null }
+  | {
+      chapterId: string;
+      topicId: string | null;
+      /** The chapter's own free-preview percent; null = the platform default (P2-S10a). */
+      freePreviewPercent: number | null;
+      /** Guest / Free student: the last question of the chapter's free preview. null = no limit. */
+      cutoffId: string | null;
+    }
   | { sourceId: string }
   | { personal: 'mistakes' | 'bookmarks'; subjectId: string | null };
 
@@ -103,6 +111,7 @@ async function rankedPool(
         LEFT JOIN "UserQuestionState" s ON s."questionId" = q.id AND s."userId" = ${userId}::uuid
         WHERE m."chapterId" = ${scope.chapterId}::uuid
           AND (${scope.topicId}::uuid IS NULL OR m."topicId" = ${scope.topicId}::uuid)
+          AND (${scope.cutoffId}::uuid IS NULL OR q.id <= ${scope.cutoffId}::uuid)
           AND q.status = 'PUBLISHED' AND q."isSample" = false AND q."examOnly" = false
           AND q."ownerTeacherId" IS NULL AND q."currentVersionId" IS NOT NULL
       )
@@ -212,7 +221,12 @@ async function resolveSource(
       chapter: r.chapter,
       topic: r.topic,
     },
-    scope: { chapterId: r.chapterId, topicId: r.topicId },
+    scope: {
+      chapterId: r.chapterId,
+      topicId: r.topicId,
+      freePreviewPercent: r.freePreviewPercent,
+      cutoffId: null,
+    },
   };
 }
 
@@ -248,8 +262,19 @@ export async function buildPracticeSession(
   const resolved = await resolveSource(db, source);
   if (!resolved) return { status: 404, code: 'NOT_FOUND' };
 
+  // Free preview (P2-S10a): a guest or Free student practises only the chapter's free questions; Premium and staff all.
+  let scope = resolved.scope;
+  if ('chapterId' in scope && !(await bypassesGating(db, caller.user))) {
+    const cut = await chapterPreviewCutoff(
+      db,
+      { id: scope.chapterId, freePreviewPercent: scope.freePreviewPercent },
+      await readDefaultPreviewPercent(db),
+    );
+    scope = { ...scope, cutoffId: cut.gated ? cut.cutoffId : null };
+  }
+
   const seed = seedIn ?? newSeed();
-  const pool = await rankedPool(db, resolved.scope, caller.user?.id ?? null, seed);
+  const pool = await rankedPool(db, scope, caller.user?.id ?? null, seed);
   const ids = pickSession(pool.rows, size, pool.truncated);
 
   // Free plan: a few "practise my mistakes" sessions a day (PRD I.2). The list in STU-11 stays visible; only starting a

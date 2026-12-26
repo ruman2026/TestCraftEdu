@@ -16,7 +16,7 @@ describe('plans seed (P2-S8a, PRD I.1, I.2)', () => {
     expect(await seedPlans(prisma)).toEqual({
       plansCreated: 3,
       plansExisting: 0,
-      limitsCreated: 18,
+      limitsCreated: 21,
     });
     const plans = await prisma.plan.findMany({
       include: { limits: true },
@@ -40,6 +40,17 @@ describe('plans seed (P2-S8a, PRD I.1, I.2)', () => {
       limitValue: 3,
     });
     expect(lim('STUDENT_FREE', 'BOOKMARK_MAX')).toMatchObject({ limitValue: 200 });
+    // P2-S10a: 20 practice answer checks a day on Free; Premium is unlimited.
+    expect(lim('STUDENT_FREE', 'PRACTICE_CHECKS_PER_DAY')).toMatchObject({
+      limitValue: 20,
+      period: 'DAY',
+      enabled: true,
+    });
+    for (const code of ['STUDENT_PREMIUM_1M', 'STUDENT_PREMIUM_6M'])
+      expect(lim(code, 'PRACTICE_CHECKS_PER_DAY')).toMatchObject({
+        limitValue: null,
+        enabled: true,
+      });
     expect(lim('STUDENT_FREE', 'MODEL_TEST_ACCESS')).toMatchObject({ enabled: false });
     for (const code of ['STUDENT_PREMIUM_1M', 'STUDENT_PREMIUM_6M']) {
       expect(lim(code, 'EXAMS_PER_DAY')).toMatchObject({ limitValue: null, enabled: true });

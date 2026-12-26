@@ -13,12 +13,14 @@ import { pricingSchema, type PricingDTO } from '@/dto/plans/pricing';
 const FREE_FEATURES = [
   { featureKey: 'EXAMS_PER_DAY', enabled: true, limit: 3 },
   { featureKey: 'MISTAKE_PRACTICE_SESSIONS_PER_DAY', enabled: true, limit: 3 },
+  { featureKey: 'PRACTICE_CHECKS_PER_DAY', enabled: true, limit: 20 },
   { featureKey: 'BOOKMARK_MAX', enabled: true, limit: 200 },
   { featureKey: 'MODEL_TEST_ACCESS', enabled: false, limit: null },
 ] as const;
 const PREMIUM_FEATURES = [
   { featureKey: 'EXAMS_PER_DAY', enabled: true, limit: null },
   { featureKey: 'MISTAKE_PRACTICE_SESSIONS_PER_DAY', enabled: true, limit: null },
+  { featureKey: 'PRACTICE_CHECKS_PER_DAY', enabled: true, limit: null },
   { featureKey: 'BOOKMARK_MAX', enabled: true, limit: null },
   { featureKey: 'MODEL_TEST_ACCESS', enabled: true, limit: null },
 ] as const;
@@ -53,6 +55,10 @@ export const MOCK_PRICING: PricingDTO = pricingSchema.parse({
       durationDays: 180,
       fixedEndAt: null,
       isFree: false,
+      compareAtPriceBdt: 699,
+      promoBadgeBn: 'লঞ্চ অফার',
+      promoBadgeEn: 'Launch offer',
+      firstTimeOnly: true,
       features: PREMIUM_FEATURES,
     },
   ],

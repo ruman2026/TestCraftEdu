@@ -412,10 +412,23 @@ export const hscTopicListSchema = z
   })
   .strict();
 
+/**
+ * The free-preview wall of a chapter or topic list (P2-S10a): how many questions of this list are Premium-only and the
+ * cursor a Premium student resumes from. Counts and a question id only: nothing answer-bearing.
+ */
+export const lockedSchema = z
+  .object({
+    remaining: z.number().int().positive().max(100_000),
+    resumeCursor: z.string().max(120),
+  })
+  .strict();
+export type LockedDTO = z.infer<typeof lockedSchema>;
+
 export const chapterQuestionPageSchema = z
   .object({
     items: z.array(publicQuestionSchema).max(60),
     nextCursor: cursorOut,
+    locked: lockedSchema.nullable().optional(),
   })
   .strict();
 export type ChapterQuestionPageDTO = z.infer<typeof chapterQuestionPageSchema>;
@@ -437,6 +450,7 @@ export const hscChapterPageSchema = z
     topic: hscTopicSchema.nullable(),
     items: z.array(publicQuestionSchema).max(60),
     nextCursor: cursorOut,
+    locked: lockedSchema.nullable().optional(),
   })
   .strict();
 export type HscChapterPageDTO = z.infer<typeof hscChapterPageSchema>;

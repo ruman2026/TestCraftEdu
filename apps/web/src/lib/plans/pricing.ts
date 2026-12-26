@@ -32,6 +32,10 @@ export async function loadPricing(prisma: PrismaClient): Promise<PricingDTO | nu
       durationDays: true,
       fixedEndAt: true,
       isFree: true,
+      compareAtPriceBdt: true,
+      promoBadgeBn: true,
+      promoBadgeEn: true,
+      firstTimeOnly: true,
       limits: { select: { featureKey: true, limitValue: true, period: true, enabled: true } },
     },
   });
@@ -43,6 +47,12 @@ export async function loadPricing(prisma: PrismaClient): Promise<PricingDTO | nu
     durationDays: r.durationDays,
     fixedEndAt: r.fixedEndAt?.toISOString() ?? null,
     isFree: r.isFree,
+    // A "was" price at or below the price is never shown (the CHECK forbids it; this is the belt to that brace).
+    compareAtPriceBdt:
+      r.compareAtPriceBdt !== null && r.compareAtPriceBdt > r.priceBdt ? r.compareAtPriceBdt : null,
+    promoBadgeBn: r.promoBadgeBn,
+    promoBadgeEn: r.promoBadgeEn,
+    firstTimeOnly: r.firstTimeOnly,
     features: features({ limits: limitsOf(r) }),
   }));
   // A database without a Free plan row still has the Free plan (the code defaults apply): show it, honestly.

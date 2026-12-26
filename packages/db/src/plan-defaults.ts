@@ -18,9 +18,20 @@ export const FREE_LIMIT_DEFAULTS: Partial<Record<FeatureKey, LimitDefault>> = {
   MODEL_TEST_ACCESS: { limitValue: null, period: 'NONE', enabled: false },
   CQ_ANSWER_VIEW: { limitValue: null, period: 'NONE', enabled: true },
   ANALYTICS_ADVANCED: { limitValue: null, period: 'NONE', enabled: false },
+  // P2-S10a: practice checks (the key and explanation of one MCQ) are 20 a day on Free.
+  PRACTICE_CHECKS_PER_DAY: { limitValue: 20, period: 'DAY', enabled: true },
+};
+
+/**
+ * What a PAID plan means for a feature it has no row for. `limitsOf` starts from the Free numbers, which would turn a
+ * Premium plan created before `PRACTICE_CHECKS_PER_DAY` existed into "20 checks a day"; these rows say "unlimited".
+ */
+export const PAID_PLAN_FALLBACK_LIMITS: Partial<Record<FeatureKey, LimitDefault>> = {
+  PRACTICE_CHECKS_PER_DAY: { limitValue: null, period: 'DAY', enabled: true },
 };
 
 const PREMIUM_LIMITS: Partial<Record<FeatureKey, LimitDefault>> = {
+  PRACTICE_CHECKS_PER_DAY: { limitValue: null, period: 'DAY', enabled: true },
   EXAMS_PER_DAY: { limitValue: null, period: 'DAY', enabled: true },
   MISTAKE_PRACTICE_SESSIONS_PER_DAY: { limitValue: null, period: 'DAY', enabled: true },
   BOOKMARK_MAX: { limitValue: null, period: 'NONE', enabled: true },

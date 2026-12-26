@@ -7,6 +7,7 @@ import {
 import { authorize, type AuthUser } from '../auth/authorize';
 import { lockUser } from '../plans/limits';
 import { settingDefault } from '../settings/registry';
+import { hasPaidBefore, hasPendingFirstTimePayment } from './first-time';
 import { readNumberSetting } from '../settings/read';
 import { normalizeAmountBdt, normalizeMsisdn, normalizeTrxId } from './normalize';
 
@@ -29,7 +30,14 @@ export type SubmitOutcome =
   | Fail<403, 'FORBIDDEN' | 'EMAIL_UNVERIFIED'>
   | Fail<400, 'BAD_REQUEST'>
   | Fail<422, 'INVALID_FIELDS', { fields: ('senderMsisdn' | 'trxId' | 'amountBdt')[] }>
-  | Fail<409, 'PLAN_UNAVAILABLE' | 'DUPLICATE_TRX' | 'PENDING_CAP'>
+  | Fail<
+      409,
+      | 'PLAN_UNAVAILABLE'
+      | 'DUPLICATE_TRX'
+      | 'PENDING_CAP'
+      | 'FIRST_TIME_ONLY'
+      | 'FIRST_TIME_PENDING'
+    >
   | Fail<503, 'PAYMENTS_UNAVAILABLE'>;
 
 interface Ctx {
@@ -114,6 +122,7 @@ export async function submitPayment(
       isPurchasable: true,
       status: true,
       audience: true,
+      firstTimeOnly: true,
     },
   });
   if (
@@ -143,6 +152,13 @@ export async function submitPayment(
         return held.userId === user.id && held.status === 'PENDING'
           ? ok(held, false)
           : { status: 409, code: 'DUPLICATE_TRX' };
+      // A first-time offer is for a student who has never paid, and for one payment at a time (P2-S10a). After the
+      // `held` lookup on purpose: resubmitting my own pending transaction id still answers with that payment.
+      if (plan.firstTimeOnly) {
+        if (await hasPaidBefore(tx, user.id)) return { status: 409, code: 'FIRST_TIME_ONLY' };
+        if (await hasPendingFirstTimePayment(tx, user.id))
+          return { status: 409, code: 'FIRST_TIME_PENDING' };
+      }
       const pending = await tx.payment.count({ where: { userId: user.id, status: 'PENDING' } });
       if (pending >= (await readNumberSetting(tx, 'pendingPaymentsMax')))
         return { status: 409, code: 'PENDING_CAP' };

@@ -2,6 +2,7 @@ import type { PrismaClient } from '@hsc/db';
 import { checkoutSchema, type CheckoutDTO } from '@/dto/plans/payments';
 import { authorize, type AuthUser } from '../auth/authorize';
 import { textSetting } from '../settings/registry';
+import { hasPaidBefore, hasPendingFirstTimePayment } from './first-time';
 
 // STU-16 data (PRD I.3): the plan, the active receiving number, the student's own reference code, and whether their
 // email is verified, all read from the database now (the session's cached flag may be a minute old).
@@ -12,7 +13,9 @@ export type CheckoutOutcome =
   | { status: 200; body: CheckoutDTO }
   | { status: 401 | 403; code: 'LOGIN_REQUIRED' | 'FORBIDDEN' }
   /** Retired, hidden, free or unknown: STU-16 shows "this plan cannot be bought" with a way back to Pricing. */
-  | { status: 409; code: 'PLAN_UNAVAILABLE' };
+  | { status: 409; code: 'PLAN_UNAVAILABLE' }
+  /** A first-time offer for a student who has already paid, or who already has one waiting for review (P2-S10a). */
+  | { status: 409; code: 'FIRST_TIME_ONLY' | 'FIRST_TIME_PENDING' };
 
 export async function loadCheckout(
   prisma: PrismaClient,
@@ -38,6 +41,7 @@ export async function loadCheckout(
         isPurchasable: true,
         status: true,
         audience: true,
+        firstTimeOnly: true,
       },
     }),
     prisma.paymentReceivingAccount.findFirst({
@@ -60,6 +64,11 @@ export async function loadCheckout(
     plan.audience !== 'STUDENT'
   )
     return { status: 409, code: 'PLAN_UNAVAILABLE' };
+  if (plan.firstTimeOnly) {
+    if (await hasPaidBefore(prisma, user.id)) return { status: 409, code: 'FIRST_TIME_ONLY' };
+    if (await hasPendingFirstTimePayment(prisma, user.id))
+      return { status: 409, code: 'FIRST_TIME_PENDING' };
+  }
   const etaText = textSetting('paymentVerificationEta').safeParse(eta?.value);
   return {
     status: 200,

@@ -29,6 +29,7 @@ import {
 } from '@/dto/public/questions';
 import { searchFacetsSchema, type SearchFacetsDTO } from '@/dto/public/search';
 import { z } from 'zod';
+import { chapterPreviewCutoff, readDefaultPreviewPercent } from './gating/preview';
 import { stemExcerpt } from './questions/excerpt';
 
 // Public browse queries (PRD B.2 P2-S1, C.2, C.3, D.3.1, K.7, L.3). Guests reach all of this, so every query
@@ -715,6 +716,7 @@ async function findHscChapter(db: Db, subjectSlug: string, paperSlug: string, ch
       id: true,
       slug: true,
       nameBn: true,
+      freePreviewPercent: true,
       paper: {
         select: {
           slug: true,
@@ -737,6 +739,7 @@ export async function resolveHscScope(
 ): Promise<{
   chapterId: string;
   topicId: string | null;
+  freePreviewPercent: number | null;
   subject: { slug: string; nameBn: string };
   paper: { slug: string; nameBn: string };
   chapter: { slug: string; nameBn: string };
@@ -755,6 +758,7 @@ export async function resolveHscScope(
   return {
     chapterId: chapter.id,
     topicId: topic?.id ?? null,
+    freePreviewPercent: chapter.freePreviewPercent,
     subject: chapter.paper.subject,
     paper: { slug: hscPaperSlug(chapter.paper), nameBn: chapter.paper.nameBn },
     chapter: { slug: chapter.slug, nameBn: chapter.nameBn },
@@ -932,11 +936,20 @@ export interface ChapterQuestionsInput {
   topicSlug?: string | undefined;
   cursor?: string | undefined;
   limit?: number | undefined;
+  /**
+   * `free` (default, so a caller that forgets it is gated): the guest / Free student view, cut at the chapter's free
+   * preview (P2-S10a). `full`: Premium students and staff, decided by the caller from the database, never from a cache.
+   */
+  view?: 'free' | 'full' | undefined;
 }
+
+const NIL_UUID = '00000000-0000-0000-0000-000000000000';
 
 /**
  * Questions of a chapter (or one of its topics), keyset on the UUIDv7 question id (creation order). A question
  * mapped twice to the chapter appears once. A page never splits a StimulusGroup block. `null` = no such node.
+ * In the `free` view the list stops at the chapter's free preview and `locked` says how many questions of this list
+ * are beyond it (and the cursor a Premium student resumes from).
  */
 export async function loadChapterQuestions(
   db: Db,
@@ -969,8 +982,18 @@ export async function loadChapterQuestions(
     ...PUBLIC_QUESTION_WHERE,
     mappings: { some: { chapterId: chapter.id, ...(topicId ? { topicId } : {}) } },
   };
+  const cut =
+    (input.view ?? 'free') === 'full'
+      ? null
+      : await chapterPreviewCutoff(db, chapter, await readDefaultPreviewPercent(db));
+  const cutoffId = cut?.gated ? cut.cutoffId : null;
+  /** The id window of the list: after the cursor, and never past the free preview. */
+  const window = (after?: string): Prisma.QuestionWhereInput =>
+    after || cutoffId
+      ? { id: { ...(after ? { gt: after } : {}), ...(cutoffId ? { lte: cutoffId } : {}) } }
+      : {};
   const rows = await db.question.findMany({
-    where: { ...base, ...(afterId ? { id: { gt: afterId } } : {}) },
+    where: { ...base, ...window(afterId) },
     select,
     orderBy: { id: 'asc' },
     take: limit + 1,
@@ -980,7 +1003,7 @@ export async function loadChapterQuestions(
   const last = page[page.length - 1];
   if (last?.stimulusGroupId) {
     const rest = await db.question.findMany({
-      where: { ...base, id: { gt: last.id }, stimulusGroupId: last.stimulusGroupId },
+      where: { ...base, ...window(last.id), stimulusGroupId: last.stimulusGroupId },
       select,
       orderBy: { id: 'asc' },
       take: 20,
@@ -990,14 +1013,23 @@ export async function loadChapterQuestions(
       const end = page[page.length - 1];
       hasMore =
         end !== undefined &&
-        (await db.question.count({ where: { ...base, id: { gt: end.id } }, take: 1 })) > 0;
+        (await db.question.count({ where: { ...base, ...window(end.id) }, take: 1 })) > 0;
     }
   }
   const items = page
     .map((q) => toPublicQuestionDTO(q))
     .filter((q): q is PublicQuestionDTO => q !== null);
   const tail = page[page.length - 1];
-  return chapterQuestionPageSchema.parse({ items, nextCursor: hasMore && tail ? tail.id : null });
+  let locked: { remaining: number; resumeCursor: string } | null = null;
+  if (cutoffId && !hasMore) {
+    const remaining = await db.question.count({ where: { ...base, id: { gt: cutoffId } } });
+    if (remaining > 0) locked = { remaining, resumeCursor: tail?.id ?? afterId ?? NIL_UUID };
+  }
+  return chapterQuestionPageSchema.parse({
+    items,
+    nextCursor: hasMore && tail ? tail.id : null,
+    ...(locked ? { locked } : {}),
+  });
 }
 
 // ───────── Variations (PRD C.4, D.4.1) ─────────

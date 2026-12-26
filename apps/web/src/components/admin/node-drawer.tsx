@@ -42,6 +42,7 @@ export const EMPTY_NODE_FORM: NodeFormValues = {
   status: 'ACTIVE',
   effectiveFromYear: '',
   effectiveToYear: '',
+  freePreviewPercent: '',
   groups: [],
 };
 
@@ -112,6 +113,8 @@ export function NodeDrawer({
       next.number = d.errRequired;
     if (kind === 'curriculum' && !v.effectiveFromYear.trim())
       next.effectiveFromYear = d.errRequired;
+    if (kind === 'chapter' && v.freePreviewPercent !== '' && Number(v.freePreviewPercent) > 100)
+      next.freePreviewPercent = d.errInvalid;
     if (Object.keys(next).length) {
       setErrors(next);
       return;
@@ -215,6 +218,18 @@ export function NodeDrawer({
             helper={creating ? undefined : lockedHelper}
             onChange={(e) => set('number', e.target.value.replace(/[^0-9]/g, ''))}
             error={errors.number}
+            autoComplete="off"
+          />
+        )}
+        {kind === 'chapter' && (
+          <TextField
+            label={d.freePreview}
+            value={v.freePreviewPercent}
+            inputMode="numeric"
+            maxLength={3}
+            helper={d.freePreviewHelper}
+            onChange={(e) => set('freePreviewPercent', e.target.value.replace(/[^0-9]/g, ''))}
+            error={errors.freePreviewPercent}
             autoComplete="off"
           />
         )}

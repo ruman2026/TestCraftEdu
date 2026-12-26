@@ -86,9 +86,22 @@ export function worldDoc() {
   });
 }
 
-/** Import the world; returns publicCode by question number (MCQ) and for the CQ. */
+/**
+ * Open every chapter to everyone (P2-S10a): the free preview default becomes 100%. The browse, reveal and practice suites
+ * test the public read side against a fully open world; the preview gating itself is tested in gating.int.test.ts, which
+ * sets its own percentages. A suite that clears `AppSetting` between tests calls this again afterwards.
+ */
+export const openChapters = () =>
+  prisma.appSetting.upsert({
+    where: { key: 'defaultFreeChapterPreviewPercent' },
+    create: { key: 'defaultFreeChapterPreviewPercent', value: 100 },
+    update: { value: 100 },
+  });
+
+/** Import the world; returns publicCode by question number (MCQ) and for the CQ. Chapters start fully open. */
 export async function buildPublicWorld() {
   await resetWorld();
+  await openChapters();
   const r = await importFile(worldDoc());
   if (r.batch.status !== 'COMMITTED') {
     const bad = await prisma.importRow.findMany({

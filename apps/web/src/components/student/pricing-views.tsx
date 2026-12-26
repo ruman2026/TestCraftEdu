@@ -30,6 +30,12 @@ export type PricingPreview = {
 
 export const money = (n: number, lang: Lang) => `৳${formatCount(n, lang)}`;
 
+/** Whole percent off, rounded down so the pill never promises more than the prices show (0 when there is no real offer). */
+export function percentOff(price: number, compareAt: number | null | undefined): number {
+  if (compareAt === null || compareAt === undefined || compareAt <= price) return 0;
+  return Math.max(0, Math.min(99, Math.floor(((compareAt - price) * 100) / compareAt)));
+}
+
 /** One feature line as a sentence ("দিনে ৩টি পরীক্ষা", "সীমাহীন বুকমার্ক"). */
 export function featureText(f: PlanFeatureDTO, c: StudentCopy, lang: Lang): string {
   const t = c.student.plans.feature;
@@ -39,6 +45,8 @@ export function featureText(f: PlanFeatureDTO, c: StudentCopy, lang: Lang): stri
       return f.limit === null ? t.examsUnlimited : fmt(t.examsLimited, { n });
     case 'MISTAKE_PRACTICE_SESSIONS_PER_DAY':
       return f.limit === null ? t.mistakesUnlimited : fmt(t.mistakesLimited, { n });
+    case 'PRACTICE_CHECKS_PER_DAY':
+      return f.limit === null ? t.checksUnlimited : fmt(t.checksLimited, { n });
     case 'BOOKMARK_MAX':
       return f.limit === null ? t.bookmarksUnlimited : fmt(t.bookmarksLimited, { n });
     case 'MODEL_TEST_ACCESS':
@@ -113,43 +121,85 @@ export function PricingScreen({ data, preview }: { data: PricingDTO; preview?: P
         <EmptyState message={t.empty} />
       ) : (
         <ul className="grid gap-4 desktop:grid-cols-3" data-testid="plan-list">
-          {data.plans.map((p) => (
-            <li
-              key={p.code}
-              className="flex flex-col gap-3 rounded-control border border-hairline bg-surface p-4"
-              data-testid={`plan-${p.code}`}
-            >
-              <div className="flex flex-col gap-1">
-                <h2 className="text-section text-ink">{lang === 'bn' ? p.nameBn : p.nameEn}</h2>
-                <p className="num text-title text-ink">{money(p.isFree ? 0 : p.priceBdt, lang)}</p>
-                {!p.isFree && <p className="text-caption text-ink-muted">{termText(p, c, lang)}</p>}
-              </div>
-              <ul className="flex flex-col gap-2" aria-label={t.includes}>
-                {p.features.map((f) => (
-                  <li key={f.featureKey} className="flex items-start gap-2 text-ui text-ink">
-                    {f.enabled ? (
-                      <CheckIcon size={18} className="mt-[2px] shrink-0 text-success-ui" />
-                    ) : (
-                      <XIcon size={18} className="mt-[2px] shrink-0 text-ink-subtle" />
+          {data.plans.map((p) => {
+            const off = p.isFree ? 0 : percentOff(p.priceBdt, p.compareAtPriceBdt);
+            const badge = lang === 'bn' ? p.promoBadgeBn : p.promoBadgeEn;
+            return (
+              <li
+                key={p.code}
+                className="flex flex-col gap-3 rounded-control border border-hairline bg-surface p-4"
+                data-testid={`plan-${p.code}`}
+              >
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-section text-ink">{lang === 'bn' ? p.nameBn : p.nameEn}</h2>
+                    {!p.isFree && badge && (
+                      <span
+                        className="rounded-control bg-brand-tint px-2 py-[2px] text-caption text-brand"
+                        data-testid="promo-badge"
+                      >
+                        {badge}
+                      </span>
                     )}
-                    <span className={f.enabled ? '' : 'text-ink-muted'}>
-                      {featureText(f, c, lang)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {!p.isFree &&
-                (signedIn ? (
-                  <LinkButton href={STUDENT_ROUTES.premium(p.code)} fullWidth>
-                    {t.buy}
-                  </LinkButton>
-                ) : (
-                  <Button fullWidth onClick={() => setSheetFor(p.code)}>
-                    {t.buy}
-                  </Button>
-                ))}
-            </li>
-          ))}
+                  </div>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <p className="num text-title text-ink">
+                      {money(p.isFree ? 0 : p.priceBdt, lang)}
+                    </p>
+                    {off > 0 && p.compareAtPriceBdt && (
+                      <>
+                        <p
+                          className="num text-ui text-ink-muted line-through"
+                          data-testid="compare-at"
+                        >
+                          <span className="sr-only">{t.was} </span>
+                          {money(p.compareAtPriceBdt, lang)}
+                        </p>
+                        <span
+                          className="num rounded-control bg-success-tint px-2 py-[2px] text-caption text-success-text"
+                          data-testid="percent-off"
+                        >
+                          {fmt(t.percentOff, { n: formatCount(off, lang) })}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  {!p.isFree && (
+                    <p className="text-caption text-ink-muted">{termText(p, c, lang)}</p>
+                  )}
+                  {!p.isFree && p.firstTimeOnly && (
+                    <p className="text-caption text-ink-muted" data-testid="first-time-note">
+                      {t.firstTimeNote}
+                    </p>
+                  )}
+                </div>
+                <ul className="flex flex-col gap-2" aria-label={t.includes}>
+                  {p.features.map((f) => (
+                    <li key={f.featureKey} className="flex items-start gap-2 text-ui text-ink">
+                      {f.enabled ? (
+                        <CheckIcon size={18} className="mt-[2px] shrink-0 text-success-ui" />
+                      ) : (
+                        <XIcon size={18} className="mt-[2px] shrink-0 text-ink-subtle" />
+                      )}
+                      <span className={f.enabled ? '' : 'text-ink-muted'}>
+                        {featureText(f, c, lang)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {!p.isFree &&
+                  (signedIn ? (
+                    <LinkButton href={STUDENT_ROUTES.premium(p.code)} fullWidth>
+                      {t.buy}
+                    </LinkButton>
+                  ) : (
+                    <Button fullWidth onClick={() => setSheetFor(p.code)}>
+                      {t.buy}
+                    </Button>
+                  ))}
+              </li>
+            );
+          })}
         </ul>
       )}
       {sheetFor && (

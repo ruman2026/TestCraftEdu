@@ -1,6 +1,7 @@
 import { writeAudit, type PrismaClient } from '@hsc/db';
 import { settingsInputSchema, type SettingsInput } from '@/dto/student/personal';
 import { authorize, type AuthUser } from '../auth/authorize';
+import { invalidateUserCache } from '../auth/user-context';
 import { dhakaDay } from '../reveal/guest-limits';
 
 // Settings (STU-15, PRD C.14) and the account-deletion request (OV-20, PRD C.1). Both act only on the signed-in
@@ -57,9 +58,12 @@ export type DeletionOutcome =
   | { status: 401 | 403; code: 'LOGIN_REQUIRED' | 'FORBIDDEN' };
 
 /**
- * OV-20: record the request and revoke every session, in one transaction. The earliest request time is kept if the
- * student asks twice. This does NOT block sign-in and does NOT anonymise anything yet: the 30-day removal job (C.1)
- * is a later slice; this only records the request so that job (and support) can act on it.
+ * OV-20 + PRD C.1: record the request, mark the account `DELETED` and revoke every session, in one transaction. A
+ * `DELETED` account cannot sign in (the sign-in guard refuses every non-ACTIVE status with the same neutral message as a
+ * suspension, and `authorize` denies it), so the 30 days are a grace period for support only. The earliest request time is
+ * kept if the student asks twice. The nightly worker job anonymises the personal data once `deleteRequestedAt` is 30 days
+ * old (apps/worker/src/accounts/anonymize.ts). A Super Admin cannot delete their own account here (same protection as
+ * suspension): the role has to be removed first, so the platform is never left without one.
  */
 export async function requestAccountDeletion(
   prisma: PrismaClient,
@@ -69,8 +73,14 @@ export async function requestAccountDeletion(
   const no = denied(user);
   if (no || !user) return no ?? { status: 401, code: 'LOGIN_REQUIRED' };
   const sessionsRevoked = await prisma.$transaction(async (tx) => {
+    const roles = await tx.userRole.findMany({
+      where: { userId: user.id },
+      select: { role: true },
+    });
+    if (roles.some((r) => r.role === 'SUPER_ADMIN')) return null;
     await tx.$executeRaw`
-      UPDATE "User" SET "deleteRequestedAt" = COALESCE("deleteRequestedAt", ${now}), "updatedAt" = ${now}
+      UPDATE "User" SET "status" = 'DELETED', "deleteRequestedAt" = COALESCE("deleteRequestedAt", ${now}),
+        "updatedAt" = ${now}
       WHERE id = ${user.id}::uuid`;
     const r = await tx.session.deleteMany({ where: { userId: user.id } });
     await writeAudit(tx, {
@@ -82,5 +92,7 @@ export async function requestAccountDeletion(
     });
     return r.count;
   });
+  if (sessionsRevoked === null) return { status: 403, code: 'FORBIDDEN' };
+  invalidateUserCache(user.id); // after the commit, unconditionally (I.6): no cached ACTIVE view of this account
   return { status: 200, sessionsRevoked };
 }

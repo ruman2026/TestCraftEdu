@@ -25,7 +25,11 @@ export async function POST(req: NextRequest) {
   const out = await startAttempt(getPrisma(), user, input.data, ua ? coarseAgent(ua) : null);
   if (out.status === 200) return reply(200, out.body);
   // PLAN_LIMIT carries the OV-12 body (feature, the plan's number, today's use); every other refusal is just its code.
-  return out.code === 'PLAN_LIMIT' ? reply(409, out.body) : reply(out.status, { code: out.code });
+  if (out.code === 'PLAN_LIMIT') return reply(409, out.body);
+  // The silent premium fair-use cap is a plain 429 (no number, no plan): retry tomorrow, not "after an hour".
+  if (out.code === 'RATE_LIMITED')
+    return reply(429, { code: 'RATE_LIMITED' }, { 'Retry-After': '3600' });
+  return reply(out.status, { code: out.code });
 }
 
 /** "Chrome/Android" style family: never the full user agent string. */

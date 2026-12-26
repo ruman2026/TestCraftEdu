@@ -21,10 +21,15 @@ export async function previewSettingAction(input: unknown): Promise<PreviewRespo
   return r.ok ? { ok: true, preview: r.preview } : { ok: false, code: r.code };
 }
 
+const changes = (input: unknown, key: string): boolean =>
+  typeof input === 'object' && input !== null && 'key' in input && input.key === key;
+
 export async function saveSettingAction(input: unknown): Promise<SaveResponse> {
   const a = await actionActor('settings.manage', PATH);
   const r = await updateSetting(getPrisma(), a, input);
   if (!r.ok) return { ok: false, code: r.code };
   revalidatePath(PATH);
+  // The free-preview default decides how much of every chapter without its own percent the public pages show (P2-S10a).
+  if (changes(input, 'defaultFreeChapterPreviewPercent')) revalidatePath('/hsc', 'layout');
   return { ok: true };
 }

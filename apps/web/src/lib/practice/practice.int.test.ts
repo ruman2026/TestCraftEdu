@@ -16,7 +16,15 @@ import {
   prisma,
   wipe,
 } from '@/lib/imports/test-support';
-import { BLOCK, DRAFT, EXAM_ONLY, MARK, SAMPLE, buildPublicWorld } from '@/lib/public-test-world';
+import {
+  BLOCK,
+  DRAFT,
+  EXAM_ONLY,
+  MARK,
+  SAMPLE,
+  buildPublicWorld,
+  openChapters,
+} from '@/lib/public-test-world';
 import { loadPublicQuestion } from '@/lib/public-browse';
 import { consumeGuestReveal, resolveGuestIdentity } from '@/lib/reveal/guest-limits';
 import type { PracticeSource } from '@/dto/student/practice-session';
@@ -44,6 +52,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await prisma.guestRevealCounter.deleteMany();
   await prisma.appSetting.deleteMany();
+  await openChapters();
   await prisma.mistakeEntry.deleteMany();
   await prisma.userQuestionState.deleteMany();
   await prisma.dailyActivity.deleteMany();
