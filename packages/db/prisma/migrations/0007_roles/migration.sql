@@ -30,7 +30,9 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO app_web, app_worker;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_web, app_worker;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_web, app_worker;
--- Tables added by later migrations. An append-only table must REVOKE UPDATE, DELETE in its OWN migration.
+-- Tables added by later migrations. An append-only table must REVOKE UPDATE, DELETE in its OWN migration, and ALSO be
+-- listed in the guarded block below: this file is re-runnable, and the blanket GRANT above would otherwise hand
+-- UPDATE/DELETE back on every re-run.
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_web, app_worker;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO app_web, app_worker;
 
@@ -49,6 +51,15 @@ REVOKE UPDATE, DELETE ON
   "AuditLog", "QuestionVersion", "McqOption", "McqAnswerKey", "QuestionExplanation", "OptionExplanation",
   "CqSubQuestion", "CqSubQuestionAnswer", "QuestionVersionAsset", "StimulusGroup"
   FROM app_web, app_worker;
+
+-- Append-only tables created by LATER migrations (P2-S8b): absent when this file first runs on a fresh database
+-- (0016 creates PaymentAuditLog), present on a re-run. Revoke only where the table exists.
+DO $$
+BEGIN
+  IF to_regclass('public."PaymentAuditLog"') IS NOT NULL THEN
+    REVOKE UPDATE, DELETE ON "PaymentAuditLog" FROM app_web, app_worker;
+  END IF;
+END $$;
 
 GRANT EXECUTE ON FUNCTION rollback_delete_question(uuid, uuid) TO app_worker;
 GRANT EXECUTE ON FUNCTION rollback_delete_version(uuid, uuid) TO app_worker;

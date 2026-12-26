@@ -29,7 +29,7 @@ export default async function Frame({
   const state = e.states.includes(q.state ?? '') ? (q.state as string) : (e.states[0] as string);
   const role = (ROLES as readonly string[]).includes(q.role ?? '')
     ? (q.role as Role | 'GUEST')
-    : 'CONTENT_ADMIN';
+    : (e.defaultRole ?? 'CONTENT_ADMIN');
   const lang: Lang = q.lang === 'en' ? 'en' : 'bn';
   return <div data-preview-frame={`${e.id}:${state}`}>{e.render({ state, role, lang })}</div>;
 }

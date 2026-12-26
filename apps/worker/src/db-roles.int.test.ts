@@ -153,6 +153,7 @@ describe('application tables', () => {
     'CqSubQuestionAnswer',
     'QuestionVersionAsset',
     'StimulusGroup',
+    'PaymentAuditLog', // 0016; re-revoked by the guarded block in 0007 (P2-S8b), which the re-run test replays
   ];
 
   it.each(['app_web', 'app_worker'])(

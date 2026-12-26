@@ -146,3 +146,21 @@ describe('Resend adapter', () => {
     }
   });
 });
+
+describe('payment-status email (P2-S8b, placeholder copy)', () => {
+  it('renders each outcome with the plan name and the admin note, escaping markup', () => {
+    for (const outcome of ['APPROVED', 'REJECTED', 'REVERSED'] as const) {
+      const m = renderEmail({
+        kind: 'payment-status',
+        to: 'a@b.co',
+        outcome,
+        planNameBn: 'প্রিমিয়াম <b>',
+        note: 'নোট & কারণ',
+      });
+      expect(m.subject).toContain('TestCraftEdu');
+      expect(m.text).toContain('প্রিমিয়াম <b>');
+      expect(m.html).toContain('প্রিমিয়াম &lt;b&gt;');
+      expect(m.html).toContain('নোট &amp; কারণ');
+    }
+  });
+});
