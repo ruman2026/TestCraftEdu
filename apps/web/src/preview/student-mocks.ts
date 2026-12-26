@@ -473,6 +473,13 @@ export const MOCK_HSC_TOPIC: HscChapterPageDTO = hscChapterPageSchema.parse({
   nextCursor: '01940000-0000-7000-8000-000000000002',
 });
 
+/** PUB-11 for a guest or Free student on a chapter with a 30% preview: the stems end in the unlock card (P2-S10a). */
+export const MOCK_HSC_CHAPTER_LOCKED: HscChapterPageDTO = hscChapterPageSchema.parse({
+  ...MOCK_HSC_CHAPTER,
+  nextCursor: null,
+  locked: { remaining: 218, resumeCursor: '01940000-0000-7000-8000-000000000014' },
+});
+
 export const MOCK_HSC_CHAPTER_EMPTY: HscChapterPageDTO = hscChapterPageSchema.parse({
   ...MOCK_HSC_CHAPTER,
   chapter: { slug: 'newtonian-mechanics', nameBn: 'নিউটনিয়ান বলবিদ্যা', questionCount: 0 },

@@ -29,6 +29,7 @@ const noop = () => undefined;
 const DAILY = new Set<PlanLimitBody['featureKey']>([
   'EXAMS_PER_DAY',
   'MISTAKE_PRACTICE_SESSIONS_PER_DAY',
+  'PRACTICE_CHECKS_PER_DAY',
 ]);
 
 /**

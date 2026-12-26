@@ -16,6 +16,8 @@ export type CheckView =
   /** 429 GUEST_LIMIT_REACHED: OV-09. */
   | { kind: 'guest-limit' }
   | { kind: 'rate-limited' }
+  /** 409 PLAN_LIMIT: the Free daily allowance of practice checks is used up (P2-S10a, OV-12). */
+  | { kind: 'plan-limit'; body: PlanLimitBody }
   /** 409 VERSION_CHANGED: the question was edited after the page loaded; never grade against a stale screen. */
   | { kind: 'changed' }
   | { kind: 'error' };
@@ -40,12 +42,17 @@ export function checkOutcome(
       if (r.data.versionNo !== asked.versionNo) return { kind: 'changed' };
       return { kind: 'checked', data: r.data };
     }
-    case 409:
+    case 409: {
+      if (code === 'PLAN_LIMIT') {
+        const l = planLimitSchema.safeParse(body);
+        return l.success ? { kind: 'plan-limit', body: l.data } : { kind: 'error' };
+      }
       return code === 'IN_EXAM'
         ? { kind: 'in-exam' }
         : code === 'VERSION_CHANGED'
           ? { kind: 'changed' }
           : { kind: 'error' };
+    }
     case 429:
       return code === 'GUEST_LIMIT_REACHED' ? { kind: 'guest-limit' } : { kind: 'rate-limited' };
     default:

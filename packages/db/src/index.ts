@@ -42,5 +42,9 @@ export {
   RejectionReason,
   FeatureKey,
 } from './generated/prisma/client';
-export { FREE_LIMIT_DEFAULTS, DEFAULT_STUDENT_PLANS } from './plan-defaults';
+export {
+  FREE_LIMIT_DEFAULTS,
+  DEFAULT_STUDENT_PLANS,
+  PAID_PLAN_FALLBACK_LIMITS,
+} from './plan-defaults';
 export type { LimitDefault, PlanSeed } from './plan-defaults';

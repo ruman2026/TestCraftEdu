@@ -240,7 +240,7 @@ describe('throttles (L.4)', () => {
     expect((await send(asUser(student), 1, 'TYPO', undefined, limits)).status).toBe(200);
   });
 
-  it('guest: 3 per hour per device, and 3 per IP range even with a fresh device each time', async () => {
+  it('guest: 3 per hour per device, and 30 per IP range (CGNAT) even with a fresh device each time', async () => {
     const limits = createReportLimits(() => 1_000_000);
     for (const n of [1, 2, 3])
       expect((await send(asGuest('fp-a', 'ip-1'), n, 'TYPO', undefined, limits)).status).toBe(200);
@@ -248,12 +248,14 @@ describe('throttles (L.4)', () => {
       status: 429,
       signedIn: false,
     }); // same device, new IP
-    // cookies cleared on one network: every request is a new device but the IP range is the same
-    for (const [i, n] of [5, 6, 7].entries())
+    // cookies cleared on one network: every request is a new device but the IP range is the same (30 an hour, P2-S10a)
+    for (let i = 0; i < 30; i++)
       expect(
-        (await send(asGuest(`fp-new-${i}`, 'ip-3'), n, 'TYPO', undefined, limits)).status,
+        (await send(asGuest(`fp-new-${i}`, 'ip-3'), (i % 20) + 1, 'TYPO', undefined, limits))
+          .status,
+        `device ${i}`,
       ).toBe(200);
-    expect((await send(asGuest('fp-new-9', 'ip-3'), 8, 'TYPO', undefined, limits)).status).toBe(
+    expect((await send(asGuest('fp-new-99', 'ip-3'), 8, 'TYPO', undefined, limits)).status).toBe(
       429,
     );
     // a different device on a different network is unaffected, and a signed-in student is never held by guest buckets

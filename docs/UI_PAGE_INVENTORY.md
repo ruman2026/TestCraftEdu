@@ -304,7 +304,7 @@ Phase 1 admin screens (PRD B.1) are ADM-01 (minimal landing), ADM-02, ADM-03, AD
 | Phase · Slice | Phase 2 · P2-S8 |
 | Roles / access | Everyone (indexed, K.7) |
 | Purpose · primary action | Compare Free and Premium. Primary: "প্রিমিয়াম নাও" on a plan (guest → Login prompt sheet) |
-| Layout (360 px · 1280 px) | Mobile: plan rows (name, price, duration, what it includes from `PlanFeatureLimit`), honest line "সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি" (I.2). Desktop: plans side by side (max 3 columns; no icon-card grid) |
+| Layout (360 px · 1280 px) | Mobile: plan rows (name, price, duration, what it includes from `PlanFeatureLimit`), honest line "বহুনির্বাচনি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি" (I.2; scoped to MCQ in P2-S10a because CQ answers are Premium on chapters with a partial free preview). Offers: crossed-out `compareAtPriceBdt`, computed "% ছাড়" pill, promo badge, "শুধু প্রথমবার কেনার জন্য" note. Desktop: plans side by side (max 3 columns; no icon-card grid) |
 | Entry · exit | Entry: plan-limit sheets, Me hub, footer. Exit: STU-16 |
 | States | **Loading:** Skeleton after 300 ms matching the final layout<br>**Empty:** No purchasable plan → "এখন কোনো প্ল্যান কেনা যাচ্ছে না"<br>**Error:** Plain-Bengali error + "আবার চেষ্টা করো" + reference id (K.8)<br>**Success / Populated:** Plans from data<br>**Offline / Reconnecting:** Offline banner; service worker serves the cached copy if viewed before (K.8), else the Offline page<br>**Permission Denied / Access Restricted:** Not applicable (public); purchase needs sign-in |
 | Preview mock data | ফ্রি ৳০ · প্রিমিয়াম মাসিক ৳১৪৯/৩০ দিন · ৬ মাস ৳৪৯৯ · এইচএসসি ২০২৭ পর্যন্ত ৳৭৯৯ |

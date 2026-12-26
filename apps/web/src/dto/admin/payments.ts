@@ -174,6 +174,7 @@ const featureKey = z.enum([
   'PDF_PAPER_GENERATION',
   'TEACHER_PRIVATE_QUESTIONS_MAX',
   'TEACHER_ONLINE_EXAMS_PER_MONTH',
+  'PRACTICE_CHECKS_PER_DAY',
 ]);
 export const limitPeriod = z.enum(['DAY', 'MONTH', 'ENTITLEMENT', 'NONE']);
 export const featureLimitInput = z
@@ -188,6 +189,14 @@ export const featureLimitInput = z
 export type FeatureLimitInput = z.infer<typeof featureLimitInput>;
 
 const planStatus = z.enum(['ACTIVE', 'HIDDEN', 'RETIRED']);
+const badge = z.string().trim().min(1).max(40);
+/** Promo offer (P2-S10a, ADM-18). The crossed-out price must be above the price charged: checked on the merged values. */
+const promoFields = {
+  compareAtPriceBdt: z.number().int().min(1).max(9_999_999).nullable(),
+  promoBadgeBn: badge.nullable(),
+  promoBadgeEn: badge.nullable(),
+  firstTimeOnly: z.boolean(),
+};
 const planFields = {
   nameBn: z.string().trim().min(1).max(120),
   nameEn: z.string().trim().min(1).max(120),
@@ -204,12 +213,16 @@ export const createPlanInput = z
     code: z.string().regex(/^[A-Z0-9_]{3,40}$/),
     audience: z.enum(['STUDENT', 'TEACHER']),
     ...planFields,
+    compareAtPriceBdt: promoFields.compareAtPriceBdt.default(null),
+    promoBadgeBn: promoFields.promoBadgeBn.default(null),
+    promoBadgeEn: promoFields.promoBadgeEn.default(null),
+    firstTimeOnly: promoFields.firstTimeOnly.default(false),
     limits: z.array(featureLimitInput).max(20).default([]),
   })
   .strict();
 export type CreatePlanInput = z.infer<typeof createPlanInput>;
 export const updatePlanInput = z
-  .object({ ...planFields, limits: z.array(featureLimitInput).max(20) })
+  .object({ ...planFields, ...promoFields, limits: z.array(featureLimitInput).max(20) })
   .partial()
   .strict();
 export type UpdatePlanInput = z.infer<typeof updatePlanInput>;
@@ -230,6 +243,10 @@ export const planRowSchema = z
     isPurchasable: z.boolean(),
     status: planStatus,
     sortOrder: z.number().int(),
+    compareAtPriceBdt: z.number().int().nullable(),
+    promoBadgeBn: z.string().nullable(),
+    promoBadgeEn: z.string().nullable(),
+    firstTimeOnly: z.boolean(),
   })
   .strict();
 export type PlanRowDTO = z.infer<typeof planRowSchema>;

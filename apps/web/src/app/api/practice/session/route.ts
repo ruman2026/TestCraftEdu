@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { parsePracticeQuery } from '@/dto/student/practice-session';
+import { noteQuestionViews } from '@/lib/antibot/fair-use';
+import { consumeListLimit } from '@/lib/antibot/limits';
 import { currentSession } from '@/lib/auth/guards';
 import { clientIp } from '@/lib/client-ip';
 import { getPrisma } from '@/lib/db';
 import { getEnv } from '@/lib/env';
 import { buildPracticeSession } from '@/lib/practice/session';
-import { TokenBucketLimiter, consumeAll } from '@/lib/rate-limit';
 import { DEVICE_COOKIE, ipRangeScopeKey, verifyDeviceCookie } from '@/lib/reveal/guest-limits';
 
 export const dynamic = 'force-dynamic';
@@ -19,11 +20,7 @@ const HEADERS = { 'Cache-Control': 'private, no-store' };
 const reply = (status: number, body: unknown, extra: Record<string, string> = {}) =>
   NextResponse.json(body, { status, headers: { ...HEADERS, ...extra } });
 
-// PRD L.4 "Question/list/board pages (API)": 600/h signed in; guests 300/h per device and 3,000/h per IP range.
-const HOUR = 60 * 60 * 1000;
-const userLimiter = new TokenBucketLimiter(600, HOUR, 5_000);
-const deviceLimiter = new TokenBucketLimiter(300, HOUR, 10_000);
-const ipLimiter = new TokenBucketLimiter(3_000, HOUR, 5_000);
+// PRD L.4 "Question/list/board pages (API)": one shared set of buckets (lib/antibot/limits.ts) for every list-like route.
 
 export async function GET(req: NextRequest) {
   const q = parsePracticeQuery(Object.fromEntries(req.nextUrl.searchParams));
@@ -34,14 +31,7 @@ export async function GET(req: NextRequest) {
   const secret = getEnv().BETTER_AUTH_SECRET;
   const ipScopeKey = ipRangeScopeKey(secret, clientIp(req.headers));
   const deviceId = user ? null : verifyDeviceCookie(secret, req.cookies.get(DEVICE_COOKIE)?.value);
-  const limit = consumeAll(
-    user
-      ? [{ limiter: userLimiter, key: user.id }]
-      : [
-          { limiter: ipLimiter, key: ipScopeKey },
-          ...(deviceId ? [{ limiter: deviceLimiter, key: deviceId }] : []),
-        ],
-  );
+  const limit = consumeListLimit({ userId: user?.id ?? null, deviceId, ipScopeKey });
   if (!limit.allowed)
     return reply(429, { code: 'RATE_LIMITED' }, { 'Retry-After': String(limit.retryAfterSeconds) });
 
@@ -50,7 +40,14 @@ export async function GET(req: NextRequest) {
     guestDeviceId: deviceId,
     ipScopeKey,
   });
-  if (outcome.status === 200) return reply(200, outcome.body);
+  if (outcome.status === 200) {
+    await noteQuestionViews(
+      getPrisma(),
+      user,
+      outcome.body.items.map((i) => i.question.publicCode),
+    );
+    return reply(200, outcome.body);
+  }
   return outcome.code === 'PLAN_LIMIT'
     ? reply(409, outcome.body)
     : reply(outcome.status, { code: outcome.code });

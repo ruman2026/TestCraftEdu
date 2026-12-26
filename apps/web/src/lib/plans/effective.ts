@@ -1,5 +1,6 @@
 import {
   FREE_LIMIT_DEFAULTS,
+  PAID_PLAN_FALLBACK_LIMITS,
   type FeatureKey,
   type LimitPeriod,
   type PlanAudience,
@@ -58,8 +59,15 @@ type PlanRow = Prisma.PlanGetPayload<{ select: typeof planSelect }>;
  * A feature the effective plan has no row for falls back to the Free defaults in code (never to "unlimited"), and a
  * key with no default at all is "not included". Premium rows are seeded for every key, so this is a safety net.
  */
-export function limitsOf(plan: Pick<PlanRow, 'limits'>): Partial<Record<FeatureKey, LimitView>> {
-  const out: Partial<Record<FeatureKey, LimitView>> = { ...FREE_LIMIT_DEFAULTS };
+export function limitsOf(
+  plan: Pick<PlanRow, 'limits' | 'isFree'>,
+): Partial<Record<FeatureKey, LimitView>> {
+  // A PAID plan with no row for a feature added after it was created (PRACTICE_CHECKS_PER_DAY) is unlimited there,
+  // never the Free number: a paying student must not drop to "20 a day" because nobody re-ran the seed.
+  const out: Partial<Record<FeatureKey, LimitView>> = {
+    ...FREE_LIMIT_DEFAULTS,
+    ...(plan.isFree ? {} : PAID_PLAN_FALLBACK_LIMITS),
+  };
   for (const l of plan.limits)
     out[l.featureKey] = { limitValue: l.limitValue, period: l.period, enabled: l.enabled };
   return out;

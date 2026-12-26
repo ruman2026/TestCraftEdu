@@ -107,7 +107,7 @@ physicsPapers[0]!.children = [
     'গতিবিদ্যা',
     'Dynamics',
     3,
-    { number: 3, slug: 'dynamics', questionCount: 312 },
+    { number: 3, slug: 'dynamics', questionCount: 312, freePreviewPercent: 50 },
     [
       mkNode('phy-ch3-t1', 'topic', 'প্রক্ষেপক গতি', 'Projectile motion', 1, {
         slug: 'projectile-motion',

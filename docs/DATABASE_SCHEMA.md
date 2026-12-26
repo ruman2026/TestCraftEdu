@@ -125,7 +125,7 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 | --- | --- | --- |
 | `Bookmark` | PK `(userId, questionId)`, `createdAt` | same; FKs `ON DELETE RESTRICT`; indexes `[userId, createdAt desc]` and `[questionId]` |
 | `User.dailyGoal` | an `AppSetting` default | `Int NOT NULL DEFAULT 30` with `CHECK (dailyGoal BETWEEN 10 AND 200)` (C.10, C.14). The default is fixed in the column, not read from an `AppSetting` |
-| `User.deleteRequestedAt` | — | nullable `timestamptz`; set by the OV-20 request (C.1). The 30-day anonymisation job is not built |
+| `User.deleteRequestedAt` | — | nullable `timestamptz`; set by the OV-20 request (C.1). The 30-day anonymisation job arrived in P2-S10a (§0.9) |
 | `DailyActivity.goalMet` | left `false` | set in the same upsert as the answer count: `goalMet OR answered >= dailyGoal` (once met, a day stays met) |
 | Streak freeze | — | no table: derived from `DailyActivity.goalMet` days (see `lib/personal/streak.ts`) |
 | Rollback guard | E.8 | `Bookmark` registers a question reference check in `imports/rollback.ts` (moved out of `PENDING_REFERENCE_TABLES`) |
@@ -152,6 +152,22 @@ Migration `0006_import_pipeline`; models `ImportBatch`, `ImportPayload`, `Import
 - `attemptitem_immutable`: `BEFORE UPDATE OR DELETE` on `AttemptItem` calls `forbid_mutation()`; a delete passes only inside a transaction that set `app.allow_version_delete` (test and rollback helpers).
 - `check_attempt_answer_option`: trigger that refuses an `AttemptAnswer.selectedOptionId` that is not an option of the item's own version. CHECK `attemptanswer_seq_range` bounds `clientSeq`.
 - Deviations: `AttemptEvent.type` is a string (not an enum); per-request `SAVE_BATCH` events are not stored (storage); there is no `lastAckSeq` column, `ackSeq` is the highest `clientSeq` of the current lease epoch.
+
+### 0.9 As built (P2-S10a): gating, promo offers, hardening, account anonymisation
+
+`0019_gating_offers_hardening` (`0018` was already taken by `0018_content_admin`). New columns inherit the `app_web` / `app_worker` grants from `0007_roles`; no new table. Deviations to carry into the PR description:
+
+| Item | Draft | As built |
+| --- | --- | --- |
+| `FeatureKey.PRACTICE_CHECKS_PER_DAY` | — | enum value for the Free plan's daily answer-check cap (`20 / DAY`; paid plans unlimited). The migration inserts **no** `PlanFeatureLimit` row (a new enum value cannot be used in the transaction that adds it): run `pnpm db:seed-plans` (DEPLOYMENT, Plans seed). Until then the code falls back to Free 20/day and paid unlimited |
+| `Chapter.freePreviewPercent` | — | nullable `INTEGER`, `CHECK (0..100)`. `null` = the `defaultFreeChapterPreviewPercent` setting (ADM-25, default 30). Guests and Free students see `max(3, ceil(total * pct / 100))` questions of a chapter; `100` = fully free; stimulus blocks stay whole |
+| `Plan.compareAtPriceBdt`, `promoBadgeBn`, `promoBadgeEn`, `firstTimeOnly` | — | nullable `INTEGER`, nullable `TEXT` ×2, `BOOLEAN NOT NULL DEFAULT false`. CHECKs: compare-at price greater than `priceBdt`; badge 1..40 chars; the free plan carries no promo. `firstTimeOnly` refuses a student with any prior payment-sourced entitlement or an `APPROVED`/`REVERSED` payment (a refund does not reset eligibility) |
+| `User.anonymizedAt` | — | nullable `timestamptz`, set once by the nightly `account-anonymize` job. Partial index `User_deleted_pending_anonymisation_idx` on `(deleteRequestedAt) WHERE status = 'DELETED' AND anonymizedAt IS NULL` |
+| OV-20 deletion | sign-out only | `requestAccountDeletion` sets `status = 'DELETED'` and `deleteRequestedAt` in one transaction and revokes sessions; a `DELETED` user cannot sign in (the neutral `ACCOUNT_SUSPENDED` refusal). A Super Admin cannot self-delete. Users that asked before this release (still `ACTIVE`, `deleteRequestedAt` set) are **not** converted or anonymised automatically |
+| Anonymisation | — | 30 days after `deleteRequestedAt` the worker (one transaction per account, per-account failure isolation, 50 per batch, 500 per run) sets `User` to `Deleted user` / `deleted+<id>@deleted.invalid`, clears `image`, `hscYear`, `groupId`, nulls `Payment.ipHash` and `MistakeReport.comment`, replaces `Payment.senderMsisdn` with `01300000000`, and deletes `Account`, `Session` and the user's `Verification` rows. Payments, entitlements, attempts and audit rows stay. `AuditLog` and `PaymentAuditLog` are append-only (UPDATE/DELETE revoked from `app_web` / `app_worker`); they hold ids, statuses and reasons, never an email, name or phone number, and `AuditLog.ipHash` is a keyed hash, so they are left as they are. One `account.anonymized` audit row per account (counts only) |
+| Scraper flags | — | `AuditLog` action `SCRAPER_FLAGGED` (null actor, entity `User`), one per account per Dhaka day; the throttle itself is in-process state (lost on a restart; the audit row persists) |
+
+Queue `account-anonymize` (cron `30 3 * * *`, Asia/Dhaka; `singleton`, retry 0, retention 6 h, delete after 14 d, expire 30 min, warning at 2), created by the worker.
 
 ## 1. Prisma schema (draft)
 
@@ -194,7 +210,7 @@ enum SubmitSource { USER AUTO_TIMER AUTO_SERVER_SWEEP }
 enum PlanAudience { STUDENT TEACHER }
 enum PlanStatus { ACTIVE HIDDEN RETIRED }
 enum LimitPeriod { DAY MONTH ENTITLEMENT NONE }
-enum FeatureKey { GUEST_EXPLANATION_VIEWS EXAMS_PER_DAY MODEL_TEST_ACCESS MISTAKE_PRACTICE_SESSIONS_PER_DAY BOOKMARK_MAX CQ_ANSWER_VIEW ANALYTICS_ADVANCED PDF_PAPER_GENERATION TEACHER_PRIVATE_QUESTIONS_MAX TEACHER_ONLINE_EXAMS_PER_MONTH }
+enum FeatureKey { GUEST_EXPLANATION_VIEWS EXAMS_PER_DAY MODEL_TEST_ACCESS MISTAKE_PRACTICE_SESSIONS_PER_DAY BOOKMARK_MAX CQ_ANSWER_VIEW ANALYTICS_ADVANCED PDF_PAPER_GENERATION TEACHER_PRIVATE_QUESTIONS_MAX TEACHER_ONLINE_EXAMS_PER_MONTH PRACTICE_CHECKS_PER_DAY }
 enum EntitlementSource { PAYMENT ADMIN_GRANT PROMOTION REFERRAL }
 enum EntitlementStatus { ACTIVE REVOKED }
 enum PaymentMethod { BKASH_SEND_MONEY }
@@ -673,6 +689,10 @@ model Plan {
   isPurchasable Boolean @default(true)
   status PlanStatus @default(ACTIVE)
   sortOrder Int @default(0)
+  compareAtPriceBdt Int? // P2-S10a: crossed-out price on PUB-14; must exceed priceBdt
+  promoBadgeBn String?
+  promoBadgeEn String?
+  firstTimeOnly Boolean @default(false)
   limits PlanFeatureLimit[]
 }
 

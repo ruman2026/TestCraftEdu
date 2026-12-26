@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fmt, formatCount } from '@/i18n';
 import {
   chapterQuestionPageSchema,
+  type LockedDTO,
   type HscChapterListDTO,
   type HscChapterPageDTO,
   type HscPaperListDTO,
@@ -26,6 +27,7 @@ import {
   numberedTopicName,
 } from '@/lib/hsc-nav';
 import { STUDENT_ROUTES } from '@/lib/student-nav';
+import { useSignedIn } from '@/lib/use-signed-in';
 import { BoardChip, chipListClass } from './board-chips';
 import { Breadcrumbs } from './breadcrumbs';
 import { LIST_CLASS, ListRow } from './list-row';
@@ -36,6 +38,7 @@ import { cn } from '@/components/ui/cn';
 import { practiceHref } from '@/dto/student/practice-session';
 import { SlidersIcon } from '@/components/ui/icons';
 import { SearchFiltersSheet } from './search-filters';
+import { UnlockCard } from './unlock-card';
 
 // HSC chapter flow (PRD C.2, K.5, K.7; UI_PAGE_INVENTORY PUB-08…PUB-12): subject → paper → chapter → topic. Names,
 // slugs, published-question counts and, on chapter/topic pages, the first 10 stems (no options, no answers): each
@@ -193,6 +196,8 @@ export interface HscChapterPreview {
   searchOpen?: boolean;
   /** Signed-in status dots, fixed (no network). */
   personal?: PersonalPreview;
+  /** Gallery: the signed-in state is fixed (no network), so no Premium resume request is made. */
+  signedIn?: boolean;
 }
 
 /**
@@ -257,32 +262,65 @@ export function HscChapterScreen({
   const [nextCursor, setNextCursor] = useState(page.nextCursor);
   const [loadingMore, setLoadingMore] = useState(preview?.loadingMore ?? false);
   const [moreFailed, setMoreFailed] = useState(preview?.moreFailed ?? false);
+  // The free-preview wall (P2-S10a). The ISR page is the guest / Free view for everyone; a Premium student's browser asks
+  // for the rest once it knows there is a session, and the server answers from the database as that person.
+  const [locked, setLocked] = useState<LockedDTO | null>(page.locked ?? null);
+  const signedIn = useSignedIn(preview?.signedIn);
   const topic = page.topic;
   const api = `/api${hscHref.chapter(page.subject.slug, page.paper.slug, page.chapter.slug)}`;
+
+  const fetchPage = useCallback(
+    async (cursor: string) => {
+      const q = new URLSearchParams({ cursor });
+      if (topic) q.set('topic', topic.slug);
+      // A signed-in student sends the session cookie (the answer is theirs, not the cached guest copy).
+      const res = await fetch(`${api}?${q.toString()}`, {
+        credentials: signedIn ? 'same-origin' : 'omit',
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      return chapterQuestionPageSchema.parse(await res.json());
+    },
+    [api, signedIn, topic],
+  );
+  const append = useCallback((more: Awaited<ReturnType<typeof fetchPage>>) => {
+    setItems((have) => {
+      const known = new Set(have.map((i) => i.publicCode));
+      return [...have, ...more.items.filter((i) => !known.has(i.publicCode))];
+    });
+    setNextCursor(more.nextCursor);
+    setLocked(more.locked ?? null);
+  }, []);
+
+  // A signed-in student on a walled list: ask once for what comes after the wall. A Premium student gets the rest and the
+  // wall goes; a Free student gets the same wall back and nothing changes.
+  const resume = locked?.resumeCursor;
+  useEffect(() => {
+    if (!resume || signedIn !== true || preview) return;
+    let live = true;
+    fetchPage(resume)
+      .then((more) => {
+        if (live && !more.locked) append(more);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [resume, signedIn, preview, fetchPage, append]);
 
   const loadMore = useCallback(() => {
     if (!nextCursor || loadingMore || preview) return;
     setLoadingMore(true);
     setMoreFailed(false);
-    const q = new URLSearchParams({ cursor: nextCursor });
-    if (topic) q.set('topic', topic.slug);
     void (async () => {
       try {
-        const res = await fetch(`${api}?${q.toString()}`, { credentials: 'omit' });
-        if (!res.ok) throw new Error(String(res.status));
-        const more = chapterQuestionPageSchema.parse(await res.json());
-        setItems((have) => {
-          const known = new Set(have.map((i) => i.publicCode));
-          return [...have, ...more.items.filter((i) => !known.has(i.publicCode))];
-        });
-        setNextCursor(more.nextCursor);
+        append(await fetchPage(nextCursor));
       } catch {
         setMoreFailed(true);
       } finally {
         setLoadingMore(false);
       }
     })();
-  }, [api, nextCursor, loadingMore, preview, topic]);
+  }, [nextCursor, loadingMore, preview, fetchPage, append]);
 
   const crumbs = hscCrumbs(
     { subject: page.subject, paper: page.paper, chapter: page.chapter, topic: topic ?? undefined },
@@ -368,6 +406,7 @@ export function HscChapterScreen({
             </ol>
           </>
         )}
+        {locked && !nextCursor && <UnlockCard remaining={locked.remaining} />}
         {nextCursor && (
           <div className="flex flex-col items-start gap-3" aria-live="polite">
             <Button

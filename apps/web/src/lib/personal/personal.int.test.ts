@@ -5,7 +5,7 @@ import { prisma, wipe } from '@/lib/imports/test-support';
 import { seedDefaultPlans } from '@/lib/plans/test-support';
 import { checkPracticeAnswer, type PracticeCaller } from '@/lib/practice/check';
 import { buildPracticeSession } from '@/lib/practice/session';
-import { BLOCK, buildPublicWorld } from '@/lib/public-test-world';
+import { BLOCK, buildPublicWorld, openChapters } from '@/lib/public-test-world';
 import { searchQuestions } from '@/lib/search/search';
 import { requestAccountDeletion, updateSettings } from './account';
 import { addBookmark, listBookmarks, removeBookmark } from './bookmarks';
@@ -33,6 +33,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await prisma.appSetting.deleteMany();
+  await openChapters();
   await prisma.planFeatureLimit.deleteMany();
   await prisma.plan.deleteMany();
   await prisma.bookmark.deleteMany();
@@ -464,7 +465,7 @@ describe('settings and the deletion request (C.14, C.1, OV-20)', () => {
     ).rejects.toThrow();
   });
 
-  it('OV-20: records the request and revokes every session of this user only, with an audit row', async () => {
+  it('OV-20: records the request, marks the account DELETED and revokes every session of this user only, with an audit row', async () => {
     const victim = await makeUser(prisma, { roles: ['STUDENT'], sessions: 3 });
     const bystander = await makeUser(prisma, { roles: ['STUDENT'], sessions: 2 });
     const t1 = new Date('2026-03-01T10:00:00Z');
@@ -474,7 +475,7 @@ describe('settings and the deletion request (C.14, C.1, OV-20)', () => {
     expect(await prisma.session.count({ where: { userId: bystander.id } })).toBe(2);
     const u = await prisma.user.findUniqueOrThrow({ where: { id: victim.id } });
     expect(u.deleteRequestedAt?.toISOString()).toBe(t1.toISOString());
-    expect(u.status).toBe('ACTIVE'); // sign-in is not blocked (see PR notes)
+    expect(u.status).toBe('DELETED'); // sign-in is blocked from now on (config.int.test.ts); data goes after 30 days
     // asking again keeps the first request time
     await requestAccountDeletion(prisma, victim, new Date('2026-03-05T10:00:00Z'));
     expect(
@@ -488,5 +489,14 @@ describe('settings and the deletion request (C.14, C.1, OV-20)', () => {
     expect(audit.length).toBeGreaterThan(0);
     expect(await requestAccountDeletion(prisma, null)).toMatchObject({ status: 401 });
     await prisma.session.deleteMany({ where: { userId: bystander.id } });
+  });
+
+  it('OV-20: a Super Admin cannot delete their own account (nothing changes)', async () => {
+    const boss = await makeUser(prisma, { roles: ['SUPER_ADMIN'], sessions: 1 });
+    expect(await requestAccountDeletion(prisma, boss)).toEqual({ status: 403, code: 'FORBIDDEN' });
+    const u = await prisma.user.findUniqueOrThrow({ where: { id: boss.id } });
+    expect([u.status, u.deleteRequestedAt]).toEqual(['ACTIVE', null]);
+    expect(await prisma.session.count({ where: { userId: boss.id } })).toBe(1);
+    await prisma.session.deleteMany({ where: { userId: boss.id } });
   });
 });

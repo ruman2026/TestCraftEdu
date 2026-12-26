@@ -209,6 +209,9 @@ export const en: Dict = {
       locked: 'Cannot be changed after creation',
       paperNo: 'Paper number (0 = single paper)',
       chapterNo: 'Chapter number',
+      freePreview: 'Free preview (percent)',
+      freePreviewHelper:
+        'Share of this chapter’s questions that guests and Free students can see (0–100). 100 makes the whole chapter free. Leave blank to use the general default from Settings.',
       from: 'Effective from year',
       to: 'Effective until year (blank = current)',
       save: 'Save',
@@ -871,6 +874,11 @@ export const en: Dict = {
       topicName: 'Type: {name}',
       topicNumbered: 'Type {n} · {name}',
       emptyChapter: 'No questions in this chapter yet. Coming soon.',
+      locked: {
+        title: '{n} more questions in Premium',
+        body: 'The rest of this chapter opens with Premium. The questions above stay free.',
+        cta: 'See Premium',
+      },
       otherChapters: 'See other chapters',
       emptyTopic: 'No questions of this type yet.',
       backToChapter: 'Back to the chapter',
@@ -1432,14 +1440,22 @@ export const en: Dict = {
         },
         MODEL_TEST_ACCESS: {
           title: 'This is a Premium model test',
-          body: 'Premium is needed to take this model test. Correct answers and explanations are always free.',
+          body: 'Premium is needed to take this model test. Correct answers and explanations of multiple-choice questions are always free.',
+        },
+        PRACTICE_CHECKS_PER_DAY: {
+          title: 'Today’s answer checks are used up',
+          body: 'The Free plan allows {limit} answer checks a day. You have used {used} today. You get a fresh set tomorrow.',
+        },
+        CQ_ANSWER_VIEW: {
+          title: 'Creative-question answers are in Premium',
+          body: 'Premium is needed to see the answers of creative questions in this chapter. You can always read the questions.',
         },
       },
       pricing: {
         title: 'Plans and prices',
         description:
-          'Free and Premium plans compared. Correct answers and explanations are always free.',
-        honest: 'Correct answers and explanations are always free',
+          'Free and Premium plans compared. Correct answers and explanations of multiple-choice questions are always free.',
+        honest: 'Correct answers and explanations of multiple-choice questions are always free',
         buy: 'Get Premium',
         free: 'Free',
         days: '{n} days',
@@ -1447,6 +1463,9 @@ export const en: Dict = {
         empty: 'No plan is available to buy right now',
         failed: 'Could not load the plans. Try again.',
         yourPlan: 'Your current plan',
+        was: 'Was',
+        percentOff: '{n}% off',
+        firstTimeNote: 'For first-time buyers only',
         loginTitle: 'Sign in to get Premium',
         loginBody: 'You need a free account to submit a payment.',
       },
@@ -1459,11 +1478,17 @@ export const en: Dict = {
         bookmarksUnlimited: 'Unlimited bookmarks',
         modelTestsOn: 'Premium model tests',
         modelTestsOff: 'No Premium model tests',
+        checksLimited: '{n} answer checks a day',
+        checksUnlimited: 'Unlimited answer checks',
       },
       checkout: {
         title: 'Get Premium',
         back: 'See plans',
         unavailable: 'This plan cannot be bought right now',
+        firstTimeUsed:
+          'This offer is for first-time buyers only. You have bought Premium before, so it cannot be used again.',
+        firstTimePending:
+          'A payment for this offer is already waiting to be checked. Look again once it has a result.',
         noAccount: 'Payments are not available right now. Check back soon.',
         exactAmount: 'Send exactly ৳{amount}',
         sendTo: 'Send to this bKash number',
@@ -1751,6 +1776,17 @@ export const en: Dict = {
       sortOrder: 'Sort order',
       status: 'Status',
       purchasable: 'Can be bought',
+      promo: 'Offer',
+      promoHelp:
+        'The pricing page shows this price crossed out and works out the percent off by itself. Leave it blank for no offer.',
+      compareAt: 'Old price (BDT)',
+      noOffer: 'No offer',
+      discountPreview: 'Shows {n}% off',
+      compareAtTooLow: 'The old price must be higher than the current price',
+      firstTimeOnly: 'First purchase only',
+      firstTimeOnlyHelp: 'Students who already bought a paid plan cannot buy this one.',
+      badgeBn: 'Badge (Bengali)',
+      badgeEn: 'Badge (English)',
       limits: 'Limits',
       limitsHelp: 'Leave empty for no limit.',
       feature: 'Feature',
@@ -1779,6 +1815,7 @@ export const en: Dict = {
         PDF_PAPER_GENERATION: 'PDF papers',
         TEACHER_PRIVATE_QUESTIONS_MAX: 'Teacher private questions',
         TEACHER_ONLINE_EXAMS_PER_MONTH: 'Online exams per month',
+        PRACTICE_CHECKS_PER_DAY: 'Practice answer checks per day',
       },
     },
     errors: {
@@ -1789,6 +1826,8 @@ export const en: Dict = {
       FIXED_END_IN_PAST: 'The end date cannot be in the past',
       TERM_REQUIRED: 'Give either a number of days or a fixed date, not both',
       FREE_PLAN_RULES: 'The Free plan price, term and status cannot change',
+      INVALID_PROMO:
+        'The offer is not valid: the old price must be above the current price, badges are 1–40 characters, and the Free plan cannot have an offer',
       CODE_TAKEN: 'This code is already used',
       failed: 'Something went wrong. Try again.',
     },
@@ -2519,6 +2558,7 @@ export const en: Dict = {
       failed: 'Could not load the settings',
       groups: {
         guest: 'Guest limits',
+        access: 'Free preview and fair use',
         exam: 'Exam defaults',
         search: 'Search',
         engagement: 'Engagement',
@@ -2542,6 +2582,18 @@ export const en: Dict = {
         guestRevealsPerIpRangePerDay: {
           label: 'Answer reveals per IP range per day',
           help: 'The most reveals all guests together can make from one IP range in a day.',
+        },
+        defaultFreeChapterPreviewPercent: {
+          label: 'Free chapter preview (default percent)',
+          help: 'Unless a chapter sets its own, guests and Free students can open this share of a chapter’s questions (at least 3). 100 makes the whole chapter free.',
+        },
+        premiumDailyExamFairUseCap: {
+          label: 'Premium daily exam fair-use cap',
+          help: 'A Premium student cannot start more exams than this in a day. It is not shown on any page or plan.',
+        },
+        dailyDistinctQuestionCap: {
+          label: 'Daily distinct-question fair-use cap',
+          help: 'An account that views more distinct questions than this in a day is quietly flagged for review and slowed to 10% of its rate. No ban, nothing shown to the student.',
         },
         graceSeconds: {
           label: 'Exam grace time (seconds)',

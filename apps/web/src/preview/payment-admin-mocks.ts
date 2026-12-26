@@ -172,6 +172,13 @@ export const MOCK_PAYMENT_REJECTED: PaymentDetailDTO = {
   ],
 };
 
+const NO_PROMO = {
+  compareAtPriceBdt: null,
+  promoBadgeBn: null,
+  promoBadgeEn: null,
+  firstTimeOnly: false,
+} as const;
+
 export const MOCK_PLAN_LIST: PlanListDTO = {
   items: [
     {
@@ -188,6 +195,7 @@ export const MOCK_PLAN_LIST: PlanListDTO = {
       isPurchasable: false,
       status: 'ACTIVE',
       sortOrder: 0,
+      ...NO_PROMO,
     },
     {
       id: id(902),
@@ -203,6 +211,7 @@ export const MOCK_PLAN_LIST: PlanListDTO = {
       isPurchasable: true,
       status: 'ACTIVE',
       sortOrder: 10,
+      ...NO_PROMO,
     },
     {
       id: id(901),
@@ -218,6 +227,10 @@ export const MOCK_PLAN_LIST: PlanListDTO = {
       isPurchasable: true,
       status: 'ACTIVE',
       sortOrder: 20,
+      compareAtPriceBdt: 699,
+      promoBadgeBn: 'লঞ্চ অফার',
+      promoBadgeEn: 'Launch offer',
+      firstTimeOnly: true,
     },
     {
       id: id(903),
@@ -233,6 +246,7 @@ export const MOCK_PLAN_LIST: PlanListDTO = {
       isPurchasable: false,
       status: 'HIDDEN',
       sortOrder: 30,
+      ...NO_PROMO,
     },
   ],
 };
@@ -244,6 +258,7 @@ export const MOCK_PLAN_DETAIL: PlanDetailDTO = {
     { featureKey: 'MODEL_TEST_ACCESS', limitValue: null, period: 'NONE', enabled: true },
     { featureKey: 'BOOKMARK_MAX', limitValue: 1000, period: 'NONE', enabled: true },
     { featureKey: 'CQ_ANSWER_VIEW', limitValue: null, period: 'NONE', enabled: true },
+    { featureKey: 'PRACTICE_CHECKS_PER_DAY', limitValue: null, period: 'DAY', enabled: true },
   ],
 };
 export const MOCK_PLAN_FREE: PlanDetailDTO = {
@@ -252,6 +267,7 @@ export const MOCK_PLAN_FREE: PlanDetailDTO = {
     { featureKey: 'EXAMS_PER_DAY', limitValue: 3, period: 'DAY', enabled: true },
     { featureKey: 'MODEL_TEST_ACCESS', limitValue: null, period: 'NONE', enabled: false },
     { featureKey: 'BOOKMARK_MAX', limitValue: 200, period: 'NONE', enabled: true },
+    { featureKey: 'PRACTICE_CHECKS_PER_DAY', limitValue: 20, period: 'DAY', enabled: true },
   ],
 };
 

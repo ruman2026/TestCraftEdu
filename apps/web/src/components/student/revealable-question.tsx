@@ -35,6 +35,7 @@ import {
 } from '@/lib/reveal/outcome';
 import type { StudentCopy } from './copy';
 import { PersonalBar } from './personal-status';
+import { PlanLimitSheet } from './plan-limit-sheet';
 import { SignInSheet } from './sign-in-sheet';
 import { useStudent } from './student-context';
 import { VariationsList } from './variations';
@@ -476,6 +477,14 @@ export function RevealableQuestion({
         <StatusNotice view={view} c={c} onRetry={() => void reveal(lastPart)} />
       </div>
 
+      {view.kind === 'plan-limit' && (
+        <PlanLimitSheet
+          body={view.body}
+          lang={lang}
+          c={c}
+          onClose={() => setView({ kind: 'idle' })}
+        />
+      )}
       {(view.kind === 'guest-limit' || view.kind === 'login-required') && (
         <SignInSheet
           kind={view.kind}

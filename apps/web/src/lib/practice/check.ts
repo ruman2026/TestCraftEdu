@@ -8,6 +8,7 @@ import {
   type PracticeCheckInput,
 } from '@/dto/student/practice-check';
 import { authorize, type AuthUser } from '../auth/authorize';
+import { claimPracticeCheck, planLimitOutcome, type PlanLimitOutcome } from '../plans/limits';
 import { hasOpenAttemptWith } from '../reveal/reveal';
 import { consumeGuestBudget, type GuestIdentity } from '../reveal/guest-limits';
 import { recordPracticeAnswer } from './record';
@@ -25,7 +26,9 @@ export type PracticeCheckOutcome =
   | { status: 403; code: 'FORBIDDEN' }
   | { status: 404; code: 'NOT_FOUND' }
   | { status: 409; code: 'IN_EXAM' | 'VERSION_CHANGED' }
-  | { status: 429; code: 'GUEST_LIMIT_REACHED' };
+  | { status: 429; code: 'GUEST_LIMIT_REACHED' }
+  /** A Free student's daily practice checks are used up (P2-S10a, OV-12): nothing is recorded and no key is returned. */
+  | PlanLimitOutcome;
 
 export interface PracticeCaller {
   user: AuthUser | null;
@@ -73,8 +76,12 @@ export async function checkPracticeAnswer(
   const settings = await loadPracticeSettings(prisma);
   if (caller.user) {
     const userId = caller.user.id;
-    await prisma.$transaction((tx) =>
-      recordPracticeAnswer(tx, {
+    // The daily allowance is claimed under the user lock in the SAME transaction as the answer record (PRD D.10, I.6):
+    // two tabs cannot both pass the same check, and a refused check records nothing.
+    const refused = await prisma.$transaction(async (tx): Promise<PlanLimitOutcome | null> => {
+      const claim = await claimPracticeCheck(tx, userId, visible.id, now);
+      if (!claim.ok) return planLimitOutcome(claim.check);
+      await recordPracticeAnswer(tx, {
         userId,
         questionId: visible.id,
         versionId: grade.versionId,
@@ -82,8 +89,10 @@ export async function checkPracticeAnswer(
         isCorrect: grade.isCorrect,
         now,
         masteryStreak: settings.masteryStreak,
-      }),
-    );
+      });
+      return null;
+    });
+    if (refused) return refused;
   } else {
     if (!caller.guest) return { status: 401, code: 'LOGIN_REQUIRED' };
     const used = await consumeGuestBudget(prisma, {

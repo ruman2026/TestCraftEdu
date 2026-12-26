@@ -27,6 +27,7 @@ import {
   nodeFormSchema,
   validateCreate,
   validateExamBodyCreate,
+  validateFreePreview,
   validateYears,
 } from './validate';
 
@@ -153,6 +154,7 @@ export async function createNode(
             paperId: parentId as string,
             chapterNo: d.number as number,
             slug: d.slug,
+            freePreviewPercent: d.freePreviewPercent,
           },
         });
         break;
@@ -174,6 +176,7 @@ export async function createNode(
         nameBn: d.nameBn,
         nameEn: d.nameEn,
         status: d.status,
+        freePreviewPercent: k === 'chapter' ? d.freePreviewPercent : undefined,
       },
     });
     return OK;
@@ -195,6 +198,8 @@ export async function updateNode(
   if (!v.data.nameEn) return { ok: false, error: 'required', field: 'nameEn' };
   const years = validateYears(kind.data, v.data);
   if (!years.ok) return years;
+  const preview = validateFreePreview(kind.data, v.data);
+  if (!preview.ok) return preview;
   const k = kind.data;
 
   return run(prisma, async (tx) => {
@@ -204,6 +209,19 @@ export async function updateNode(
       nameEn: v.data.nameEn,
       status: v.data.status,
     });
+    let previewBefore: number | null | undefined;
+    if (k === 'chapter') {
+      previewBefore = (
+        await tx.chapter.findUniqueOrThrow({
+          where: { id: id.data },
+          select: { freePreviewPercent: true },
+        })
+      ).freePreviewPercent;
+      await tx.chapter.update({
+        where: { id: id.data },
+        data: { freePreviewPercent: preview.percent },
+      });
+    }
     if (k === 'curriculum')
       await tx.curriculumVersion.update({
         where: { id: id.data },
@@ -215,11 +233,17 @@ export async function updateNode(
       action: 'academic.node.update',
       entityType: ENTITY[k],
       entityId: id.data,
-      before: { nameBn: before.nameBn, nameEn: before.nameEn, status: before.status },
+      before: {
+        nameBn: before.nameBn,
+        nameEn: before.nameEn,
+        status: before.status,
+        freePreviewPercent: previewBefore,
+      },
       after: {
         nameBn: v.data.nameBn,
         nameEn: v.data.nameEn,
         status: v.data.status,
+        freePreviewPercent: k === 'chapter' ? preview.percent : undefined,
         groups: k === 'subject' ? v.data.groups : undefined,
         effectiveFromYear: years.fromYear ?? undefined,
         effectiveToYear: years.toYear,

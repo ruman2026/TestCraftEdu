@@ -24,6 +24,7 @@ import {
   planLimitOutcome,
   type PlanLimitOutcome,
 } from '../plans/limits';
+import { premiumExamCapReached } from '../antibot/exam-cap';
 import { loadPracticeSettings } from '../practice/settings';
 import { computeDeadline, orderOptions, orderQuestions, resolveOptionKey } from './order';
 import { scoreAttempt } from './score';
@@ -43,6 +44,7 @@ export type StartOutcome =
   | { status: 200; body: StartResultDTO }
   | Common
   | Fail<'EXAM_CLOSED' | 'NOT_OPEN_YET' | 'ATTEMPTS_USED', 409>
+  | Fail<'RATE_LIMITED', 429>
   | PlanLimitOutcome;
 
 export type LoadOutcome = { status: 200; body: AttemptStateDTO | AttemptFinishedDTO } | Common;
@@ -217,7 +219,7 @@ export async function startAttempt(
   items.forEach((it, i) => (it.position = i + 1));
 
   try {
-    const refused = await prisma.$transaction(async (tx): Promise<PlanLimitOutcome | null> => {
+    const refused = await prisma.$transaction(async (tx): Promise<StartOutcome | null> => {
       // D.10 + I.6: serialise this student's limit check and the insert, and read the plan from the database.
       await lockUser(tx, user.id);
       if (exam.requiredFeature) {
@@ -228,6 +230,8 @@ export async function startAttempt(
         const c = await checkFeatureLimit(tx, user.id, 'EXAMS_PER_DAY', now);
         if (!c.allowed) return planLimitOutcome(c);
       }
+      // P2-S10a: silent fair-use cap on a paid account's daily starts (ADM-25). A neutral 429, not an OV-12 sheet.
+      if (await premiumExamCapReached(tx, user, now)) return { status: 429, code: 'RATE_LIMITED' };
       await tx.examAttempt.create({
         data: {
           id: attemptId,

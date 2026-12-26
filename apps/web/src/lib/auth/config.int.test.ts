@@ -152,6 +152,20 @@ describe('suspended and forced-reset accounts', () => {
     expect(await prisma.session.count()).toBe(0);
   });
 
+  it('deleted user (OV-20): correct password -> the same neutral refusal as a suspension, no session; wrong password -> generic failure', async () => {
+    const r = await signUp('gone@example.com');
+    await prisma.session.deleteMany();
+    await prisma.user.update({
+      where: { id: r.user.id },
+      data: { status: 'DELETED', deleteRequestedAt: new Date() },
+    });
+    expect(await errCode(signIn('gone@example.com'))).toBe('ACCOUNT_SUSPENDED');
+    expect(await errCode(signIn('gone@example.com', 'wrong password!!'))).toBe(
+      'INVALID_EMAIL_OR_PASSWORD',
+    );
+    expect(await prisma.session.count()).toBe(0);
+  });
+
   it('mustChangePassword blocks password sign-in until a reset, which clears the flag', async () => {
     const r = await signUp('force@example.com');
     await prisma.session.deleteMany();
@@ -299,6 +313,17 @@ describe('Google sign-in (mock OIDC; PRD C.1 linking rule)', () => {
     await google('nogrp@example.com', 'g-nogrp');
     const u = await prisma.user.findUniqueOrThrow({ where: { email: 'nogrp@example.com' } });
     expect(u.groupId).toBeNull();
+  });
+
+  it('a deleted Google user cannot sign in either', async () => {
+    await google('gd@example.com', 'g-d');
+    await prisma.session.deleteMany();
+    await prisma.user.update({
+      where: { email: 'gd@example.com' },
+      data: { status: 'DELETED', deleteRequestedAt: new Date() },
+    });
+    expect(await errCode(google('gd@example.com', 'g-d'))).toBe('ACCOUNT_SUSPENDED');
+    expect(await prisma.session.count()).toBe(0);
   });
 
   it('a suspended Google user cannot sign in', async () => {

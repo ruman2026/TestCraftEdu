@@ -735,6 +735,126 @@ describe('list and detail (ADM-15, ADM-16, PRD I.4, I.10)', () => {
   });
 });
 
+describe('plan promo offers (ADM-18, P2-S10a)', () => {
+  const offer = {
+    compareAtPriceBdt: 699,
+    promoBadgeBn: 'লঞ্চ অফার',
+    promoBadgeEn: 'Launch offer',
+    firstTimeOnly: true,
+  };
+
+  it('sets, audits and clears an offer on a paid plan; the price itself is untouched', async () => {
+    expect(await updatePlan(prisma, admin, plans.m6.id, offer)).toEqual({ ok: true });
+    expect(await prisma.plan.findUniqueOrThrow({ where: { id: plans.m6.id } })).toMatchObject({
+      ...offer,
+      priceBdt: 499,
+    });
+    const audit = await prisma.auditLog.findMany({
+      where: { entityId: plans.m6.id, actorId: admin.user.id, action: { contains: 'plan' } },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(JSON.stringify(audit[0]?.after)).toContain('699');
+    expect(
+      await updatePlan(prisma, admin, plans.m6.id, {
+        compareAtPriceBdt: null,
+        promoBadgeBn: null,
+        promoBadgeEn: null,
+        firstTimeOnly: false,
+      }),
+    ).toEqual({ ok: true });
+    expect(await prisma.plan.findUniqueOrThrow({ where: { id: plans.m6.id } })).toMatchObject({
+      compareAtPriceBdt: null,
+      promoBadgeBn: null,
+      firstTimeOnly: false,
+    });
+  });
+
+  it('the crossed-out price must be above the price charged, on the merged values (also when only the price moves)', async () => {
+    const bad = { ok: false, status: 422, code: 'INVALID_PROMO' };
+    expect(await updatePlan(prisma, admin, plans.m6.id, { compareAtPriceBdt: 499 })).toMatchObject(
+      bad,
+    );
+    expect(await updatePlan(prisma, admin, plans.m6.id, { compareAtPriceBdt: 100 })).toMatchObject(
+      bad,
+    );
+    expect(await updatePlan(prisma, admin, plans.m6.id, { compareAtPriceBdt: 699 })).toEqual({
+      ok: true,
+    });
+    // raising the price to the old price would leave a "discount" of nothing: refused
+    expect(await updatePlan(prisma, admin, plans.m6.id, { priceBdt: 699 })).toMatchObject(bad);
+    expect(await updatePlan(prisma, admin, plans.m6.id, { priceBdt: 599 })).toEqual({ ok: true });
+    expect((await prisma.plan.findUniqueOrThrow({ where: { id: plans.m6.id } })).priceBdt).toBe(
+      599,
+    );
+  });
+
+  it('badges are 1 to 40 characters; the Free plan can never carry an offer; a new plan takes one too', async () => {
+    expect(await updatePlan(prisma, admin, plans.m6.id, { promoBadgeBn: '' })).toMatchObject({
+      ok: false,
+      status: 400,
+    });
+    expect(
+      await updatePlan(prisma, admin, plans.m6.id, { promoBadgeEn: 'x'.repeat(41) }),
+    ).toMatchObject({
+      ok: false,
+      status: 400,
+    });
+    expect(await updatePlan(prisma, admin, plans.free.id, { firstTimeOnly: true })).toMatchObject({
+      ok: false,
+      code: 'INVALID_PROMO',
+    });
+    expect(await updatePlan(prisma, admin, plans.free.id, { promoBadgeEn: 'Free!' })).toMatchObject(
+      {
+        ok: false,
+        code: 'INVALID_PROMO',
+      },
+    );
+    expect(await prisma.plan.findUniqueOrThrow({ where: { id: plans.free.id } })).toMatchObject({
+      firstTimeOnly: false,
+      promoBadgeEn: null,
+    });
+    const made = await createPlan(prisma, admin, {
+      code: 'STUDENT_PREMIUM_3M_PROMO',
+      audience: 'STUDENT',
+      nameBn: 'তিন মাস',
+      nameEn: 'Three months',
+      priceBdt: 299,
+      durationDays: 90,
+      fixedEndAt: null,
+      rank: 10,
+      isPurchasable: true,
+      status: 'ACTIVE',
+      sortOrder: 40,
+      ...offer,
+      compareAtPriceBdt: 399,
+    });
+    expect(made).toMatchObject({ ok: true });
+    expect(
+      await createPlan(prisma, admin, {
+        code: 'STUDENT_BAD_OFFER',
+        audience: 'STUDENT',
+        nameBn: 'ক',
+        nameEn: 'x',
+        priceBdt: 299,
+        durationDays: 90,
+        fixedEndAt: null,
+        rank: 10,
+        isPurchasable: true,
+        status: 'ACTIVE',
+        sortOrder: 41,
+        compareAtPriceBdt: 299,
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_PROMO' });
+    // the database says the same, whatever the app does (CHECK constraints in migration 0019)
+    await expect(
+      prisma.plan.update({ where: { id: plans.m1.id }, data: { compareAtPriceBdt: 100 } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.plan.update({ where: { id: plans.free.id }, data: { firstTimeOnly: true } }),
+    ).rejects.toThrow();
+  });
+});
+
 describe('plans and receiving accounts (ADM-17, ADM-18, ADM-19, PRD I.1)', () => {
   it('edits price, rank, status, term and limits with an audit; a price change leaves existing snapshots alone', async () => {
     const id = await pay();

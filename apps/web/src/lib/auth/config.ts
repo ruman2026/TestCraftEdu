@@ -181,7 +181,8 @@ export function createAuth(deps: AuthDeps) {
               where: { id: session.userId },
               select: { status: true, mustChangePassword: true },
             });
-            // Runs after credentials/OAuth were verified, so a wrong password never learns the status.
+            // Runs after credentials/OAuth were verified, so a wrong password never learns the status. Every non-ACTIVE
+            // status (SUSPENDED, and DELETED from the moment a deletion is requested, OV-20) gets the same neutral refusal.
             if (!u || u.status !== 'ACTIVE') {
               throw new APIError('FORBIDDEN', {
                 message: 'Account is not active',

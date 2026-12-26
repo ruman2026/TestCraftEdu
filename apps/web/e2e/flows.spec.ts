@@ -21,6 +21,12 @@ const WORKER_DB = Object.assign(new URL(DB), {
   password: 'hsc_test_password',
 }).toString();
 const PASSWORD = 'correct-horse-battery';
+/**
+ * `browser.newContext()` does not inherit the project's `userAgent`, and headless Chromium announces "HeadlessChrome", which
+ * the /api User-Agent guard (proxy.ts, P2-S10a) refuses. Contexts made by hand pass a real browser string.
+ */
+const CHROME_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 const RUN = Date.now().toString(36);
 let ipCounter = 0;
 /** A distinct /24 per caller: the limiter keys on it, and the 429 test must not starve the others. */
@@ -72,7 +78,12 @@ async function signedIn(page: Page, email: string): Promise<void> {
 
 async function freshPage(browser: Browser): Promise<Page> {
   return (
-    await browser.newContext({ baseURL: BASE, locale: 'bn-BD', extraHTTPHeaders: ipHeader() })
+    await browser.newContext({
+      baseURL: BASE,
+      locale: 'bn-BD',
+      userAgent: CHROME_UA,
+      extraHTTPHeaders: ipHeader(),
+    })
   ).newPage();
 }
 
@@ -1448,6 +1459,7 @@ test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
       const ctx = await browser.newContext({
         baseURL: BASE,
         locale: 'bn-BD',
+        userAgent: CHROME_UA,
         extraHTTPHeaders: ipHeader(),
       });
       const page = await ctx.newPage();

@@ -1,6 +1,10 @@
 import { PgBoss } from 'pg-boss';
 import { createPrismaClient, touchSystemHealth, WORKER_HEARTBEAT_KEY } from '@hsc/db';
 import {
+  ACCOUNT_ANONYMIZE_CRON,
+  ACCOUNT_ANONYMIZE_QUEUE,
+  ACCOUNT_ANONYMIZE_QUEUE_OPTIONS,
+  ACCOUNT_ANONYMIZE_TZ,
   createLogger,
   DUPLICATE_SCAN_CRON,
   DUPLICATE_SCAN_QUEUE,
@@ -23,6 +27,7 @@ import {
   SEARCH_RECONCILE_TZ,
   workerEnvSchema,
 } from '@hsc/runtime';
+import { runAccountAnonymize } from './accounts/anonymize';
 import { runExamSweep } from './exams/sweep';
 import { createEmailProcessor } from './email/processor';
 import { createDevProvider, createResendProvider } from './email/provider';
@@ -201,6 +206,18 @@ async function main(): Promise<void> {
   await boss.work(DUPLICATE_SCAN_QUEUE, { batchSize: 1, pollingIntervalSeconds: 60 }, async () => {
     await runDuplicateScan({ prisma, log });
   });
+  // PRD C.1 / OV-20: nightly anonymisation of accounts deleted 30+ days ago (03:30 Asia/Dhaka). Idempotent.
+  await boss.createQueue(ACCOUNT_ANONYMIZE_QUEUE, ACCOUNT_ANONYMIZE_QUEUE_OPTIONS);
+  await boss.schedule(ACCOUNT_ANONYMIZE_QUEUE, ACCOUNT_ANONYMIZE_CRON, null, {
+    tz: ACCOUNT_ANONYMIZE_TZ,
+  });
+  await boss.work(
+    ACCOUNT_ANONYMIZE_QUEUE,
+    { batchSize: 1, pollingIntervalSeconds: 60 },
+    async () => {
+      await runAccountAnonymize({ prisma, log });
+    },
+  );
   // PRD G.8: exam deadline sweeper every 60 seconds (pg-boss cron, singleton queue). Idempotent.
   await boss.createQueue(EXAM_SWEEP_QUEUE, EXAM_SWEEP_QUEUE_OPTIONS);
   await boss.schedule(EXAM_SWEEP_QUEUE, EXAM_SWEEP_CRON, null);

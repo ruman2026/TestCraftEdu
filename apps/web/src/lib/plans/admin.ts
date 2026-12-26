@@ -42,7 +42,8 @@ export type AdminFail =
         | 'FREE_PLAN_RULES'
         | 'INVALID_MSISDN'
         | 'INVALID_WINDOW'
-        | 'INVALID_PLAN';
+        | 'INVALID_PLAN'
+        | 'INVALID_PROMO';
     }
   | { ok: false; status: 409; code: 'CODE_TAKEN' | 'ALREADY_REVOKED' | 'FIXED_END_PASSED' };
 const fail = <T extends AdminFail>(f: T): T => f;
@@ -71,6 +72,10 @@ const planSelect = {
   isPurchasable: true,
   status: true,
   sortOrder: true,
+  compareAtPriceBdt: true,
+  promoBadgeBn: true,
+  promoBadgeEn: true,
+  firstTimeOnly: true,
 } as const satisfies Prisma.PlanSelect;
 type PlanRow = Prisma.PlanGetPayload<{ select: typeof planSelect }>;
 const planDto = (p: PlanRow) => ({ ...p, fixedEndAt: p.fixedEndAt?.toISOString() ?? null });
@@ -123,6 +128,28 @@ function termProblem(
   return null;
 }
 
+/**
+ * The offer rules (P2-S10a), checked on the merged values before the database CHECKs so the admin gets a field error:
+ * the crossed-out price must be higher than the price charged, and the free plan is never on offer.
+ */
+export function promoProblem(p: {
+  isFree: boolean;
+  priceBdt: number;
+  compareAtPriceBdt: number | null;
+  promoBadgeBn: string | null;
+  promoBadgeEn: string | null;
+  firstTimeOnly: boolean;
+}): 'INVALID_PROMO' | null {
+  const any =
+    p.compareAtPriceBdt !== null ||
+    p.promoBadgeBn !== null ||
+    p.promoBadgeEn !== null ||
+    p.firstTimeOnly;
+  if (p.isFree) return any ? 'INVALID_PROMO' : null;
+  if (p.compareAtPriceBdt !== null && p.compareAtPriceBdt <= p.priceBdt) return 'INVALID_PROMO';
+  return null;
+}
+
 export async function createPlan(
   prisma: PrismaClient,
   actor: ActorContext,
@@ -137,6 +164,8 @@ export async function createPlan(
   // A plan made here is always a paid plan: the single Free plan per audience comes from the seed (PRD D.7).
   const problem = termProblem({ isFree: false, durationDays: i.durationDays, fixedEndAt }, now);
   if (problem) return fail({ ok: false, status: 422, code: problem });
+  if (promoProblem({ isFree: false, ...i }))
+    return { ok: false, status: 422, code: 'INVALID_PROMO' };
   const id = uuidv7();
   try {
     await prisma.$transaction(async (tx) => {
@@ -155,6 +184,10 @@ export async function createPlan(
           isPurchasable: i.isPurchasable,
           status: i.status,
           sortOrder: i.sortOrder,
+          compareAtPriceBdt: i.compareAtPriceBdt,
+          promoBadgeBn: i.promoBadgeBn,
+          promoBadgeEn: i.promoBadgeEn,
+          firstTimeOnly: i.firstTimeOnly,
           limits: { create: i.limits },
         },
         select: { id: true },
@@ -223,6 +256,18 @@ export async function updatePlan(
       )
         return { ok: false, status: 422, code: 'FREE_PLAN_RULES' };
     }
+    // The offer is judged on the values AFTER this change: lowering the price below a stored "was" price is fine, raising it
+    // to or past it is not.
+    const merged = {
+      isFree: cur.isFree,
+      priceBdt: i.priceBdt ?? cur.priceBdt,
+      compareAtPriceBdt:
+        i.compareAtPriceBdt !== undefined ? i.compareAtPriceBdt : cur.compareAtPriceBdt,
+      promoBadgeBn: i.promoBadgeBn !== undefined ? i.promoBadgeBn : cur.promoBadgeBn,
+      promoBadgeEn: i.promoBadgeEn !== undefined ? i.promoBadgeEn : cur.promoBadgeEn,
+      firstTimeOnly: i.firstTimeOnly ?? cur.firstTimeOnly,
+    };
+    if (promoProblem(merged)) return { ok: false, status: 422, code: 'INVALID_PROMO' };
 
     const data: Prisma.PlanUpdateInput = {};
     const before: Record<string, unknown> = {};
@@ -246,6 +291,10 @@ export async function updatePlan(
     set('isPurchasable', i.isPurchasable);
     set('status', i.status);
     set('sortOrder', i.sortOrder);
+    set('compareAtPriceBdt', i.compareAtPriceBdt);
+    set('promoBadgeBn', i.promoBadgeBn);
+    set('promoBadgeEn', i.promoBadgeEn);
+    set('firstTimeOnly', i.firstTimeOnly);
     set('durationDays', i.durationDays);
     set(
       'fixedEndAt',

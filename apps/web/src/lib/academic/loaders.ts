@@ -78,6 +78,7 @@ export async function loadAcademicTree(prisma: PrismaClient): Promise<AcademicNo
                       id: true,
                       chapterNo: true,
                       slug: true,
+                      freePreviewPercent: true,
                       ...names,
                       topics: { orderBy: [...order], select: { id: true, slug: true, ...names } },
                     },
@@ -118,7 +119,11 @@ export async function loadAcademicTree(prisma: PrismaClient): Promise<AcademicNo
                     node(
                       'chapter',
                       ch,
-                      { number: ch.chapterNo, slug: ch.slug },
+                      {
+                        number: ch.chapterNo,
+                        slug: ch.slug,
+                        freePreviewPercent: ch.freePreviewPercent,
+                      },
                       ch.topics.map((t) => node('topic', t, { slug: t.slug }, [])),
                     ),
                   ),

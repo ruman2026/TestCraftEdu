@@ -283,6 +283,46 @@ describe('start attempt: the snapshot (PRD D.6, G.1, G.2, G.4)', () => {
     await prisma.entitlement.deleteMany({ where: { userId: student.id } });
   });
 
+  it('Premium fair use (P2-S10a): the daily start cap is a neutral 429, per Dhaka day, Premium only, staff exempt', async () => {
+    await prisma.appSetting.create({ data: { key: 'premiumDailyExamFairUseCap', value: 3 } });
+    await grantPremiumForTests(prisma, student.id, {
+      startsAt: new Date(T0.getTime() - 86_400_000),
+    });
+    const tryStart = async (user: AuthUser, now: Date) => {
+      const { examId } = await newExam(user);
+      return startAttempt(prisma, user, { examId, deviceId: DEV_A }, null, now);
+    };
+    for (let i = 0; i < 3; i++)
+      expect((await tryStart(student, at(i))).status, `start ${i}`).toBe(200);
+    // the refusal says nothing about a number or a plan: it is the same shape as any rate limit
+    expect(await tryStart(student, at(10))).toEqual({ status: 429, code: 'RATE_LIMITED' });
+    expect(
+      await prisma.examAttempt.count({ where: { userId: student.id } }),
+      'a refused start creates no attempt',
+    ).toBe(3);
+    // an open attempt resumed is not a new start
+    const open = await prisma.examAttempt.findFirstOrThrow({ where: { userId: student.id } });
+    expect(
+      await startAttempt(prisma, student, { examId: open.examId, deviceId: DEV_B }, null, at(11)),
+    ).toMatchObject({ status: 200, body: { resumed: true } });
+    // the next Dhaka day starts over
+    const tomorrow = new Date(T0.getTime() + 24 * 3_600_000);
+    expect((await tryStart(student, tomorrow)).status).toBe(200);
+
+    // Free students are bound by their plan (3 a day), never by the Premium cap, and staff are exempt from it
+    await prisma.appSetting.update({
+      where: { key: 'premiumDailyExamFairUseCap' },
+      data: { value: 1 },
+    });
+    const staff = await makeUser(prisma, { roles: ['CONTENT_ADMIN'] });
+    for (let i = 0; i < 3; i++)
+      expect((await tryStart(staff, at(20 + i))).status, `staff ${i}`).toBe(200);
+    const free = await makeUser(prisma, { roles: ['STUDENT'] });
+    for (let i = 0; i < 2; i++)
+      expect((await tryStart(free, at(30 + i))).status, `free ${i}`).toBe(200);
+    await prisma.entitlement.deleteMany({ where: { userId: student.id } });
+  });
+
   it('AttemptItem is immutable (DB trigger): update and delete fail', async () => {
     const { attemptId } = await begin();
     const item = await prisma.attemptItem.findFirstOrThrow({ where: { attemptId } });

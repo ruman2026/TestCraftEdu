@@ -207,6 +207,9 @@ export const bn = {
       locked: 'তৈরির পরে বদলানো যায় না',
       paperNo: 'পত্র নম্বর (০ = একক পত্র)',
       chapterNo: 'অধ্যায় নম্বর',
+      freePreview: 'ফ্রি প্রিভিউ (শতাংশ)', // DRAFT (P2-S10a)
+      freePreviewHelper:
+        'অতিথি ও ফ্রি শিক্ষার্থী এই অধ্যায়ের কত শতাংশ প্রশ্ন দেখবে (০–১০০)। ১০০ দিলে পুরো অধ্যায় ফ্রি। ফাঁকা রাখলে সেটিংসের সাধারণ মান প্রযোজ্য।', // DRAFT
       from: 'কার্যকর শুরুর বছর',
       to: 'কার্যকর শেষ বছর (ফাঁকা = চলমান)',
       save: 'সেভ করো', // DOC (OV-01 primary)
@@ -871,6 +874,12 @@ export const bn = {
       topicName: 'টাইপ: {name}', // founder rule (P2-S3)
       topicNumbered: 'টাইপ {n} · {name}', // founder rule (P2-S3)
       emptyChapter: 'এই অধ্যায়ে এখনো প্রশ্ন যোগ হয়নি। শীঘ্রই আসছে।', // DOC (PUB-11, K.8)
+      // P2-S10a: the free-preview wall of a chapter or topic list.
+      locked: {
+        title: 'আরও {n}টি প্রশ্ন প্রিমিয়ামে', // DRAFT
+        body: 'এই অধ্যায়ের বাকি প্রশ্ন প্রিমিয়াম নিলে খুলবে। ওপরের প্রশ্নগুলো ফ্রি-ই থাকছে।', // DRAFT
+        cta: 'প্রিমিয়াম দেখো', // DRAFT
+      },
       otherChapters: 'অন্য অধ্যায় দেখো', // DOC (PUB-11)
       emptyTopic: 'এই টাইপে এখনো প্রশ্ন যোগ হয়নি।', // DRAFT (PUB-12)
       backToChapter: 'অধ্যায়ে ফিরে যাও', // DRAFT (PUB-12)
@@ -1433,13 +1442,22 @@ export const bn = {
         },
         MODEL_TEST_ACCESS: {
           title: 'এটা প্রিমিয়াম মডেল টেস্ট', // DRAFT
-          body: 'এই মডেল টেস্ট দিতে প্রিমিয়াম লাগে। সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT
+          body: 'এই মডেল টেস্ট দিতে প্রিমিয়াম লাগে। বহুনির্বাচনি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT (P2-S10a: scoped to MCQ)
+        },
+        PRACTICE_CHECKS_PER_DAY: {
+          title: 'আজকের উত্তর যাচাই শেষ', // DRAFT
+          body: 'ফ্রি প্ল্যানে দিনে {limit}টি প্রশ্নের উত্তর যাচাই করা যায়। আজ {used}টি করেছ। কাল আবার নতুন করে পাবে।', // DRAFT
+        },
+        CQ_ANSWER_VIEW: {
+          title: 'সৃজনশীল প্রশ্নের উত্তর প্রিমিয়ামে', // DRAFT
+          body: 'এই অধ্যায়ের সৃজনশীল প্রশ্নের উত্তর দেখতে প্রিমিয়াম লাগে। প্রশ্নগুলো সবসময় পড়তে পারবে।', // DRAFT
         },
       },
       pricing: {
         title: 'প্ল্যান ও দাম', // DRAFT
-        description: 'ফ্রি আর প্রিমিয়াম প্ল্যানের তুলনা। সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT
-        honest: 'সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি', // DOC (PUB-14)
+        description:
+          'ফ্রি আর প্রিমিয়াম প্ল্যানের তুলনা। বহুনির্বাচনি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি।', // DRAFT (P2-S10a: scoped to MCQ)
+        honest: 'বহুনির্বাচনি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি', // DRAFT (P2-S10a: was DOC "সঠিক উত্তর ও ব্যাখ্যা সবসময় ফ্রি"; CQ answers are Premium on gated chapters)
         buy: 'প্রিমিয়াম নাও', // DOC (PUB-14)
         free: 'ফ্রি', // DOC (PUB-14 mock)
         days: '{n} দিন', // DOC (PUB-14 mock)
@@ -1447,6 +1465,9 @@ export const bn = {
         empty: 'এখন কোনো প্ল্যান কেনা যাচ্ছে না', // DOC (PUB-14)
         failed: 'প্ল্যান আনা যায়নি। আবার চেষ্টা করো।', // DRAFT
         yourPlan: 'তোমার বর্তমান প্ল্যান', // DRAFT
+        was: 'আগের দাম', // DRAFT
+        percentOff: '{n}% ছাড়', // DRAFT
+        firstTimeNote: 'শুধু প্রথমবার কেনার জন্য', // DRAFT
         loginTitle: 'প্রিমিয়াম নিতে সাইন ইন করো', // DRAFT
         loginBody: 'পেমেন্ট জমা দিতে একটা ফ্রি অ্যাকাউন্ট লাগে।', // DRAFT
       },
@@ -1459,11 +1480,17 @@ export const bn = {
         bookmarksUnlimited: 'সীমাহীন বুকমার্ক', // DRAFT
         modelTestsOn: 'প্রিমিয়াম মডেল টেস্ট', // DRAFT
         modelTestsOff: 'প্রিমিয়াম মডেল টেস্ট নেই', // DRAFT
+        checksLimited: 'দিনে {n}টি উত্তর যাচাই', // DRAFT
+        checksUnlimited: 'সীমাহীন উত্তর যাচাই', // DRAFT
       },
       checkout: {
         title: 'প্রিমিয়াম নাও', // DRAFT
         back: 'প্ল্যান দেখো', // DRAFT
         unavailable: 'এই প্ল্যান এখন কেনা যাচ্ছে না', // DOC (STU-16 empty, wording)
+        firstTimeUsed:
+          'এই অফার শুধু প্রথমবার কেনার জন্য। তুমি আগে প্রিমিয়াম নিয়েছ, তাই এটা নেওয়া যাবে না।', // DRAFT
+        firstTimePending:
+          'এই অফারের একটা পেমেন্ট আগে থেকেই যাচাইয়ের অপেক্ষায় আছে। তার ফল আসার পর আবার দেখো।', // DRAFT
         noAccount: 'এখন পেমেন্ট নেওয়া যাচ্ছে না। একটু পরে আবার দেখো।', // DRAFT
         exactAmount: 'ঠিক ৳{amount} পাঠাও', // DOC (PRD I.3)
         sendTo: 'এই বিকাশ নম্বরে পাঠাও', // DRAFT
@@ -1749,6 +1776,17 @@ export const bn = {
       sortOrder: 'সাজানোর ক্রম', // DRAFT
       status: 'অবস্থা', // DRAFT
       purchasable: 'কেনা যাবে', // DRAFT
+      promo: 'অফার', // DRAFT (P2-S10a)
+      promoHelp:
+        'প্রাইসিং পাতায় পুরোনো দাম কেটে দেখানো হয় আর ছাড়ের শতাংশ নিজে থেকে হিসাব হয়। খালি রাখলে কোনো অফার নেই।', // DRAFT
+      compareAt: 'পুরোনো দাম (টাকা)', // DRAFT
+      noOffer: 'অফার নেই', // DRAFT
+      discountPreview: '{n}% ছাড় দেখাবে', // DRAFT
+      compareAtTooLow: 'পুরোনো দাম বর্তমান দামের চেয়ে বেশি হতে হবে', // DRAFT
+      firstTimeOnly: 'শুধু প্রথমবার কেনার জন্য', // DRAFT
+      firstTimeOnlyHelp: 'আগে পেমেন্ট দিয়ে কেনা সদস্যতা থাকলে এই প্ল্যান কেনা যাবে না।', // DRAFT
+      badgeBn: 'ব্যাজ (বাংলা)', // DRAFT
+      badgeEn: 'ব্যাজ (ইংরেজি)', // DRAFT
       limits: 'সীমা', // DRAFT
       limitsHelp: 'খালি রাখলে সীমা নেই।', // DRAFT
       feature: 'ফিচার', // DRAFT
@@ -1777,6 +1815,7 @@ export const bn = {
         PDF_PAPER_GENERATION: 'পিডিএফ প্রশ্নপত্র', // DRAFT
         TEACHER_PRIVATE_QUESTIONS_MAX: 'শিক্ষকের নিজস্ব প্রশ্ন', // DRAFT
         TEACHER_ONLINE_EXAMS_PER_MONTH: 'মাসে অনলাইন পরীক্ষা', // DRAFT
+        PRACTICE_CHECKS_PER_DAY: 'দিনে অনুশীলনের উত্তর যাচাই', // DRAFT
       },
     },
     errors: {
@@ -1787,6 +1826,8 @@ export const bn = {
       FIXED_END_IN_PAST: 'শেষ তারিখ আজকের আগে হতে পারবে না', // DOC (ADM-18, wording DRAFT)
       TERM_REQUIRED: 'মেয়াদ হয় দিনে, নয় নির্দিষ্ট তারিখে দাও — দুটো একসঙ্গে নয়', // DRAFT
       FREE_PLAN_RULES: 'ফ্রি প্ল্যানের দাম, মেয়াদ আর অবস্থা বদলানো যায় না', // DRAFT
+      INVALID_PROMO:
+        'অফার ঠিক নেই: পুরোনো দাম বর্তমান দামের চেয়ে বেশি হতে হবে, ব্যাজ ১–৪০ অক্ষরের, আর ফ্রি প্ল্যানে অফার চলে না', // DRAFT
       CODE_TAKEN: 'এই কোড আগেই আছে', // DRAFT
       failed: 'কিছু একটা ঠিকমতো হয়নি। আবার চেষ্টা করো।', // DOC (system.error)
     },
@@ -2512,6 +2553,7 @@ export const bn = {
       failed: 'সেটিংস আনা যায়নি', // DRAFT
       groups: {
         guest: 'গেস্ট সীমা', // DRAFT
+        access: 'ফ্রি প্রিভিউ ও ফেয়ার-ইউজ', // DRAFT
         exam: 'পরীক্ষার ডিফল্ট', // DRAFT
         search: 'সার্চ', // DRAFT
         engagement: 'এনগেজমেন্ট', // DRAFT
@@ -2535,6 +2577,18 @@ export const bn = {
         guestRevealsPerIpRangePerDay: {
           label: 'একই আইপি রেঞ্জ থেকে দৈনিক উত্তর দেখা', // DRAFT
           help: 'একটা আইপি রেঞ্জ থেকে সব গেস্ট মিলে দিনে সর্বোচ্চ কতবার উত্তর দেখতে পারবে।', // DRAFT
+        },
+        defaultFreeChapterPreviewPercent: {
+          label: 'অধ্যায়ের ফ্রি প্রিভিউ (ডিফল্ট শতাংশ)', // DRAFT
+          help: 'অধ্যায়ে আলাদা করে ঠিক না করা থাকলে গেস্ট ও ফ্রি স্টুডেন্ট অধ্যায়ের প্রশ্নের এই শতাংশ খুলতে পারবে (কমপক্ষে ৩টি)। ১০০ মানে পুরো অধ্যায় ফ্রি।', // DRAFT
+        },
+        premiumDailyExamFairUseCap: {
+          label: 'প্রিমিয়ামের দৈনিক পরীক্ষার ফেয়ার-ইউজ সীমা', // DRAFT
+          help: 'প্রিমিয়াম স্টুডেন্ট একদিনে এর বেশি পরীক্ষা শুরু করতে পারবে না। কোনো পেজে বা প্ল্যানে এটা দেখানো হয় না।', // DRAFT
+        },
+        dailyDistinctQuestionCap: {
+          label: 'দৈনিক আলাদা প্রশ্ন দেখার ফেয়ার-ইউজ সীমা', // DRAFT
+          help: 'একটা অ্যাকাউন্ট একদিনে এতগুলো আলাদা প্রশ্ন দেখলে অ্যাকাউন্টটা চুপচাপ রিভিউয়ের জন্য চিহ্নিত হয় এবং গতি ১০% এ নামে। ব্যান হয় না; কিছু দেখানোও হয় না।', // DRAFT
         },
         graceSeconds: {
           label: 'পরীক্ষার গ্রেস সময় (সেকেন্ড)', // DRAFT

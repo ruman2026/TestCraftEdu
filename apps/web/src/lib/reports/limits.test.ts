@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { REPORTS_PER_HOUR_GUEST, REPORTS_PER_HOUR_SIGNED_IN, createReportLimits } from './limits';
+import {
+  REPORTS_PER_HOUR_GUEST,
+  REPORTS_PER_HOUR_GUEST_IP_RANGE,
+  REPORTS_PER_HOUR_SIGNED_IN,
+  createReportLimits,
+} from './limits';
 import { decodeCursor, encodeCursor } from './mine';
 
-// PRD L.4 "Report": 20/h signed in, 3/h guests (device and IP range).
+// PRD L.4 "Report": 20/h signed in, 3/h per guest device, 30/h per guest IP range (P2-S10a, CGNAT).
 describe('report limits', () => {
   it('uses the PRD numbers', () => {
-    expect([REPORTS_PER_HOUR_SIGNED_IN, REPORTS_PER_HOUR_GUEST]).toEqual([20, 3]);
+    expect([
+      REPORTS_PER_HOUR_SIGNED_IN,
+      REPORTS_PER_HOUR_GUEST,
+      REPORTS_PER_HOUR_GUEST_IP_RANGE,
+    ]).toEqual([20, 3, 30]);
   });
 
   it('signed-in: 20 allowed then blocked with a retry time, per account, refilling over the hour', () => {
@@ -20,14 +29,18 @@ describe('report limits', () => {
     expect(l.user('a').allowed).toBe(true);
   });
 
-  it('guest: 3 per device and 3 per IP range; a refusal consumes nothing', () => {
+  it('guest: 3 per device; a refusal consumes nothing', () => {
     const l = createReportLimits(() => 0);
     for (let i = 0; i < 3; i++) expect(l.guest('dev-1', 'ip-1').allowed).toBe(true);
     expect(l.guest('dev-1', 'ip-2').allowed).toBe(false);
     expect(l.guest('dev-2', 'ip-2').allowed).toBe(true); // ip-2 was not charged by the refused call
-    for (let i = 0; i < 2; i++) expect(l.guest(`dev-x${i}`, 'ip-3').allowed).toBe(true);
-    expect(l.guest('dev-y', 'ip-3').allowed).toBe(true);
-    expect(l.guest('dev-z', 'ip-3').allowed).toBe(false);
+  });
+
+  it('guest: 30 per IP range across many devices (CGNAT), then blocked', () => {
+    const l = createReportLimits(() => 0);
+    for (let i = 0; i < 30; i++) expect(l.guest(`dev-${i}`, 'cgnat').allowed).toBe(true);
+    expect(l.guest('dev-new', 'cgnat').allowed).toBe(false);
+    expect(l.guest('dev-new', 'other-range').allowed).toBe(true);
   });
 });
 

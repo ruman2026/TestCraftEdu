@@ -502,6 +502,12 @@ Reference data (HSC Science down to papers, and the exam bodies incl. `ALL_BOARD
 - Production: from the worker image, `node dist/scripts/seed-academic.js` with the same environment as the worker. Run it once after the first `migrate deploy`; it is safe to run again after any deploy.
 - It prints `N created, M already present` and writes one `academic.seed` AuditLog row (null actor) only when something was created.
 
+## Account anonymisation and fair use (P2-S10a)
+
+- The worker creates and schedules the `account-anonymize` queue (cron `30 3 * * *` Asia/Dhaka; `singleton`, retry 0, retention 6 h, delete after 14 d, expire 30 min, warning at 2). It runs as `app_worker`, which already holds the grants it needs (UPDATE on `User`, `Payment`, `MistakeReport`; DELETE on `Account`, `Session`, `Verification`; INSERT on `AuditLog`). Deploy order is unchanged (§8): `migrate`, then the worker, then `web`.
+- Fair-use throttling, the sequential-code detector and the `/api` User-Agent guard are in-process (web container). Nothing to configure at deploy time; the caps are admin settings (ADM-25 group "access"). A restart forgets the throttle; the `SCRAPER_FLAGGED` AuditLog rows persist.
+- The `/api` guard (proxy) refuses headless-browser, automation and HTTP-library User-Agents with `403 CLIENT_NOT_ALLOWED`; `/api/auth`, `/api/admin`, `/api/internal` and `/api/health*` are exempt. Monitoring and load-test tools must send a browser-like User-Agent.
+
 ## Plans seed (P2-S8a)
 
 The default student plans (`STUDENT_FREE` ৳0, `STUDENT_PREMIUM_1M` ৳149 / 30 days, `STUDENT_PREMIUM_6M` ৳499 / 180 days) and their feature limits are seeded by a worker script (UUIDv7 ids come from code). Prices and limits are launch hypotheses [LD-PENDING Q4] and are editable in Admin later. It is **insert-only and idempotent**: re-running never overwrites an admin's change, and it skips `STUDENT_FREE` if another active free student plan exists.
@@ -509,4 +515,5 @@ The default student plans (`STUDENT_FREE` ৳0, `STUDENT_PREMIUM_1M` ৳149 / 30
 - Local: `pnpm db:seed-plans` (needs `DATABASE_URL`).
 - Production: from the worker image, `node dist/scripts/seed-plans.js`, once after `migrate deploy`; safe to run again.
 - Until it runs, the web app falls back to the same Free limits from code, so a fresh database behaves like a seeded one; Premium plans do not exist until it runs.
+- **After the P2-S10a migration (`0019`) run it again**: `0019` adds the `PRACTICE_CHECKS_PER_DAY` feature value but cannot insert its `PlanFeatureLimit` rows in the same transaction. The script inserts the missing rows (Free `20 / DAY`, paid plans unlimited); until then the code uses the same defaults.
 - It never creates a bKash receiving number. An admin adds the real number (founder decision Q7); until then `/premium/[planCode]` shows "payments unavailable".

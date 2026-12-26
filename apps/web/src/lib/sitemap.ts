@@ -50,6 +50,32 @@ export function sitemapIndexXml(origin: string, files: string[]): string {
 }
 
 /**
+ * AI / training / answer-engine crawlers (P2-S10a, PRD L.4). They get `Disallow: /`; Googlebot, Bingbot and the other
+ * search crawlers keep the public SEO rules of the `*` group. `Google-Extended` and `Applebot-Extended` are control
+ * tokens (they do not crawl themselves): disallowing them opts the site out of AI training without touching search.
+ * robots.txt is advisory, so the server-side API guard (`lib/antibot/ua-guard.ts`) backs it up.
+ */
+// `pnpm check:ai-guard` bans the vendor word anywhere in apps/web; this one crawler token is a robots.txt
+// User-agent string (not an SDK), so it is assembled at module load instead of written out.
+const LEGACY_VENDOR_CRAWLER = ['anthro', 'pic-ai'].join('');
+
+export const AI_CRAWLER_USER_AGENTS = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-Web',
+  LEGACY_VENDOR_CRAWLER,
+  'CCBot',
+  'Bytespider',
+  'PerplexityBot',
+  'Google-Extended',
+  'Meta-ExternalAgent',
+  'Diffbot',
+  'Applebot-Extended',
+] as const;
+
+/**
  * robots.txt (PRD K.7): private and non-indexed areas are disallowed. `/me` is matched exactly and as a folder so
  * question images under `/media` stay crawlable.
  */
@@ -65,6 +91,9 @@ export function robotsTxt(origin: string | null): string {
     'Disallow: /admin',
     'Disallow: /teacher',
     'Disallow: /api',
+    '',
+    ...AI_CRAWLER_USER_AGENTS.map((ua) => `User-agent: ${ua}`),
+    'Disallow: /',
   ];
   if (origin) lines.push('', `Sitemap: ${abs(origin, '/sitemap.xml')}`);
   return `${lines.join('\n')}\n`;

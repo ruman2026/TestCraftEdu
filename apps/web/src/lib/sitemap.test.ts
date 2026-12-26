@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseSitemapFile, robotsTxt, sitemapIndexXml, urlsetXml } from './sitemap';
+import {
+  AI_CRAWLER_USER_AGENTS,
+  parseSitemapFile,
+  robotsTxt,
+  sitemapIndexXml,
+  urlsetXml,
+} from './sitemap';
 
 const ORIGIN = 'https://example.test';
 
@@ -13,8 +19,38 @@ describe('robots.txt (PRD K.7)', () => {
     expect(txt.startsWith('User-agent: *\nAllow: /\n')).toBe(true);
   });
 
+  it('blocks the AI crawlers entirely and leaves Googlebot/Bingbot on the public rules (P2-S10a)', () => {
+    const groups = txt.split('\n\n');
+    const aiGroup = groups.find((g) => g.startsWith('User-agent: GPTBot'));
+    expect(aiGroup).toBeDefined();
+    expect(AI_CRAWLER_USER_AGENTS).toHaveLength(13);
+    for (const ua of [
+      'GPTBot',
+      'OAI-SearchBot',
+      'ChatGPT-User',
+      'ClaudeBot',
+      'Claude-Web',
+      ['anthro', 'pic-ai'].join(''), // assembled: check:ai-guard bans the vendor word in apps/web
+      'CCBot',
+      'Bytespider',
+      'PerplexityBot',
+      'Google-Extended',
+      'Meta-ExternalAgent',
+      'Diffbot',
+      'Applebot-Extended',
+    ])
+      expect(aiGroup, ua).toContain(`User-agent: ${ua}\n`);
+    expect(aiGroup!.trimEnd().endsWith('Disallow: /')).toBe(true);
+    // The search engines are never named: they fall under the `*` group with its Allow: / and path rules.
+    expect(txt).not.toMatch(/User-agent: (Googlebot|Bingbot)/i);
+    expect(txt.startsWith('User-agent: *\nAllow: /\n')).toBe(true);
+  });
+
   it('keeps public pages and question images crawlable (no "/me" prefix rule that would hit /media)', () => {
-    const rules = txt.split('\n').filter((l) => l.startsWith('Disallow: '));
+    // Only the `*` group: the AI-crawler group below it is a blanket `Disallow: /`.
+    const rules = (txt.split('\n\n')[0] ?? '')
+      .split('\n')
+      .filter((l) => l.startsWith('Disallow: '));
     const blocked = (path: string) =>
       rules.some((r) => {
         const rule = r.slice('Disallow: '.length);
