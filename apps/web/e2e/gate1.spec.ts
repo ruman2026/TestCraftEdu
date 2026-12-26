@@ -281,6 +281,36 @@ const SCREENS: Shot[] = [
   },
   { entry: 'ov-42', states: ['results', 'loading', 'empty', 'error'] },
   { entry: 'ov-43', states: ['open', 'error'] },
+  {
+    entry: 'adm-15',
+    states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+  },
+  {
+    entry: 'adm-16',
+    states: [
+      'pending',
+      'under-paid',
+      'approved',
+      'rejected',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+  },
+  { entry: 'adm-17', states: ['success', 'loading', 'error', 'offline', 'forbidden'] },
+  {
+    entry: 'adm-18',
+    states: ['edit', 'new', 'free', 'saved', 'validation', 'loading', 'error', 'offline', 'forbidden'],
+  },
+  { entry: 'adm-19', states: ['success', 'empty', 'loading', 'error', 'offline', 'forbidden'] },
+  { entry: 'ov-33', states: ['grant', 'revoke', 'error'] },
+  { entry: 'ov-36', states: ['open', 'reason-required', 'error'] },
+  { entry: 'ov-37', states: ['open', 'error'] },
+  { entry: 'ov-38', states: ['open', 'error'] },
+  { entry: 'ov-39', states: ['open', 'conflict'] },
+  { entry: 'ov-40', states: ['open', 'error'] },
+  { entry: 'ov-41', states: ['new', 'edit', 'error'] },
   { entry: 'ov-34', states: ['open', 'reason-required', 'duplicate', 'fixed'] },
   { entry: 'ov-35', states: ['open', 'failed'] },
   {
@@ -340,6 +370,13 @@ const OVERLAYS = new Set([
   'ov-11',
   'ov-34',
   'ov-35',
+  'ov-33',
+  'ov-36',
+  'ov-37',
+  'ov-38',
+  'ov-39',
+  'ov-40',
+  'ov-41',
   'ov-42',
   'ov-43',
   'ov-12',
@@ -421,6 +458,11 @@ for (const entry of [
   'adm-14',
   'adm-23',
   'adm-24',
+  'adm-15',
+  'adm-16',
+  'adm-17',
+  'adm-18',
+  'adm-19',
   'auth-02',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {
@@ -472,6 +514,21 @@ for (const entry of ['adm-23', 'adm-24']) {
         path: path.join(OUT, `${entry}-360-role-${role}.png`),
         fullPage: true,
       });
+    });
+  }
+}
+
+// Payments, plans and receiving accounts (ADM-15..ADM-19, P2-S8b): Admin and Super Admin only; Content Admin, Content
+// Editor and Student get the shared 403 page (the routes answer 403 as well, see the route-manifest tests).
+for (const entry of ['adm-15', 'adm-16', 'adm-17', 'adm-18', 'adm-19']) {
+  for (const role of ['ADMIN', 'SUPER_ADMIN', 'CONTENT_ADMIN', 'CONTENT_EDITOR', 'STUDENT']) {
+    test(`${entry} 360 role ${role}`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS['360']);
+      await page.goto(`/_preview/frame/${entry}?role=${role}`);
+      await page.evaluate(() => document.fonts.ready);
+      const allowed = role === 'ADMIN' || role === 'SUPER_ADMIN';
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByText('এটা অ্যাডমিনের কাজ')).toHaveCount(allowed ? 0 : 1);
     });
   }
 }

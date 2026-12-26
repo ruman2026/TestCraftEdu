@@ -72,6 +72,16 @@ import {
 } from '@/components/admin/model-tests/list-view';
 import { ModelTestEditorView, type EditorStatus } from '@/components/admin/model-tests/editor-view';
 import * as mm from './model-test-mocks';
+import { PaymentsListView, type PaymentsListStatus } from '@/components/admin/payments/list-view';
+import {
+  PaymentDetailView,
+  type DetailOverlay,
+  type PaymentDetailStatus,
+} from '@/components/admin/payments/detail-view';
+import { PlansListView, type PlansListStatus } from '@/components/admin/payments/plans-view';
+import { PlanEditorView, type PlanEditorStatus } from '@/components/admin/payments/plan-editor-view';
+import { AccountsView, type AccountsStatus } from '@/components/admin/payments/accounts-view';
+import * as pam from './payment-admin-mocks';
 import { StudentShell } from '@/components/layout/student-shell';
 import { SearchPageView } from '@/components/student/search-page-views';
 import type { SearchPreview } from '@/components/student/search-screen';
@@ -139,6 +149,8 @@ export interface Entry {
   states: readonly string[];
   /** Entries whose output depends on the role control. */
   usesRole?: boolean;
+  /** The role the frame uses when none is asked for (default Content Admin); money screens are Admin-only (P2-S8b). */
+  defaultRole?: Role;
   render: (c: PreviewCtx) => ReactNode;
 }
 
@@ -387,6 +399,142 @@ function modelTestEditorPage(
       {...(overlay ? { overlay } : {})}
       {...(extra.picker ? { pickerPreview: extra.picker } : {})}
       {...(extra.publishError ? { publishError: extra.publishError } : {})}
+    />
+  );
+}
+
+/**
+ * P2-S8b admin money screens: Admin and Super Admin (the role control defaults to Admin); every other role, and the
+ * `forbidden` state, gets the shared 403 page. Returns the shell inputs, or the page to show instead.
+ */
+function moneyAdmin(
+  { state, role, lang }: PreviewCtx,
+  action: 'payment.review' | 'plan.manage',
+) {
+  const t = getDict(lang);
+  const { user, displayName } = mockUser(role === 'GUEST' ? 'ADMIN' : role);
+  if (state === 'forbidden' || !can(user, action)) {
+    return {
+      page: <ForbiddenView t={t} neededRole={neededRoleFor(action) as NeededRole} />,
+    } as const;
+  }
+  return {
+    t,
+    shell: { user: { displayName, roles: user.roles }, nav: visibleNav(user, { includeUnbuilt: true }) },
+  } as const;
+}
+
+/** ADM-15 Payments queue. */
+function paymentsListPage(c: PreviewCtx) {
+  const m = moneyAdmin(c, 'payment.review');
+  if ('page' in m) return m.page;
+  const status: PaymentsListStatus =
+    c.state === 'loading' || c.state === 'empty' || c.state === 'error' || c.state === 'offline'
+      ? c.state
+      : 'success';
+  return (
+    <PaymentsListView
+      t={m.t}
+      {...m.shell}
+      status={status}
+      data={status === 'empty' ? { items: [], nextCursor: null } : pam.MOCK_PAYMENT_LIST}
+      filters={{ status: 'PENDING' }}
+      moreHref={null}
+      referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** ADM-16 Payment detail, optionally with one of its overlays (OV-33, OV-36..OV-40) open. */
+function paymentDetailPage(
+  c: PreviewCtx,
+  opts: {
+    data?: typeof pam.MOCK_PAYMENT_PENDING;
+    overlay?: DetailOverlay;
+    error?: string;
+    heldId?: string;
+    status?: PaymentDetailStatus;
+  } = {},
+) {
+  const m = moneyAdmin(c, 'payment.review');
+  if ('page' in m) return m.page;
+  const status: PaymentDetailStatus =
+    opts.status ??
+    (c.state === 'loading' || c.state === 'error' || c.state === 'offline' ? c.state : 'success');
+  const data =
+    opts.data ??
+    (c.state === 'under-paid'
+      ? pam.MOCK_PAYMENT_UNDERPAID
+      : c.state === 'approved'
+        ? pam.MOCK_PAYMENT_APPROVED
+        : c.state === 'rejected'
+          ? pam.MOCK_PAYMENT_REJECTED
+          : pam.MOCK_PAYMENT_PENDING);
+  return (
+    <PaymentDetailView
+      t={m.t}
+      {...m.shell}
+      status={status}
+      data={data}
+      referenceId={REFERENCE_ID}
+      previewOverlay={opts.overlay ?? null}
+      {...(opts.error ? { previewError: opts.error } : {})}
+      {...(opts.heldId ? { previewHeldId: opts.heldId } : {})}
+    />
+  );
+}
+
+/** ADM-17 Plans list. */
+function plansListPage(c: PreviewCtx) {
+  const m = moneyAdmin(c, 'plan.manage');
+  if ('page' in m) return m.page;
+  const status: PlansListStatus =
+    c.state === 'loading' || c.state === 'error' || c.state === 'offline' ? c.state : 'success';
+  return (
+    <PlansListView t={m.t} {...m.shell} status={status} data={pam.MOCK_PLAN_LIST} referenceId={REFERENCE_ID} />
+  );
+}
+
+/** ADM-18 Plan editor: edit, new, the Free plan, saved, error. */
+function planEditorPage(c: PreviewCtx) {
+  const m = moneyAdmin(c, 'plan.manage');
+  if ('page' in m) return m.page;
+  const status: PlanEditorStatus =
+    c.state === 'loading' || c.state === 'error' || c.state === 'offline' ? c.state : 'success';
+  const plan =
+    c.state === 'new' ? null : c.state === 'free' ? pam.MOCK_PLAN_FREE : pam.MOCK_PLAN_DETAIL;
+  return (
+    <PlanEditorView
+      t={m.t}
+      {...m.shell}
+      status={status}
+      plan={plan}
+      referenceId={REFERENCE_ID}
+      {...(c.state === 'saved' ? { previewSaved: true } : {})}
+      {...(c.state === 'validation'
+        ? { previewError: m.t.adminPlans.errors.FIXED_END_IN_PAST }
+        : {})}
+    />
+  );
+}
+
+/** ADM-19 Receiving accounts, optionally with the OV-41 drawer open. */
+function accountsPage(c: PreviewCtx, drawer?: 'new' | 'edit', error?: string) {
+  const m = moneyAdmin(c, 'plan.manage');
+  if ('page' in m) return m.page;
+  const status: AccountsStatus =
+    c.state === 'loading' || c.state === 'empty' || c.state === 'error' || c.state === 'offline'
+      ? c.state
+      : 'success';
+  return (
+    <AccountsView
+      t={m.t}
+      {...m.shell}
+      status={status}
+      data={status === 'empty' ? { items: [] } : pam.MOCK_ACCOUNTS}
+      referenceId={REFERENCE_ID}
+      {...(drawer ? { previewDrawer: drawer } : {})}
+      {...(error ? { previewError: error } : {})}
     />
   );
 }
@@ -1908,6 +2056,152 @@ export const ENTRIES: readonly Entry[] = [
           ? { publishError: getDict(c.lang).modelTestsAdmin.errors.bad_window }
           : {}),
       }),
+  },
+  {
+    id: 'adm-15',
+    title: 'ADM-15 Payments queue',
+    route: '/admin/payments',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => paymentsListPage(c),
+  },
+  {
+    id: 'adm-16',
+    title: 'ADM-16 Payment detail',
+    route: '/admin/payments/[paymentId]',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['pending', 'under-paid', 'approved', 'rejected', 'loading', 'error', 'offline', 'forbidden'],
+    render: (c) => paymentDetailPage(c),
+  },
+  {
+    id: 'adm-17',
+    title: 'ADM-17 Plans list',
+    route: '/admin/plans',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['success', 'loading', 'error', 'offline', 'forbidden'],
+    render: (c) => plansListPage(c),
+  },
+  {
+    id: 'adm-18',
+    title: 'ADM-18 Plan editor',
+    route: '/admin/plans/[planId]',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['edit', 'new', 'free', 'saved', 'validation', 'loading', 'error', 'offline', 'forbidden'],
+    render: (c) => planEditorPage(c),
+  },
+  {
+    id: 'adm-19',
+    title: 'ADM-19 Receiving accounts',
+    route: '/admin/payment-accounts',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['success', 'empty', 'loading', 'error', 'offline', 'forbidden'],
+    render: (c) => accountsPage(c),
+  },
+  {
+    id: 'ov-33',
+    title: 'OV-33 Grant / revoke membership',
+    route: '/admin/payments/[paymentId] (modal)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['grant', 'revoke', 'error'],
+    render: (c) =>
+      paymentDetailPage(c, {
+        data: c.state === 'revoke' ? pam.MOCK_PAYMENT_APPROVED : pam.MOCK_PAYMENT_PENDING,
+        overlay: c.state === 'revoke' ? 'revoke' : 'grant',
+        ...(c.state === 'error' ? { error: getDict(c.lang).adminPayments.errors.INVALID_PLAN } : {}),
+      }),
+  },
+  {
+    id: 'ov-36',
+    title: 'OV-36 Approve payment',
+    route: '/admin/payments/[paymentId] (modal)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['open', 'reason-required', 'error'],
+    render: (c) =>
+      paymentDetailPage(c, {
+        data: c.state === 'reason-required' ? pam.MOCK_PAYMENT_UNDERPAID : pam.MOCK_PAYMENT_PENDING,
+        overlay: 'approve',
+        ...(c.state === 'error' ? { error: getDict(c.lang).adminPayments.errors.ALREADY_APPROVED } : {}),
+      }),
+  },
+  {
+    id: 'ov-37',
+    title: 'OV-37 Reject payment',
+    route: '/admin/payments/[paymentId] (modal)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['open', 'error'],
+    render: (c) =>
+      paymentDetailPage(c, {
+        overlay: 'reject',
+        ...(c.state === 'error' ? { error: getDict(c.lang).adminPayments.errors.NOT_PENDING } : {}),
+      }),
+  },
+  {
+    id: 'ov-38',
+    title: 'OV-38 Edit pending payment',
+    route: '/admin/payments/[paymentId] (drawer)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['open', 'error'],
+    render: (c) =>
+      paymentDetailPage(c, {
+        overlay: 'edit',
+        ...(c.state === 'error' ? { error: getDict(c.lang).adminPayments.errors.NO_CHANGE } : {}),
+      }),
+  },
+  {
+    id: 'ov-39',
+    title: 'OV-39 Reopen rejected payment',
+    route: '/admin/payments/[paymentId] (modal)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['open', 'conflict'],
+    render: (c) =>
+      paymentDetailPage(c, {
+        data: pam.MOCK_PAYMENT_REJECTED,
+        overlay: 'reopen',
+        ...(c.state === 'conflict'
+          ? {
+              error: getDict(c.lang).adminPayments.errors.TRX_HELD,
+              heldId: '018f0000-0000-7000-8000-000000000802',
+            }
+          : {}),
+      }),
+  },
+  {
+    id: 'ov-40',
+    title: 'OV-40 Reverse approved payment',
+    route: '/admin/payments/[paymentId] (modal)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['open', 'error'],
+    render: (c) =>
+      paymentDetailPage(c, {
+        data: pam.MOCK_PAYMENT_APPROVED,
+        overlay: 'reverse',
+        ...(c.state === 'error' ? { error: getDict(c.lang).adminPayments.errors.NOT_APPROVED } : {}),
+      }),
+  },
+  {
+    id: 'ov-41',
+    title: 'OV-41 Receiving account',
+    route: '/admin/payment-accounts (drawer)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['new', 'edit', 'error'],
+    render: (c) =>
+      accountsPage(
+        c,
+        c.state === 'edit' ? 'edit' : 'new',
+        c.state === 'error' ? getDict(c.lang).adminAccounts.errors.failed : undefined,
+      ),
   },
   {
     id: 'ov-11',
