@@ -97,6 +97,7 @@ export function QuestionListView({
   signOutAction,
   onRetry,
   onBulkRun,
+  preview,
 }: {
   t: Dict;
   user: ShellUser;
@@ -114,6 +115,8 @@ export function QuestionListView({
   signOutAction?: (formData: FormData) => void | Promise<void>;
   onRetry?: () => void;
   onBulkRun?: BulkRun;
+  /** Gallery only: start with the first N rows selected (shows the bulk bar). */
+  preview?: { selected?: number };
 }) {
   const router = useRouter();
   const online = useOnline();
@@ -126,7 +129,9 @@ export function QuestionListView({
   const editHref = (code: string) => `/admin/questions/${code}/edit`;
   const type = (k: QuestionKind) => t.questions.type[k];
 
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [selected, setSelected] = useState<ReadonlySet<string>>(
+    () => new Set(items.slice(0, preview?.selected ?? 0).map((q) => q.publicCode)),
+  );
   const [active, setActive] = useState(-1);
   const codes = useMemo(() => items.map((q) => q.publicCode), [items]);
   const selectedCodes = codes.filter((x) => selected.has(x));
@@ -181,7 +186,6 @@ export function QuestionListView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // `toggle` and the href helpers are stable in behaviour; the list and the cursor are what the handler reads.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showRows, codes, active, readOnly, router]);
 
   // Keep the highlighted row on screen (the visible one: cards below tablet, table above).

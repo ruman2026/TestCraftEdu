@@ -14,11 +14,12 @@ export function usePreview(
   content: QuestionContent,
   onPreview: ((c: QuestionContent) => Promise<PreviewResponse>) | undefined,
   enabled: boolean,
+  initial?: { html: Record<string, string>; issues: FieldIssueDTO[] },
   delayMs = 600,
 ): { state: PreviewState; html: Record<string, string>; issues: FieldIssueDTO[] } {
-  const [state, setState] = useState<PreviewState>('idle');
-  const [html, setHtml] = useState<Record<string, string>>({});
-  const [issues, setIssues] = useState<FieldIssueDTO[]>([]);
+  const [state, setState] = useState<PreviewState>(initial ? 'ready' : 'idle');
+  const [html, setHtml] = useState<Record<string, string>>(initial?.html ?? {});
+  const [issues, setIssues] = useState<FieldIssueDTO[]>(initial?.issues ?? []);
   const latest = useRef(0);
   const key = JSON.stringify(content);
 
@@ -42,7 +43,6 @@ export function usePreview(
     }, delayMs);
     return () => clearTimeout(timer);
     // `key` is the content's value; `onPreview` is a stable server action or a stub.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, enabled]);
 
   return { state, html, issues };

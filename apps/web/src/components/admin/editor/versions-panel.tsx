@@ -86,6 +86,7 @@ export function VersionsPanel({
   onCompare,
   onRestore,
   onDone,
+  preview,
 }: {
   t: Dict;
   publicCode: string;
@@ -96,6 +97,8 @@ export function VersionsPanel({
   onRestore?: (input: Record<string, unknown>) => Promise<EditorResult>;
   /** Called with a message after a restore; the page reloads its data. */
   onDone?: (message: string) => void;
+  /** Gallery only: open the comparison or the restore sheet on first render. */
+  preview?: { diff?: { from: number; diff: VersionDiffDTO }; restore?: number; keyImpact?: number };
 }) {
   const v = t.contentAdmin.editor.versions;
   const current = versions.find((x) => x.isCurrent)?.versionNo ?? latestVersionNo;
@@ -104,10 +107,12 @@ export function VersionsPanel({
     | { state: 'loading' }
     | { state: 'error' }
     | { state: 'ready'; diff: VersionDiffDTO; from: number }
-  >(null);
-  const [restore, setRestore] = useState<number | null>(null);
-  const [pending, setPending] = useState<SaveChoice | null>(null);
-  const [impact, setImpact] = useState<number | null>(null);
+  >(preview?.diff ? { state: 'ready', diff: preview.diff.diff, from: preview.diff.from } : null);
+  const [restore, setRestore] = useState<number | null>(preview?.restore ?? null);
+  const [pending, setPending] = useState<SaveChoice | null>(
+    preview?.keyImpact !== undefined ? { kind: 'OTHER', note: '', closeReports: false } : null,
+  );
+  const [impact, setImpact] = useState<number | null>(preview?.keyImpact ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

@@ -66,6 +66,7 @@ export function SourcesWizard({
   onPreview,
   onCreate,
   onCreated,
+  gallery,
 }: {
   t: Dict;
   open: boolean;
@@ -74,19 +75,30 @@ export function SourcesWizard({
   onPreview?: (input: SourceWizardInput) => Promise<SourcePreview>;
   onCreate?: (input: SourceWizardInput) => Promise<SourceCreate>;
   onCreated?: (created: number) => void;
+  /** Gallery only: start on a later step with its data. */
+  gallery?: {
+    step: 'form' | 'preview' | 'done';
+    plan?: Extract<SourcePreview, { ok: true }>;
+    created?: Extract<SourceCreate, { ok: true }>;
+    error?: boolean;
+  };
 }) {
   const w = t.contentAdmin.sources.wizard;
   const s = t.contentAdmin.sources;
-  const [step, setStep] = useState<'form' | 'preview' | 'done'>('form');
+  const [step, setStep] = useState<'form' | 'preview' | 'done'>(gallery?.step ?? 'form');
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [kind, setKind] = useState<Kind>('HSC_BOARD');
   const [bodyIds, setBodyIds] = useState<string[]>([]);
   const [papers, setPapers] = useState<Record<string, PaperPlan>>({});
   const [session, setSession] = useState('');
-  const [plan, setPlan] = useState<Extract<SourcePreview, { ok: true }> | null>(null);
-  const [created, setCreated] = useState<Extract<SourceCreate, { ok: true }> | null>(null);
+  const [plan, setPlan] = useState<Extract<SourcePreview, { ok: true }> | null>(
+    gallery?.plan ?? null,
+  );
+  const [created, setCreated] = useState<Extract<SourceCreate, { ok: true }> | null>(
+    gallery?.created ?? null,
+  );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(gallery?.error ? w.failed : null);
 
   const boards = options.bodies.filter((b) => b.isBoard);
   const yearNo = Number(year);

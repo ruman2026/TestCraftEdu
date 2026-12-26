@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import type { Dict } from '@/i18n';
 import { fmt } from '@/i18n';
 import type { EditorDTO, SourceOptionDTO } from '@/dto/admin/editor';
@@ -37,6 +37,18 @@ import { usePreview } from './use-preview';
 import { VersionsPanel } from './versions-panel';
 
 export type EditorViewStatus = 'success' | 'loading' | 'error' | 'offline';
+
+/** Gallery only: which tab and overlay the first render shows. */
+export interface EditorGalleryPreview {
+  tab?: 'content' | 'mappings' | 'appearances' | 'family' | 'versions' | 'reports' | 'audit';
+  overlay?: 'save' | 'key' | 'conflict';
+  /** Submitted exams affected, shown by the OV-22 sheet (default 4). */
+  keyImpact?: number;
+  versions?: ComponentProps<typeof VersionsPanel>['preview'];
+  /** Server-rendered preview HTML to show without calling the server. */
+  html?: Record<string, string>;
+  issues?: FieldIssueDTO[];
+}
 
 /** What the editor calls on the server. Every callback is optional so the preview gallery can run without a backend. */
 export interface EditorActions {
@@ -200,6 +212,7 @@ function EditorBody({
   actions,
   onChanged,
   online,
+  preview: gallery,
 }: {
   t: Dict;
   dto: EditorDTO;
@@ -211,16 +224,24 @@ function EditorBody({
   actions: EditorActions;
   onChanged: () => void;
   online: boolean;
+  preview: EditorGalleryPreview | undefined;
 }) {
   const e = t.contentAdmin.editor;
   const [form, setForm] = useState<QuestionForm>(() => toForm(dto.content));
   const dirty = useMemo(() => isDirty(dto.content, form), [dto.content, form]);
   const content = useMemo(() => toContent(dto.content, form), [dto.content, form]);
-  const preview = usePreview(content, actions.preview, online);
+  const preview = usePreview(
+    content,
+    actions.preview,
+    online,
+    gallery?.html ? { html: gallery.html, issues: gallery.issues ?? [] } : undefined,
+  );
   const [serverIssues, setServerIssues] = useState<FieldIssueDTO[]>([]);
   const issues = serverIssues.length > 0 ? serverIssues : preview.issues;
-  const [saveOpen, setSaveOpen] = useState(false);
-  const [keyImpact, setKeyImpact] = useState<number | null>(null);
+  const [saveOpen, setSaveOpen] = useState(gallery?.overlay === 'save');
+  const [keyImpact, setKeyImpact] = useState<number | null>(
+    gallery?.overlay === 'key' ? (gallery.keyImpact ?? 4) : null,
+  );
   const [choice, setChoice] = useState<SaveChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -228,7 +249,11 @@ function EditorBody({
     tone: 'success' | 'warning' | 'error';
     text: string;
     conflict?: boolean;
-  } | null>(null);
+  } | null>(
+    gallery?.overlay === 'conflict'
+      ? { tone: 'warning', text: e.save.conflict, conflict: true }
+      : null,
+  );
   const openReports = fromReports
     ? (dto.reports?.filter((r) => r.status === 'OPEN' || r.status === 'IN_REVIEW').length ?? 0)
     : null;
@@ -447,6 +472,7 @@ function EditorBody({
             setBanner({ tone: 'success', text });
             onChanged();
           }}
+          {...(gallery?.versions ? { preview: gallery.versions } : {})}
         />
       ),
     },
@@ -549,7 +575,7 @@ function EditorBody({
           {banner.text}
         </Banner>
       )}
-      <Tabs label={e.title} items={items} />
+      <Tabs label={e.title} items={items} {...(gallery?.tab ? { initialId: gallery.tab } : {})} />
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-hairline bg-surface p-3">
         {dirty && (
@@ -610,6 +636,7 @@ export function QuestionEditorView({
   signOutAction,
   onRetry,
   onChanged,
+  preview,
 }: {
   t: Dict;
   user: ShellUser;
@@ -630,6 +657,7 @@ export function QuestionEditorView({
   onRetry?: () => void;
   /** Reload the data after a write. The page default is `router.refresh()`. */
   onChanged?: () => void;
+  preview?: EditorGalleryPreview;
 }) {
   const router = useRouter();
   const online = useOnline();
@@ -682,6 +710,7 @@ export function QuestionEditorView({
               actions={actions}
               onChanged={refresh}
               online={!offline}
+              preview={preview}
             />
           ) : (
             <EmptyState message={t.contentAdmin.editor.save.notFound} />

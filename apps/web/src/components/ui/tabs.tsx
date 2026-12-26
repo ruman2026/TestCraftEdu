@@ -20,9 +20,18 @@ export interface TabItem {
  * §4.2 tabs: underline style (active = 2 px brand underline + ink label, inactive ink-muted), scrollable on
  * mobile. WAI-ARIA tabs pattern: one tab stop, arrow keys / Home / End move between tabs.
  */
-export function Tabs({ label, items }: { label: string; items: TabItem[] }) {
+export function Tabs({
+  label,
+  items,
+  initialId,
+}: {
+  label: string;
+  items: TabItem[];
+  /** The tab shown first (default: the first one). The preview gallery uses it to show a given tab. */
+  initialId?: string;
+}) {
   const base = useId();
-  const [current, setCurrent] = useState(items[0]?.id ?? '');
+  const [current, setCurrent] = useState(initialId ?? items[0]?.id ?? '');
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const active = items.find((i) => i.id === current) ?? items[0];
   if (!active) return null;

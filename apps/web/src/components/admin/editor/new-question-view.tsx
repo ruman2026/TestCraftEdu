@@ -43,6 +43,8 @@ export function NewQuestionView({
   onPreview,
   onCreate,
   onCreated,
+  offline: offlineProp = false,
+  preview: gallery,
 }: {
   t: Dict;
   user: ShellUser;
@@ -53,25 +55,41 @@ export function NewQuestionView({
   onCreate?: (input: NewQuestionInput) => Promise<EditorResult>;
   /** After a successful create. The page default goes to the editor of the new question. */
   onCreated?: (publicCode: string) => void;
+  /** Show the offline banner and block saving (gallery state; the real page also follows the browser). */
+  offline?: boolean;
+  /** Gallery only: start on a kind and passage choice, with preview HTML. */
+  preview?: {
+    kind?: 'MCQ' | 'CQ';
+    passage?: 'none' | 'new' | 'join';
+    html?: Record<string, string>;
+    error?: boolean;
+  };
 }) {
   const router = useRouter();
-  const online = useOnline();
+  const online = useOnline() && !offlineProp;
   const e = t.contentAdmin.editor;
   const f = e.form;
-  const [kind, setKind] = useState<'MCQ' | 'CQ'>('MCQ');
-  const [form, setForm] = useState<QuestionForm>(() => emptyForm('MCQ'));
-  const [passage, setPassage] = useState<Passage>('none');
+  const [kind, setKind] = useState<'MCQ' | 'CQ'>(gallery?.kind ?? 'MCQ');
+  const [form, setForm] = useState<QuestionForm>(() => emptyForm(gallery?.kind ?? 'MCQ'));
+  const [passage, setPassage] = useState<Passage>(gallery?.passage ?? 'none');
   const [passageTitle, setPassageTitle] = useState('');
   const [passageBody, setPassageBody] = useState('');
   const [passageCode, setPassageCode] = useState('');
   const [chapterId, setChapterId] = useState('');
   const [topicId, setTopicId] = useState('');
   const [busy, setBusy] = useState(false);
-  const [banner, setBanner] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  const [banner, setBanner] = useState<{ tone: 'error' | 'success'; text: string } | null>(
+    gallery?.error ? { tone: 'error', text: e.save.failed } : null,
+  );
   const [serverIssues, setServerIssues] = useState<FieldIssueDTO[]>([]);
 
   const content = useMemo(() => toContent(null, form), [form]);
-  const preview = usePreview(content, onPreview, online);
+  const preview = usePreview(
+    content,
+    onPreview,
+    online,
+    gallery?.html ? { html: gallery.html, issues: [] } : undefined,
+  );
   const issues = serverIssues.length > 0 ? serverIssues : preview.issues;
   const paper = new Map(options.papers.map((p) => [p.id, p.nameBn]));
   const topics = options.topics.filter((x) => x.chapterId === chapterId);

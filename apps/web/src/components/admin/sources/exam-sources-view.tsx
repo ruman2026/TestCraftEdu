@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import type { Dict } from '@/i18n';
 import type { SourceOptionsDTO } from '@/dto/admin/exam-sources';
 import type { NavItem } from '@/lib/admin-nav';
@@ -51,6 +51,7 @@ export function ExamSourcesView({
   onPreview,
   onCreate,
   onSetStatus,
+  preview,
 }: {
   t: Dict;
   user: ShellUser;
@@ -69,12 +70,14 @@ export function ExamSourcesView({
     id: string;
     status: 'ACTIVE' | 'ARCHIVED';
   }) => Promise<{ ok: boolean; error?: string }>;
+  /** Gallery only: open the OV-28 wizard on a given step. */
+  preview?: ComponentProps<typeof SourcesWizard>['gallery'];
 }) {
   const s = t.contentAdmin.sources;
   const router = useRouter();
   const online = useOnline();
   const offline = status === 'offline' || !online;
-  const [wizard, setWizard] = useState(false);
+  const [wizard, setWizard] = useState(preview !== undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const showRows = status === 'success' || status === 'offline';
@@ -331,6 +334,7 @@ export function ExamSourcesView({
         {...(onPreview ? { onPreview } : {})}
         {...(onCreate ? { onCreate } : {})}
         onCreated={() => router.refresh()}
+        {...(preview ? { gallery: preview } : {})}
       />
     </AdminShell>
   );

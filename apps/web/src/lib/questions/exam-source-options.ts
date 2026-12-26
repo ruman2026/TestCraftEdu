@@ -34,7 +34,12 @@ export async function loadSourceFilterOptions(prisma: PrismaClient): Promise<Sou
     })),
     subjects: subjects.map((s) => ({ id: s.id, nameBn: s.nameBn })),
     papers: subjects.flatMap((s) =>
-      s.papers.map((p) => ({ id: p.id, subjectId: s.id, subjectNameBn: s.nameBn, nameBn: p.nameBn })),
+      s.papers.map((p) => ({
+        id: p.id,
+        subjectId: s.id,
+        subjectNameBn: s.nameBn,
+        nameBn: p.nameBn,
+      })),
     ),
   };
 }

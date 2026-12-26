@@ -108,6 +108,7 @@ export function DuplicatesView({
   signOutAction,
   onRetry,
   onResolve,
+  preview,
 }: {
   t: Dict;
   user: ShellUser;
@@ -122,11 +123,16 @@ export function DuplicatesView({
   signOutAction?: (formData: FormData) => void | Promise<void>;
   onRetry?: () => void;
   onResolve?: (d: DuplicateDecision) => Promise<DuplicateOutcome>;
+  /** Gallery only: open the merge or the variant sheet on the first pair. */
+  preview?: { panel?: 'merge' | 'variant'; pair?: number };
 }) {
   const d = t.contentAdmin.duplicates;
   const online = useOnline();
   const offline = status === 'offline' || !online;
-  const [panel, setPanel] = useState<Panel>(null);
+  const [panel, setPanel] = useState<Panel>(() => {
+    const first = pairs[preview?.pair ?? 0];
+    return preview?.panel && first ? { kind: preview.panel, pair: first } : null;
+  });
   const [keep, setKeep] = useState<'A' | 'B'>('A');
   const [variant, setVariant] = useState<VariantChoice>('REWORDED');
   const [busy, setBusy] = useState(false);
