@@ -30,6 +30,7 @@ import {
   richFieldsOf,
   type AssetUrl,
 } from './assets';
+import { PublishBlocked, publishBlockedBy, readPublishGate } from '@/lib/settings/publish-gate';
 import { refreshQuestionSearch } from './search';
 import { assertQuestionScope } from './scope';
 
@@ -48,6 +49,8 @@ export type QuestionError =
   | 'import_key_taken'
   | 'invalid_transition'
   | 'not_publishable'
+  // P2-S9b (PRD J.11): a verification switch is ON and the version about to go live fails it; `issues[0].code` names it.
+  | 'verification_required'
   | 'stimulus_invalid'
   | 'version_incomplete'
   | 'version_not_found'
@@ -64,6 +67,9 @@ const fail = (
   issues?: FieldIssue[],
 ): { ok: false; error: QuestionError; issues?: FieldIssue[] } =>
   issues ? { ok: false, error, issues } : { ok: false, error };
+
+const verificationRequired = (key: string) =>
+  fail('verification_required', [{ path: 'publish', code: key, message: key }]);
 
 export interface ServiceOptions {
   assetUrl?: AssetUrl;
@@ -387,6 +393,17 @@ export async function createQuestion(
         meta: input.meta ?? {},
       });
       const publishNow = input.publish === true;
+      if (publishNow) {
+        // Nothing is written yet that must survive a refusal: the whole create rolls back (a half-created draft would
+        // surprise a caller that asked for a published question).
+        const blocked = await publishBlockedBy(
+          tx,
+          await readPublishGate(tx),
+          questionId,
+          versionId,
+        );
+        if (blocked) throw new PublishBlocked(blocked);
+      }
       await tx.question.update({
         where: { id: questionId },
         data: {
@@ -410,6 +427,7 @@ export async function createQuestion(
       return { ok: true as const, questionId, publicCode, versionId };
     }, TX_OPTIONS);
   } catch (e) {
+    if (e instanceof PublishBlocked) return verificationRequired(e.key);
     const mapped = mapDbError(e);
     if (mapped) return mapped;
     throw e;
@@ -736,6 +754,8 @@ export async function publishVersion(
     if (!v) return fail('version_not_found');
     if (q.status === 'ARCHIVED') return fail('invalid_transition'); // restore first
     if (!(await isPublishable(tx, v.id))) return fail('not_publishable');
+    const blocked = await publishBlockedBy(tx, await readPublishGate(tx), q.id, v.id);
+    if (blocked) return verificationRequired(blocked);
     await tx.question.update({
       where: { id: q.id },
       data: {
@@ -791,6 +811,10 @@ export async function transitionInTx(
     (!q.currentVersionId || !(await isPublishable(tx, q.currentVersionId)))
   )
     return fail('not_publishable');
+  if (rule.to === 'PUBLISHED' && q.currentVersionId) {
+    const blocked = await publishBlockedBy(tx, await readPublishGate(tx), q.id, q.currentVersionId);
+    if (blocked) return verificationRequired(blocked);
+  }
   await tx.question.update({ where: { id: q.id }, data: { status: rule.to } });
   await refreshQuestionSearch(q.id, tx);
   await writeAudit(tx, {

@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@hsc/db';
 import { dashboardSchema, type DashboardDTO } from '@/dto/admin/dashboard';
 import { can, type AuthUser } from '@/lib/auth/authorize';
 import { listScopeSubjectIds } from '@/lib/questions/scope';
+import { FAILS_EXPLANATION } from '@/lib/settings/impact';
 
 // ADM-01 loader (PRD J.1). Every figure is one aggregate query (no per-row loops, no unbounded arrays); each tile
 // is read only when the viewer's role may see its subject, so a count can never leak what the screen would hide.
@@ -162,12 +163,8 @@ async function totalsOf(
     }),
     // Published MCQs whose live version has no explanation row at all (a missing tier-1 explanation).
     prisma.question.count({
-      where: {
-        ...live,
-        type: 'MCQ',
-        status: 'PUBLISHED',
-        currentVersion: { is: { explanation: { is: null } } },
-      },
+      // The same predicate OV-29 counts for `requireExplanationToPublish`, so the two numbers agree.
+      where: { ...live, ...FAILS_EXPLANATION },
     }),
     o.seeReports
       ? prisma.mistakeReport.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } })

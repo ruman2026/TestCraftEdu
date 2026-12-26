@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '@hsc/db';
-import { z } from 'zod';
+import type { z } from 'zod';
+import { numberSetting, settingDefault } from '../settings/registry';
 
 // Exam settings (PRD G.8), typed in code with defaults; an AppSetting row overrides a value, a missing or invalid
 // row uses the default (the same pattern as practice settings).
@@ -14,8 +15,8 @@ export interface ExamSettings {
 }
 
 export const EXAM_DEFAULTS: ExamSettings = {
-  graceSeconds: 30,
-  unrankedLateSyncSeconds: 900,
+  graceSeconds: settingDefault('graceSeconds'),
+  unrankedLateSyncSeconds: settingDefault('unrankedLateSyncSeconds'),
 };
 
 const KEYS = {
@@ -23,9 +24,10 @@ const KEYS = {
   unrankedLateSyncSeconds: 'unrankedLateSyncSeconds',
 } as const satisfies Record<keyof ExamSettings, string>;
 
-const BOUNDS: Record<keyof ExamSettings, z.ZodNumber> = {
-  graceSeconds: z.number().int().min(0).max(300),
-  unrankedLateSyncSeconds: z.number().int().min(0).max(86_400),
+// Bounds come from the one settings registry (ADM-25 validates with the same schemas).
+const BOUNDS: Record<keyof ExamSettings, z.ZodType<number>> = {
+  graceSeconds: numberSetting('graceSeconds'),
+  unrankedLateSyncSeconds: numberSetting('unrankedLateSyncSeconds'),
 };
 
 export async function loadExamSettings(db: Db): Promise<ExamSettings> {

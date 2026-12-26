@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@hsc/db';
-import { z } from 'zod';
-import { DEFAULT_GUEST_REVEALS_PER_IP_RANGE_PER_DAY } from '../reveal/guest-limits';
+import type { z } from 'zod';
+import { numberSetting, settingDefault } from '../settings/registry';
 
 // Practice settings (PRD C.4, C.7, K.3, L.4), typed in code with defaults; an AppSetting row overrides a value. A
 // missing or invalid value uses the PRD default, as the guest reveal limits do.
@@ -19,10 +19,10 @@ export interface PracticeSettings {
 }
 
 export const PRACTICE_DEFAULTS: PracticeSettings = {
-  sessionSize: 20,
-  guestQuestionsPerDay: 10,
-  guestPerIpRangePerDay: DEFAULT_GUEST_REVEALS_PER_IP_RANGE_PER_DAY,
-  masteryStreak: 2,
+  sessionSize: settingDefault('practiceSessionSize'),
+  guestQuestionsPerDay: settingDefault('guestPracticeQuestionsPerDay'),
+  guestPerIpRangePerDay: settingDefault('guestRevealsPerIpRangePerDay'),
+  masteryStreak: settingDefault('mistakeMasteryStreak'),
 };
 
 const KEYS = {
@@ -32,11 +32,12 @@ const KEYS = {
   masteryStreak: 'mistakeMasteryStreak',
 } as const satisfies Record<keyof PracticeSettings, string>;
 
-const BOUNDS: Record<keyof PracticeSettings, z.ZodNumber> = {
-  sessionSize: z.number().int().min(1).max(50),
-  guestQuestionsPerDay: z.number().int().min(1).max(1_000),
-  guestPerIpRangePerDay: z.number().int().min(1).max(100_000),
-  masteryStreak: z.number().int().min(1).max(10),
+// Bounds come from the one settings registry (ADM-25 validates with the same schemas).
+const BOUNDS: Record<keyof PracticeSettings, z.ZodType<number>> = {
+  sessionSize: numberSetting('practiceSessionSize'),
+  guestQuestionsPerDay: numberSetting('guestPracticeQuestionsPerDay'),
+  guestPerIpRangePerDay: numberSetting('guestRevealsPerIpRangePerDay'),
+  masteryStreak: numberSetting('mistakeMasteryStreak'),
 };
 
 export async function loadPracticeSettings(db: Db): Promise<PracticeSettings> {

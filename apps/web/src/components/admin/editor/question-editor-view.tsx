@@ -347,11 +347,17 @@ function EditorBody({
           text:
             r.error === 'not_publishable'
               ? e.actions.notPublishable
-              : r.error === 'invalid_transition'
-                ? e.actions.invalidTransition
-                : r.error === 'forbidden'
-                  ? e.save.forbidden
-                  : e.save.failed,
+              : r.error === 'verification_required'
+                ? r.issues?.[0]?.code === 'requireExplanationToPublish'
+                  ? e.actions.verificationExplanation
+                  : r.issues?.[0]?.code === 'requireChapterMappingToPublish'
+                    ? e.actions.verificationMapping
+                    : e.actions.verificationRequired
+                : r.error === 'invalid_transition'
+                  ? e.actions.invalidTransition
+                  : r.error === 'forbidden'
+                    ? e.save.forbidden
+                    : e.save.failed,
         });
     } catch {
       setBanner({ tone: 'error', text: e.save.failed });

@@ -50,7 +50,8 @@ describe('generated route tests (PRD L.10, N.4.1)', () => {
         });
       }
 
-      if (route.resource) {
+      // Only an ownership resource (`ownerId`) is "someone else's"; a `scope` (ADM-26) is not an owner check.
+      if (route.resource?.(mk([], 'someone-else')).ownerId !== undefined) {
         it("another user's resource: 403 even for Super Admin", () => {
           const a = decideAccess(
             mk(['SUPER_ADMIN'], 'me'),

@@ -68,6 +68,9 @@ describe('authorize: PRD C.0 matrix, one role at a time', () => {
       'exam.manage',
       'question.view',
       'question.manage',
+      'user.view',
+      'notice.manage',
+      'audit.export',
     ];
     for (const a of Object.keys(ACTIONS) as Action[])
       expect(covered.has(a) || extra.includes(a)).toBe(true);
@@ -92,6 +95,29 @@ describe('authorize: P2-S9a content-admin actions (UI inventory ADM-07, ADM-12, 
     expect(authorize(admin, 'question.view').ok).toBe(true);
     expect(authorize(admin, 'question.edit').ok).toBe(false);
     expect(authorize(admin, 'question.publish').ok).toBe(false);
+  });
+});
+
+describe('authorize: P2-S9b platform-admin actions (UI inventory ADM-20..22, ADM-25, ADM-26)', () => {
+  // S T E C A X
+  const CELLS: Record<'user.view' | 'notice.manage' | 'audit.export', string> = {
+    'user.view': '000011', // ADM-20/21: Admin and Super Admin
+    'notice.manage': '000011', // ADM-22: Admin and Super Admin
+    'audit.export': '000001', // ADM-26 CSV export: Super Admin only
+  };
+  for (const [action, cells] of Object.entries(CELLS) as [keyof typeof CELLS, string][])
+    COLS.forEach((role, i) => {
+      it(`${action} / ${role}: ${cells[i] === '1' ? 'allowed' : 'forbidden'}`, () => {
+        expect(authorize(user([role]), action).ok).toBe(cells[i] === '1');
+      });
+    });
+
+  it('the audit log: Content Admin only with scope "own"; Admin and Super Admin see everything; an editor never', () => {
+    expect(authorize(user(['CONTENT_ADMIN']), 'audit.view').ok).toBe(false);
+    expect(authorize(user(['CONTENT_ADMIN']), 'audit.view', { scope: 'own' }).ok).toBe(true);
+    expect(authorize(user(['ADMIN']), 'audit.view').ok).toBe(true);
+    expect(authorize(user(['SUPER_ADMIN']), 'audit.view', { scope: 'all' }).ok).toBe(true);
+    expect(authorize(user(['CONTENT_EDITOR']), 'audit.view', { scope: 'own' }).ok).toBe(false);
   });
 });
 

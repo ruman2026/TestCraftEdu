@@ -5,6 +5,7 @@ import type { Dict } from '@/i18n';
 import type { NavItem } from '@/lib/admin-nav';
 import { cn } from '@/components/ui/cn';
 import { ChevronRightIcon, LogOutIcon, MenuIcon, UserIcon } from '@/components/ui/icons';
+import { ShortcutsHelp } from './shortcuts-help';
 
 export interface ShellUser {
   displayName: string;
@@ -45,6 +46,7 @@ export function AdminShell({
   nav,
   currentPath,
   signOutAction,
+  shortcutsOpen,
   children,
 }: {
   t: Dict;
@@ -52,6 +54,8 @@ export function AdminShell({
   nav: NavItem[];
   currentPath: string;
   signOutAction?: (formData: FormData) => void | Promise<void>;
+  /** Preview gallery only (OV-44): open the shortcuts dialog from the start. */
+  shortcutsOpen?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -84,6 +88,8 @@ export function AdminShell({
           <span className="text-ink-subtle">·</span>
           <span className="text-ink-muted">{t.admin.title}</span>
         </p>
+
+        <ShortcutsHelp t={t} initialOpen={shortcutsOpen ?? false} />
 
         <details className="relative">
           <summary

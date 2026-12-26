@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from '@hsc/db';
 import { escapeLike, normalizeSearchQuery } from '@hsc/content-format';
-import { z } from 'zod';
+import { numberSetting, settingDefault } from '../settings/registry';
 import { PUBLIC_QUESTION_WHERE, SINGLE_PAPER_SLUG } from '@/dto/public/questions';
 import {
   SEARCH_PAGE_SIZE,
@@ -25,7 +25,7 @@ import { buildSnippet } from './snippet';
 
 type Db = PrismaClient;
 
-export const DEFAULT_WORD_SIMILARITY_THRESHOLD = 0.35;
+export const DEFAULT_WORD_SIMILARITY_THRESHOLD = settingDefault('searchWordSimilarityThreshold');
 const THRESHOLD_KEY = 'searchWordSimilarityThreshold';
 
 export async function loadSearchThreshold(db: Db | Prisma.TransactionClient): Promise<number> {
@@ -33,7 +33,7 @@ export async function loadSearchThreshold(db: Db | Prisma.TransactionClient): Pr
     where: { key: THRESHOLD_KEY },
     select: { value: true },
   });
-  const p = z.number().min(0.05).max(0.95).safeParse(row?.value);
+  const p = numberSetting('searchWordSimilarityThreshold').safeParse(row?.value);
   return p.success ? p.data : DEFAULT_WORD_SIMILARITY_THRESHOLD;
 }
 

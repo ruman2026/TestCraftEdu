@@ -6,6 +6,8 @@ import {
 } from '@/dto/plans/payments';
 import { authorize, type AuthUser } from '../auth/authorize';
 import { lockUser } from '../plans/limits';
+import { settingDefault } from '../settings/registry';
+import { readNumberSetting } from '../settings/read';
 import { normalizeAmountBdt, normalizeMsisdn, normalizeTrxId } from './normalize';
 
 // A student submits a manual bKash Send Money payment (PRD I.3, I.5, D.10). Everything that must hold is re-read from the
@@ -13,7 +15,8 @@ import { normalizeAmountBdt, normalizeMsisdn, normalizeTrxId } from './normalize
 // one transaction id can never produce two PENDING rows: the partial unique index `payment_active_trx_unique`
 // ("one PENDING/APPROVED payment per (method, trxId)") is the last line, and a rejected or reversed trxId is free again.
 
-export const MAX_PENDING_PAYMENTS = 3;
+/** The default of the `pendingPaymentsMax` setting (ADM-25, PRD J.12 "pending limit"); the live cap is read per submission. */
+export const MAX_PENDING_PAYMENTS = settingDefault('pendingPaymentsMax');
 const METHOD = 'BKASH_SEND_MONEY' as const;
 
 type Fail<S extends number, C extends string, X extends object = object> = {
@@ -141,7 +144,8 @@ export async function submitPayment(
           ? ok(held, false)
           : { status: 409, code: 'DUPLICATE_TRX' };
       const pending = await tx.payment.count({ where: { userId: user.id, status: 'PENDING' } });
-      if (pending >= MAX_PENDING_PAYMENTS) return { status: 409, code: 'PENDING_CAP' };
+      if (pending >= (await readNumberSetting(tx, 'pendingPaymentsMax')))
+        return { status: 409, code: 'PENDING_CAP' };
 
       const id = uuidv7();
       const created = await tx.payment.create({

@@ -11,6 +11,7 @@ import type { Tx } from '@/lib/academic/nodes';
 import { authorize } from '@/lib/auth/authorize';
 import { DomainError } from '@/lib/auth/errors';
 import { txAsPrisma } from '@/lib/imports/shim';
+import { publishBlockedBy, readPublishGate } from '@/lib/settings/publish-gate';
 import { addMapping, replaceMappings } from './mappings';
 import { parseInput, uuid, lfail } from './links-common';
 import { refreshQuestionSearch } from './search';
@@ -85,6 +86,8 @@ export type BulkSkipReason =
   | 'not_found'
   | 'invalid_transition'
   | 'not_publishable'
+  // P2-S9b (PRD J.11): a verification switch is ON and this question fails it. Skipped, never a failed batch.
+  | 'verification_required'
   | 'mapping_exists'
   | 'unchanged'
   | 'changed_since'
@@ -238,6 +241,7 @@ export async function runBulkAction(
 
     const inverse: InverseItem[] = [];
     const inner = txAsPrisma(tx);
+    const publishGate = d.kind === 'PUBLISH' ? await readPublishGate(tx) : null;
     for (const r of rows) {
       switch (d.kind) {
         case 'PUBLISH': {
@@ -247,6 +251,13 @@ export async function runBulkAction(
           }
           if (!(await isPublishable(tx, r.currentVersionId))) {
             skipped.push({ publicCode: r.publicCode, reason: 'not_publishable' });
+            break;
+          }
+          if (
+            publishGate &&
+            (await publishBlockedBy(tx, publishGate, r.id, r.currentVersionId)) !== null
+          ) {
+            skipped.push({ publicCode: r.publicCode, reason: 'verification_required' });
             break;
           }
           await tx.question.update({

@@ -10,5 +10,11 @@ describe('needed role for the 403 page', () => {
     expect(neededRoleForPath('/admin')).toBe('STAFF');
     expect(neededRoleForPath('/admin/imports/123')).toBe('CONTENT_ADMIN');
     expect(neededRoleForPath('/nowhere')).toBeUndefined();
+    // P2-S9b: the audit log opens to Content Admin (own actions), CSV export and settings only to Super Admin.
+    expect(neededRoleFor('audit.view', { scope: 'own' })).toBe('CONTENT_ADMIN');
+    expect(neededRoleForPath('/admin/audit')).toBe('CONTENT_ADMIN');
+    expect(neededRoleForPath('/api/admin/audit/export')).toBe('SUPER_ADMIN');
+    expect(neededRoleForPath('/admin/settings')).toBe('SUPER_ADMIN');
+    expect(neededRoleForPath('/admin/users/abc')).toBe('ADMIN');
   });
 });

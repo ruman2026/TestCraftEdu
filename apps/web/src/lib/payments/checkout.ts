@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@hsc/db';
-import { z } from 'zod';
 import { checkoutSchema, type CheckoutDTO } from '@/dto/plans/payments';
 import { authorize, type AuthUser } from '../auth/authorize';
+import { textSetting } from '../settings/registry';
 
 // STU-16 data (PRD I.3): the plan, the active receiving number, the student's own reference code, and whether their
 // email is verified, all read from the database now (the session's cached flag may be a minute old).
@@ -60,7 +60,7 @@ export async function loadCheckout(
     plan.audience !== 'STUDENT'
   )
     return { status: 409, code: 'PLAN_UNAVAILABLE' };
-  const etaText = z.string().trim().min(1).max(120).safeParse(eta?.value);
+  const etaText = textSetting('paymentVerificationEta').safeParse(eta?.value);
   return {
     status: 200,
     body: checkoutSchema.parse({

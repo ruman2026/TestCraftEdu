@@ -19,6 +19,8 @@ export interface RouteEntry {
 }
 
 const own = (u: AuthUser): Resource => ({ ownerId: u.id });
+/** ADM-26: a Content Admin may open the audit log, but only for their own actions (PRD C.0). */
+const ownActions = (): Resource => ({ scope: 'own' });
 
 export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/admin', kind: 'page', action: 'admin.access' }, // ADM-01
@@ -104,6 +106,12 @@ export const ROUTE_MANIFEST: readonly RouteEntry[] = [
   { path: '/admin/duplicates', kind: 'page', action: 'question.edit' }, // ADM-12 (+ OV-27; merge: question.manage)
   { path: '/admin/bulk-actions', kind: 'page', action: 'question.edit' }, // ADM-13
   { path: '/media/[...key]', kind: 'api', action: 'question.edit' }, // question images (admin until R2)
+  { path: '/admin/users', kind: 'page', action: 'user.view' }, // ADM-20 (P2-S9b)
+  { path: '/admin/users/[userId]', kind: 'page', action: 'user.view' }, // ADM-21 (+ OV-31 role.assign, OV-32 user.suspend, OV-33)
+  { path: '/admin/notices', kind: 'page', action: 'notice.manage' }, // ADM-22 (+ OV-30)
+  { path: '/admin/settings', kind: 'page', action: 'settings.manage' }, // ADM-25 (+ OV-29)
+  { path: '/admin/audit', kind: 'page', action: 'audit.view', resource: ownActions }, // ADM-26: Content Admin sees own actions only
+  { path: '/api/admin/audit/export', kind: 'api', action: 'audit.export' }, // ADM-26 CSV export (GET), Super Admin only
 ];
 
 /** Public (guest-allowed) auth pages are not protected routes and are intentionally absent. */
