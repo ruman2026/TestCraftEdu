@@ -365,6 +365,35 @@ const SCREENS: Shot[] = [
   { entry: 'ov-39', states: ['open', 'conflict'] },
   { entry: 'ov-40', states: ['open', 'error'] },
   { entry: 'ov-41', states: ['new', 'edit', 'error'] },
+  // P2-S9b: users, notices, settings, audit log and their overlays (OV-29..OV-32, OV-44).
+  { entry: 'adm-20', states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'] },
+  {
+    entry: 'adm-21',
+    states: [
+      'student',
+      'editor',
+      'suspended',
+      'super-admin',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+  },
+  { entry: 'adm-22', states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'] },
+  {
+    entry: 'adm-25',
+    states: ['success', 'stored-invalid', 'loading', 'error', 'offline', 'forbidden'],
+  },
+  {
+    entry: 'adm-26',
+    states: ['all', 'own', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+  },
+  { entry: 'ov-29', states: ['number', 'text', 'switch-impact', 'switch-clean', 'error'] },
+  { entry: 'ov-30', states: ['new', 'edit', 'error'] },
+  { entry: 'ov-31', states: ['editor', 'student', 'error'] },
+  { entry: 'ov-32', states: ['suspend', 'restore', 'error'] },
+  { entry: 'ov-44', states: ['open'] },
   { entry: 'ov-34', states: ['open', 'reason-required', 'duplicate', 'fixed'] },
   { entry: 'ov-35', states: ['open', 'failed'] },
   {
@@ -438,6 +467,11 @@ const OVERLAYS = new Set([
   'ov-41',
   'ov-42',
   'ov-43',
+  'ov-29',
+  'ov-30',
+  'ov-31',
+  'ov-32',
+  'ov-44',
   'ov-12',
   'ov-13',
 ]);
@@ -530,6 +564,14 @@ for (const entry of [
   'adm-17',
   'adm-18',
   'adm-19',
+  'adm-20',
+  'adm-21',
+  'adm-22',
+  'adm-25',
+  'adm-26',
+  'ov-29',
+  'ov-31',
+  'ov-44',
   'auth-02',
 ]) {
   test(`${entry} 360 en`, async ({ page }) => {
@@ -599,6 +641,116 @@ for (const entry of ['adm-15', 'adm-16', 'adm-17', 'adm-18', 'adm-19']) {
     });
   }
 }
+
+// Users, user detail and notices (ADM-20..ADM-22, P2-S9b): Admin and Super Admin only; Content Admin, Content Editor and
+// Student get the shared 403 page.
+for (const entry of ['adm-20', 'adm-21', 'adm-22', 'ov-32']) {
+  for (const role of ['ADMIN', 'SUPER_ADMIN', 'CONTENT_ADMIN', 'CONTENT_EDITOR', 'STUDENT']) {
+    test(`${entry} 360 role ${role}`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS['360']);
+      const state = entry === 'ov-32' ? '&state=suspend' : '';
+      await page.goto(`/_preview/frame/${entry}?role=${role}${state}`);
+      await page.evaluate(() => document.fonts.ready);
+      const allowed = role === 'ADMIN' || role === 'SUPER_ADMIN';
+      await expect(page.getByText('এটা অ্যাডমিনের কাজ')).toHaveCount(allowed ? 0 : 1);
+    });
+  }
+}
+
+// Settings and the role dialog (ADM-25, OV-29, OV-31): Super Admin only; an Admin is told it needs a Super Admin.
+for (const entry of ['adm-25', 'ov-29', 'ov-31']) {
+  for (const role of ['SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN', 'STUDENT']) {
+    test(`${entry} 360 role ${role}`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS['360']);
+      const state = entry === 'ov-29' ? '&state=number' : entry === 'ov-31' ? '&state=editor' : '';
+      await page.goto(`/_preview/frame/${entry}?role=${role}${state}`);
+      await page.evaluate(() => document.fonts.ready);
+      const allowed = role === 'SUPER_ADMIN';
+      await expect(page.getByText('এটা সুপার অ্যাডমিনের কাজ')).toHaveCount(allowed ? 0 : 1);
+    });
+  }
+}
+
+// The audit log (ADM-26): Content Admin (own actions), Admin and Super Admin. The CSV button is Super Admin only.
+for (const role of ['SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN', 'CONTENT_EDITOR', 'STUDENT']) {
+  test(`adm-26 360 role ${role}`, async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS['360']);
+    await page.goto(`/_preview/frame/adm-26?role=${role}&state=all`);
+    await page.evaluate(() => document.fonts.ready);
+    const allowed = role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CONTENT_ADMIN';
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByTestId('audit-rows')).toHaveCount(allowed ? 1 : 0);
+    await expect(page.getByRole('link', { name: 'CSV এক্সপোর্ট' })).toHaveCount(
+      role === 'SUPER_ADMIN' ? 1 : 0,
+    );
+    // A Content Admin gets no actor picker: the log is theirs only.
+    await expect(page.getByLabel('কে করেছে')).toHaveCount(
+      role === 'CONTENT_ADMIN' || !allowed ? 0 : 1,
+    );
+    await page.screenshot({
+      path: path.join(OUT, `adm-26-360-role-${role}.png`),
+      fullPage: true,
+    });
+  });
+}
+
+// ADM-21: only a Super Admin gets the role dialog button; an Admin still suspends and grants.
+for (const [role, roles] of [
+  ['SUPER_ADMIN', 1],
+  ['ADMIN', 0],
+] as const) {
+  test(`adm-21 1280 role ${role}: role button ${roles ? 'shown' : 'hidden'}`, async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS['1280']);
+    await page.goto(`/_preview/frame/adm-21?role=${role}&state=student`);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole('button', { name: 'ভূমিকা বদলাও' })).toHaveCount(roles);
+    await expect(page.getByRole('button', { name: 'সাসপেন্ড করো' })).toHaveCount(1);
+    // The full email is on this page, never the masked form.
+    await expect(page.getByText('rafi@example.com')).toBeVisible();
+    await page.screenshot({
+      path: path.join(OUT, `adm-21-1280-role-${role}.png`),
+      fullPage: true,
+    });
+  });
+}
+
+test('adm-20: the list shows masked emails only', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/adm-20?state=success&role=ADMIN');
+  await expect(page.getByTestId('user-row').first()).toContainText('•••@example.com');
+  await expect(page.getByText('rafi@example.com')).toHaveCount(0);
+});
+
+test('ov-29: turning a verification switch on shows how many published questions would fail', async ({
+  page,
+}) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/ov-29?state=switch-impact&role=SUPER_ADMIN');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('impact')).toContainText('৪২');
+  await expect(dialog.getByTestId('impact')).toContainText('আনপাবলিশ হবে না');
+  await page.goto('/_preview/frame/ov-29?state=switch-clean&role=SUPER_ADMIN');
+  await expect(page.getByRole('dialog').getByTestId('impact')).toContainText(
+    'সব প্রকাশিত প্রশ্ন এই নিয়ম পূরণ করে',
+  );
+});
+
+test('ov-44: ? opens the keyboard shortcuts list and Esc closes it', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['1280']);
+  await page.goto('/_preview/frame/adm-20?state=success&role=ADMIN');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.keyboard.press('Shift+Slash');
+  const dialog = page.getByRole('dialog', { name: 'কীবোর্ড শর্টকাট' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('এই তালিকা খোলো');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Typing a question mark in a field must not open it.
+  await page.getByLabel('খোঁজো').fill('?');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
 
 // Imports are Content Admin and Super Admin only (B.1 criterion 9); everyone else gets the shared 403 page.
 for (const entry of ['adm-04', 'adm-05', 'adm-06']) {

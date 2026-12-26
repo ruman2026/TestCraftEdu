@@ -1,4 +1,4 @@
-import { can, type Action, type AuthUser } from '@/lib/auth/authorize';
+import { can, type Action, type AuthUser, type Resource } from '@/lib/auth/authorize';
 import type { Dict } from '@/i18n';
 
 export interface NavItem {
@@ -6,6 +6,8 @@ export interface NavItem {
   href: string;
   /** The same action the route enforces on the server, so the menu can never offer what the route denies. */
   action: Action;
+  /** The resource the route authorizes with (ADM-26: Content Admin reads only their own actions, so `scope: 'own'`). */
+  resource?: Resource;
   /** False until the slice that builds the screen lands; unbuilt items are hidden in production (no dead links). */
   built: boolean;
   slice: string;
@@ -81,11 +83,32 @@ export const ADMIN_NAV: readonly NavItem[] = [
     built: true,
     slice: 'P2-S8b',
   },
+  // P2-S9b: platform admin. Accounts and notices are Admin + Super Admin; settings are Super Admin only; the audit log
+  // is open to Content Admin (own actions), Admin and Super Admin.
+  { key: 'users', href: '/admin/users', action: 'user.view', built: true, slice: 'P2-S9b' },
+  { key: 'notices', href: '/admin/notices', action: 'notice.manage', built: true, slice: 'P2-S9b' },
+  {
+    key: 'settings',
+    href: '/admin/settings',
+    action: 'settings.manage',
+    built: true,
+    slice: 'P2-S9b',
+  },
+  {
+    key: 'audit',
+    href: '/admin/audit',
+    action: 'audit.view',
+    resource: { scope: 'own' },
+    built: true,
+    slice: 'P2-S9b',
+  },
 ];
 
 /** Items this user may open. `includeUnbuilt` is only for the preview gallery (shows the role differences). */
 export function visibleNav(user: AuthUser, opts: { includeUnbuilt?: boolean } = {}): NavItem[] {
-  return ADMIN_NAV.filter((i) => (i.built || opts.includeUnbuilt) && can(user, i.action));
+  return ADMIN_NAV.filter(
+    (i) => (i.built || opts.includeUnbuilt) && can(user, i.action, i.resource),
+  );
 }
 
 /** ADM-01 primary action (Content Admin): hidden until the import wizard exists. */

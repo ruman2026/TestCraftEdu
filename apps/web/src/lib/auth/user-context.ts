@@ -10,7 +10,10 @@ export const USER_CACHE_MAX = 5_000;
 const cache = new LruTtlCache<AuthUser>(USER_CACHE_MAX, USER_CACHE_TTL_MS);
 
 /** Explicit select: only what authorization needs. Never returns a Prisma model. */
-export async function loadAuthUser(prisma: PrismaClient, userId: string): Promise<AuthUser | null> {
+export async function loadAuthUser(
+  prisma: Pick<PrismaClient, 'user'>,
+  userId: string,
+): Promise<AuthUser | null> {
   const u = await prisma.user.findUnique({
     where: { id: userId },
     select: {

@@ -81,6 +81,12 @@ export const ACTIONS = {
   // P2-S6b (UI inventory ADM-23/24, OV-42/43; assumption in UI_PAGE_INVENTORY §D.2): authoring platform model tests.
   // PRD C.0 has no exam-authoring row; Content Admin, Admin and Super Admin, as the founder directed.
   'exam.manage': { roles: ['CONTENT_ADMIN', 'ADMIN', 'SUPER_ADMIN'] },
+  // P2-S9b (UI inventory ADM-20/21, ADM-22, ADM-26 export; PRD C.0, J.14). Finding and reading accounts is the payments
+  // Admin's job (ADM-20/21: Admin, Super Admin; role assignment stays `role.assign`, Super Admin only). Notices are
+  // broadcast by Admin and Super Admin. The audit CSV export is Super Admin only; viewing is `audit.view`.
+  'user.view': { roles: ['ADMIN', 'SUPER_ADMIN'] },
+  'notice.manage': { roles: ['ADMIN', 'SUPER_ADMIN'] },
+  'audit.export': { roles: ['SUPER_ADMIN'] },
 } as const satisfies Record<string, ActionDef>;
 
 export type Action = keyof typeof ACTIONS;

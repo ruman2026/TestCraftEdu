@@ -54,7 +54,25 @@ import {
 import { BulkActionsView, type BulkPageStatus } from '@/components/admin/bulk/bulk-actions-view';
 import { ExamSourcesView, type SourcesStatus } from '@/components/admin/sources/exam-sources-view';
 import type { EditorDTO } from '@/dto/admin/editor';
-import type { Action } from '@/lib/auth/authorize';
+import type { Action, Resource } from '@/lib/auth/authorize';
+import * as plm from './platform-admin-mocks';
+import { AdminShell } from '@/components/layout/admin-shell';
+import { UsersListView, type UsersListStatus } from '@/components/admin/platform/users-list-view';
+import {
+  UserDetailView,
+  type UserDetailStatus,
+  type UserOverlay,
+} from '@/components/admin/platform/user-detail-view';
+import {
+  NoticesView as NoticesAdminView,
+  type NoticesStatus,
+} from '@/components/admin/platform/notices-view';
+import {
+  SettingsView as SettingsAdminView,
+  type SettingsStatus,
+} from '@/components/admin/platform/settings-view';
+import { AuditView, type AuditStatus } from '@/components/admin/platform/audit-view';
+import type { SettingKey } from '@/lib/settings/registry';
 import * as sm from './student-mocks';
 import * as em from './exam-mocks';
 import { ExamBuilderScreen } from '@/components/exam/builder-screen';
@@ -287,12 +305,12 @@ function historyPage({ state, role, lang }: PreviewCtx) {
 }
 
 /** The staff user for a gallery frame, or the shared 403 page when the role may not open the screen. */
-function staffFrame(c: PreviewCtx, action: Action, as?: Role) {
+function staffFrame(c: PreviewCtx, action: Action, as?: Role, resource: Resource = {}) {
   const t = getDict(c.lang);
   const { user, displayName } = mockUser(as ?? (c.role === 'GUEST' ? 'CONTENT_ADMIN' : c.role));
   const denied =
-    c.state === 'forbidden' || !can(user, action) ? (
-      <ForbiddenView t={t} neededRole={neededRoleFor(action) as NeededRole} />
+    c.state === 'forbidden' || !can(user, action, resource) ? (
+      <ForbiddenView t={t} neededRole={neededRoleFor(action, resource) as NeededRole} />
     ) : null;
   return {
     t,
@@ -765,6 +783,137 @@ const IMPACT_312 = {
   status: 'ready',
   impact: { questionCount: 312, descendantCount: 1, sourceCount: 0 },
 } as const;
+
+// ───────── P2-S9b: ADM-20, ADM-21, ADM-22, ADM-25, ADM-26 and OV-29..OV-32, OV-44 ─────────
+
+/** ADM-20 Users. */
+function usersListPage(c: PreviewCtx) {
+  const f = staffFrame(c, 'user.view');
+  if (f.denied) return f.denied;
+  const status = listState(c.state) as UsersListStatus;
+  return (
+    <UsersListView
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
+      status={status}
+      data={status === 'empty' ? { items: [], nextCursor: null } : plm.MOCK_USER_LIST}
+      filters={{}}
+      moreHref={null}
+      referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** ADM-21 User detail, optionally with OV-31 / OV-32 / OV-33 open. The viewer's role decides which buttons exist. */
+function userDetailPage(
+  c: PreviewCtx,
+  opts: { kind?: plm.UserDetailKind; overlay?: UserOverlay; error?: string; gate?: Action } = {},
+) {
+  const f = staffFrame(c, opts.gate ?? 'user.view');
+  if (f.denied) return f.denied;
+  const status: UserDetailStatus =
+    c.state === 'loading' || c.state === 'error' || c.state === 'offline' ? c.state : 'success';
+  const kind: plm.UserDetailKind =
+    opts.kind ??
+    (c.state === 'editor' || c.state === 'suspended' || c.state === 'super-admin'
+      ? c.state
+      : 'student');
+  return (
+    <UserDetailView
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
+      status={status}
+      data={plm.userDetail(kind, c.role)}
+      referenceId={REFERENCE_ID}
+      {...(opts.overlay ? { initialOverlay: opts.overlay } : {})}
+      {...(opts.error ? { overlayError: opts.error } : {})}
+    />
+  );
+}
+
+/** ADM-22 Notices, optionally with the OV-30 drawer open. */
+function noticesAdminPage(
+  c: PreviewCtx,
+  opts: { drawer?: 'new' | { editId: string }; error?: string } = {},
+) {
+  const f = staffFrame(c, 'notice.manage');
+  if (f.denied) return f.denied;
+  const status = listState(c.state) as NoticesStatus;
+  return (
+    <NoticesAdminView
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
+      status={opts.drawer ? 'success' : status}
+      data={status === 'empty' ? { items: [], nextCursor: null } : plm.MOCK_NOTICES}
+      statusFilter={undefined}
+      moreHref={null}
+      referenceId={REFERENCE_ID}
+      {...(opts.drawer ? { initialDrawer: opts.drawer } : {})}
+      {...(opts.error ? { drawerError: opts.error } : {})}
+    />
+  );
+}
+
+/** ADM-25 Settings, optionally with the OV-29 confirm open for one key. */
+function settingsAdminPage(
+  c: PreviewCtx,
+  opts: { edit?: { key: SettingKey; draft?: string | boolean; error?: string } } = {},
+) {
+  const f = staffFrame(c, 'settings.manage');
+  if (f.denied) return f.denied;
+  const status: SettingsStatus =
+    c.state === 'loading' || c.state === 'error' || c.state === 'offline' ? c.state : 'success';
+  return (
+    <SettingsAdminView
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
+      status={opts.edit ? 'success' : status}
+      data={plm.settingsPage({ storedInvalid: c.state === 'stored-invalid' })}
+      referenceId={REFERENCE_ID}
+      {...(opts.edit ? { initialEdit: opts.edit } : {})}
+    />
+  );
+}
+
+/** ADM-26 Audit log. 'own' is what a Content Admin sees (their own actions only); the CSV button is Super Admin only. */
+function auditPage(c: PreviewCtx) {
+  const own = c.state === 'own';
+  const f = staffFrame(c, 'audit.view', own ? 'CONTENT_ADMIN' : undefined, { scope: 'own' });
+  if (f.denied) return f.denied;
+  const status = listState(c.state) as AuditStatus;
+  const role = own ? 'CONTENT_ADMIN' : c.role;
+  const scope = role === 'CONTENT_ADMIN' ? 'own' : 'all';
+  const base = plm.auditList(scope);
+  return (
+    <AuditView
+      t={f.t}
+      user={f.shell}
+      nav={f.nav}
+      status={status}
+      data={status === 'empty' ? { ...base, items: [] } : base}
+      actors={scope === 'own' ? [] : plm.MOCK_AUDIT_ACTORS}
+      filters={{}}
+      moreHref={null}
+      exportHref={role === 'SUPER_ADMIN' ? '/api/admin/audit/export' : null}
+      referenceId={REFERENCE_ID}
+    />
+  );
+}
+
+/** OV-44 Keyboard shortcuts: the dialog open over a bare admin page. */
+function shortcutsPage(c: PreviewCtx) {
+  const f = staffFrame(c, 'admin.access');
+  if (f.denied) return f.denied;
+  return (
+    <AdminShell t={f.t} user={f.shell} nav={f.nav} currentPath="/admin" shortcutsOpen>
+      <h1 className="text-title text-ink desktop:text-display">{f.t.admin.title}</h1>
+    </AdminShell>
+  );
+}
 
 export const ENTRIES: readonly Entry[] = [
   {
@@ -2705,6 +2854,155 @@ export const ENTRIES: readonly Entry[] = [
         neededRole={state === 'student' ? undefined : (state as NeededRole)}
       />
     ),
+  },
+  {
+    id: 'adm-20',
+    title: 'ADM-20 Users',
+    route: '/admin/users',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => usersListPage(c),
+  },
+  {
+    id: 'adm-21',
+    title: 'ADM-21 User detail',
+    route: '/admin/users/[userId]',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: [
+      'student',
+      'editor',
+      'suspended',
+      'super-admin',
+      'loading',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+    render: (c) => userDetailPage(c),
+  },
+  {
+    id: 'adm-22',
+    title: 'ADM-22 Notices',
+    route: '/admin/notices',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['success', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => noticesAdminPage(c),
+  },
+  {
+    id: 'adm-25',
+    title: 'ADM-25 Settings',
+    route: '/admin/settings',
+    usesRole: true,
+    defaultRole: 'SUPER_ADMIN',
+    states: ['success', 'stored-invalid', 'loading', 'error', 'offline', 'forbidden'],
+    render: (c) => settingsAdminPage(c),
+  },
+  {
+    id: 'adm-26',
+    title: 'ADM-26 Audit log',
+    route: '/admin/audit',
+    usesRole: true,
+    defaultRole: 'SUPER_ADMIN',
+    states: ['all', 'own', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    render: (c) => auditPage(c),
+  },
+  {
+    id: 'ov-29',
+    title: 'OV-29 Confirm setting change',
+    route: '/admin/settings (modal)',
+    usesRole: true,
+    defaultRole: 'SUPER_ADMIN',
+    states: ['number', 'text', 'switch-impact', 'switch-clean', 'error'],
+    render: (c) =>
+      settingsAdminPage(
+        { ...c, state: 'success' },
+        {
+          edit:
+            c.state === 'text'
+              ? { key: 'paymentVerificationEta', draft: 'সাধারণত ১২ ঘণ্টার মধ্যে' }
+              : c.state === 'switch-impact'
+                ? { key: 'requireExplanationToPublish', draft: true }
+                : c.state === 'switch-clean'
+                  ? { key: 'requireHumanCheckToPublish', draft: true }
+                  : {
+                      key: 'guestRevealsPerDay',
+                      draft: '20',
+                      ...(c.state === 'error'
+                        ? { error: getDict(c.lang).adminPlatform.common.errors.INVALID_VALUE }
+                        : {}),
+                    },
+        },
+      ),
+  },
+  {
+    id: 'ov-30',
+    title: 'OV-30 Notice drawer',
+    route: '/admin/notices (drawer)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['new', 'edit', 'error'],
+    render: (c) =>
+      noticesAdminPage(
+        { ...c, state: 'success' },
+        {
+          drawer: c.state === 'new' ? 'new' : { editId: plm.MOCK_NOTICES.items[1]?.id ?? '' },
+          ...(c.state === 'error'
+            ? { error: getDict(c.lang).adminPlatform.common.errors.INVALID_WINDOW }
+            : {}),
+        },
+      ),
+  },
+  {
+    id: 'ov-31',
+    title: 'OV-31 Change roles',
+    route: '/admin/users/[userId] (modal)',
+    usesRole: true,
+    defaultRole: 'SUPER_ADMIN',
+    states: ['editor', 'student', 'error'],
+    render: (c) =>
+      userDetailPage(
+        { ...c, state: 'success' },
+        {
+          kind: c.state === 'student' ? 'student' : 'editor',
+          overlay: 'access',
+          gate: 'role.assign',
+          ...(c.state === 'error'
+            ? { error: getDict(c.lang).adminPlatform.common.errors.LAST_SUPER_ADMIN }
+            : {}),
+        },
+      ),
+  },
+  {
+    id: 'ov-32',
+    title: 'OV-32 Suspend / restore user',
+    route: '/admin/users/[userId] (modal)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['suspend', 'restore', 'error'],
+    render: (c) =>
+      userDetailPage(
+        { ...c, state: 'success' },
+        {
+          kind: c.state === 'restore' ? 'suspended' : 'student',
+          overlay: c.state === 'restore' ? 'restore' : 'suspend',
+          gate: 'user.suspend',
+          ...(c.state === 'error'
+            ? { error: getDict(c.lang).adminPlatform.common.errors.SUPER_ADMIN_PROTECTED }
+            : {}),
+        },
+      ),
+  },
+  {
+    id: 'ov-44',
+    title: 'OV-44 Keyboard shortcuts',
+    route: '/admin (? key)',
+    usesRole: true,
+    defaultRole: 'ADMIN',
+    states: ['open'],
+    render: (c) => shortcutsPage(c),
   },
 ];
 

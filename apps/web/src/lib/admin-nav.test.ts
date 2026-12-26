@@ -33,6 +33,7 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
       'bulkActions',
       'reports',
       'modelTests',
+      'audit',
     ]);
   });
   it('a student sees nothing (they never reach /admin)', () => {
@@ -47,12 +48,15 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
       'payments',
       'plans',
       'paymentAccounts',
+      'users', // P2-S9b: user.view
+      'notices', // notice.manage
+      'audit', // audit.view (everything for Admin)
     ]);
     // Content roles never see the money screens (P2-S8b, 403 on the routes too).
     expect(keys(['CONTENT_ADMIN'])).not.toContain('payments');
     expect(keys(['CONTENT_EDITOR'])).not.toContain('plans');
   });
-  it('production hides unbuilt screens: every listed screen exists as of P2-S9a', () => {
+  it('production hides unbuilt screens: every listed screen exists as of P2-S9b', () => {
     expect(keys(['SUPER_ADMIN'], false)).toEqual([
       'home',
       'academic',
@@ -67,6 +71,10 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
       'payments',
       'plans',
       'paymentAccounts',
+      'users',
+      'notices',
+      'settings', // settings.manage: Super Admin only
+      'audit',
     ]);
     expect(keys(['CONTENT_ADMIN'], false)).toEqual([
       'home',
@@ -79,6 +87,7 @@ describe('admin nav (ADM-01, B.1 criterion 9)', () => {
       'bulkActions',
       'reports',
       'modelTests',
+      'audit', // own actions only (ADM-26)
     ]);
     // A Content Editor works questions but cannot open import, academic or exam-source screens (B.1 criterion 9).
     expect(keys(['CONTENT_EDITOR'], false)).toEqual([

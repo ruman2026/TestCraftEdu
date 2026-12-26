@@ -1,5 +1,5 @@
 import type { Role } from '@hsc/db';
-import { can, type Action, type AuthUser } from './authorize';
+import { can, type Action, type AuthUser, type Resource } from './authorize';
 import { ROUTE_MANIFEST } from './route-manifest';
 
 export type NeededRole = 'STAFF' | 'CONTENT_ADMIN' | 'ADMIN' | 'SUPER_ADMIN';
@@ -12,7 +12,7 @@ const LADDER: readonly [Role, NeededRole][] = [
 ];
 
 /** Lowest rung of the C.0 matrix that may perform `action`; derived from `can`, never a second table. */
-export function neededRoleFor(action: Action): NeededRole | undefined {
+export function neededRoleFor(action: Action, resource: Resource = {}): NeededRole | undefined {
   for (const [role, label] of LADDER) {
     const u: AuthUser = {
       id: 'x',
@@ -21,7 +21,7 @@ export function neededRoleFor(action: Action): NeededRole | undefined {
       emailVerified: true,
       editorSubjectIds: [],
     };
-    if (can(u, action)) return label;
+    if (can(u, action, resource)) return label;
   }
   return undefined;
 }
@@ -31,5 +31,15 @@ export function neededRoleForPath(pathname: string): NeededRole | undefined {
   const hit = [...ROUTE_MANIFEST]
     .filter((r) => pathname === r.path || pathname.startsWith(r.path + '/'))
     .sort((a, b) => b.path.length - a.path.length)[0];
-  return hit ? neededRoleFor(hit.action) : undefined;
+  if (!hit) return undefined;
+  // Only a `scope` (ADM-26: Content Admin reads their own actions) widens who may open a route; an ownership resource
+  // (`ownerId`) must not, or every owner-only route would read "staff".
+  const probe = hit.resource?.({
+    id: 'x',
+    status: 'ACTIVE',
+    roles: [],
+    emailVerified: true,
+    editorSubjectIds: [],
+  });
+  return neededRoleFor(hit.action, probe?.scope ? { scope: probe.scope } : {});
 }

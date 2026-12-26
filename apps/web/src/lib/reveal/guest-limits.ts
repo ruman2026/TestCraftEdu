@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { PrismaClient, Prisma } from '@hsc/db';
 import { z } from 'zod';
 import { ipRangeKey } from '../client-ip';
+import { numberSetting, settingDefault } from '../settings/registry';
 
 // Guest reveal limits (PRD K.3, L.4, N.4 #14). The per-person limit is per signed `deviceId` cookie and Asia/Dhaka
 // day; the IP /24 (/56) is only a high anti-abuse ceiling because carriers share addresses (CGNAT). With cookies
@@ -12,8 +13,10 @@ type Db = PrismaClient | Prisma.TransactionClient;
 
 export const DEVICE_COOKIE = 'hsc_device';
 export const DEVICE_COOKIE_MAX_AGE_S = 365 * 24 * 60 * 60;
-export const DEFAULT_GUEST_REVEALS_PER_DAY = 10;
-export const DEFAULT_GUEST_REVEALS_PER_IP_RANGE_PER_DAY = 250;
+export const DEFAULT_GUEST_REVEALS_PER_DAY = settingDefault('guestRevealsPerDay');
+export const DEFAULT_GUEST_REVEALS_PER_IP_RANGE_PER_DAY = settingDefault(
+  'guestRevealsPerIpRangePerDay',
+);
 const KEY_GUEST_PER_DAY = 'guestRevealsPerDay';
 const KEY_IP_RANGE_PER_DAY = 'guestRevealsPerIpRangePerDay';
 
@@ -22,17 +25,15 @@ export interface GuestLimits {
   perIpRangePerDay: number;
 }
 
-const settingInt = z.number().int().min(1).max(100_000);
-
 /** AppSetting overrides with typed fallbacks: a missing or invalid value uses the PRD default. */
 export async function loadGuestLimits(db: Db): Promise<GuestLimits> {
   const rows = await db.appSetting.findMany({
     where: { key: { in: [KEY_GUEST_PER_DAY, KEY_IP_RANGE_PER_DAY] } },
     select: { key: true, value: true },
   });
-  const get = (key: string, fallback: number) => {
+  const get = (key: 'guestRevealsPerDay' | 'guestRevealsPerIpRangePerDay', fallback: number) => {
     const r = rows.find((x) => x.key === key);
-    const p = r ? settingInt.safeParse(r.value) : null;
+    const p = r ? numberSetting(key).safeParse(r.value) : null;
     return p?.success ? p.data : fallback;
   };
   return {

@@ -141,6 +141,10 @@ export const bn = {
       duplicates: 'ডুপ্লিকেট',
       bulkActions: 'বাল্ক কাজ',
       paymentAccounts: 'রিসিভিং অ্যাকাউন্ট',
+      users: 'ব্যবহারকারী', // DRAFT
+      notices: 'নোটিশ', // DRAFT
+      settings: 'সেটিংস', // DRAFT
+      audit: 'অডিট লগ', // DRAFT
       devices: 'ডিভাইস',
     },
     roles: {
@@ -2321,6 +2325,331 @@ export const bn = {
     },
   },
   // </contentAdmin>
+  // <adminPlatform> — P2-S9b: ADM-20, ADM-21, ADM-22, ADM-25, ADM-26, OV-29..OV-32, OV-44. Bengali is a DRAFT for founder review.
+  adminPlatform: {
+    common: {
+      loading: 'লোড হচ্ছে', // DRAFT
+      failed: 'পাতাটা লোড করা যায়নি', // DRAFT
+      reference: 'রেফারেন্স', // DRAFT
+      cancel: 'বাদ দাও', // DRAFT
+      working: 'হচ্ছে…', // DRAFT
+      save: 'সেভ করো', // DRAFT
+      more: 'আরও দেখাও', // DRAFT
+      apply: 'ফিল্টার করো', // DRAFT
+      all: 'সব', // DRAFT
+      never: 'কখনো না', // DRAFT
+      you: 'তুমি', // DRAFT
+      back: 'পিছনে যাও', // DRAFT
+      saved: 'সেভ হয়েছে', // DRAFT
+      errors: {
+        FORBIDDEN: 'এই কাজ তোমার জন্য না', // DRAFT
+        NOT_FOUND: 'খুঁজে পাওয়া যায়নি', // DRAFT
+        BAD_REQUEST: 'তথ্য ঠিক নেই। যাচাই করে আবার দাও।', // DRAFT
+        LAST_SUPER_ADMIN: 'শেষ সুপার অ্যাডমিনকে সরানো যায় না', // DRAFT
+        CANNOT_CHANGE_OWN_SUPER_ADMIN: 'নিজের সুপার অ্যাডমিন ভূমিকা নিজে সরানো যায় না', // DRAFT
+        SUPER_ADMIN_PROTECTED: 'সুপার অ্যাডমিনকে সাসপেন্ড করা যায় না। আগে ভূমিকা সরাও।', // DRAFT
+        STUDENT_ROLE_REQUIRED: 'শিক্ষার্থী ভূমিকা সবার থাকে, সরানো যায় না', // DRAFT
+        INVALID_SUBJECT: 'একটা বিষয় আর খুঁজে পাওয়া যায়নি। পাতা রিফ্রেশ করো।', // DRAFT
+        NOT_EDITOR: 'বিষয় ঠিক করা যায় শুধু কনটেন্ট এডিটরের', // DRAFT
+        INVALID_WINDOW: 'শেষের সময় শুরুর পরে হতে হবে', // DRAFT
+        ARCHIVED: 'আর্কাইভ করা নোটিশ বদলানো যায় না। আগে ফিরিয়ে আনো।', // DRAFT
+        BAD_TRANSITION: 'নোটিশের অবস্থা এর মধ্যেই বদলে গেছে। পাতা রিফ্রেশ করো।', // DRAFT
+        INVALID_VALUE: 'মানটা অনুমোদিত সীমার বাইরে', // DRAFT
+        LOCKED: 'এই সুইচ এখনো চালু করা যায় না', // DRAFT
+        UNKNOWN_SETTING: 'এই সেটিং নেই', // DRAFT
+        failed: 'কিছু একটা ঠিকমতো হয়নি। আবার চেষ্টা করো।', // DOC (system.error)
+      },
+    },
+    users: {
+      title: 'ব্যবহারকারী', // DRAFT
+      description: 'ইমেইল আংশিক দেখানো হয়। পুরো ইমেইল দেখতে ব্যবহারকারীকে খোলো।', // DRAFT
+      searchLabel: 'খোঁজো', // DRAFT
+      searchHelp: 'নাম, ইমেইলের অংশ বা ৬ অক্ষরের রেফারেন্স কোড', // DRAFT
+      roleLabel: 'ভূমিকা', // DRAFT
+      statusLabel: 'অবস্থা', // DRAFT
+      loading: 'ব্যবহারকারী লোড হচ্ছে', // DRAFT
+      failed: 'ব্যবহারকারীদের তালিকা আনা যায়নি', // DRAFT
+      empty: 'এখনো কোনো ব্যবহারকারী নেই', // DRAFT
+      emptyFiltered: 'এই ফিল্টারে কেউ নেই', // DRAFT
+      plan: 'প্ল্যান', // DRAFT
+      freePlan: 'ফ্রি', // DRAFT
+      joined: 'যোগ দিয়েছে {date}', // DRAFT
+      status: { ACTIVE: 'সক্রিয়', SUSPENDED: 'সাসপেন্ড করা', DELETED: 'মুছে ফেলার অনুরোধ' }, // DRAFT
+    },
+    detail: {
+      back: 'ব্যবহারকারীর তালিকা', // DRAFT
+      loading: 'ব্যবহারকারীর তথ্য লোড হচ্ছে', // DRAFT
+      failed: 'ব্যবহারকারীর তথ্য আনা যায়নি', // DRAFT
+      emailNote: 'পুরো ইমেইল শুধু অ্যাডমিন আর সুপার অ্যাডমিন দেখতে পান।', // DRAFT
+      selfNote: 'এটা তোমার নিজের অ্যাকাউন্ট।', // DRAFT
+      suspendedBanner: 'এই অ্যাকাউন্ট সাসপেন্ড করা আছে। সাইন ইন করতে পারছে না।', // DRAFT
+      deletedBanner: 'এই ব্যবহারকারী অ্যাকাউন্ট মুছে ফেলার অনুরোধ করেছে।', // DRAFT
+      sections: {
+        profile: 'প্রোফাইল', // DRAFT
+        roles: 'ভূমিকা', // DRAFT
+        subjects: 'এডিটরের বিষয়', // DRAFT
+        entitlements: 'সদস্যতা', // DRAFT
+        payments: 'সাম্প্রতিক পেমেন্ট', // DRAFT
+        sessions: 'সক্রিয় সেশন', // DRAFT
+        audit: 'সাম্প্রতিক অডিট', // DRAFT
+      },
+      email: 'ইমেইল', // DRAFT
+      verified: 'যাচাই করা', // DRAFT
+      unverified: 'যাচাই হয়নি', // DRAFT
+      reference: 'রেফারেন্স কোড', // DRAFT
+      hscYear: 'এইচএসসি ব্যাচ', // DRAFT
+      language: 'ভাষা', // DRAFT
+      languages: { BN: 'বাংলা', EN: 'English' }, // DRAFT
+      joined: 'যোগ দিয়েছে', // DRAFT
+      deleteRequested: 'মুছে ফেলার অনুরোধ', // DRAFT
+      grantedBy: '{name} দিয়েছে · {date}', // DRAFT
+      grantedBySystem: 'সিস্টেম · {date}', // DRAFT
+      subjectsAll: 'সব বিষয়ে কাজ করতে পারে — কোনো সীমা দেওয়া নেই', // DRAFT
+      subjectsNotEditor: 'এই ব্যবহারকারী কনটেন্ট এডিটর না', // DRAFT
+      noEntitlements: 'কোনো সদস্যতা নেই — ফ্রি প্ল্যান', // DRAFT
+      entStatus: { inEffect: 'চালু', ended: 'মেয়াদ শেষ', revoked: 'বাতিল' }, // DRAFT
+      window: '{from} – {to}', // DRAFT
+      noPayments: 'এখনো কোনো পেমেন্ট নেই', // DRAFT
+      noSessions: 'এখন কোনো সক্রিয় সেশন নেই', // DRAFT
+      sessionLine: 'শুরু {created} · মেয়াদ {expires}', // DRAFT
+      noAudit: 'এই ব্যবহারকারীর নামে কোনো অডিট এন্ট্রি নেই', // DRAFT
+      auditLine: '{who} · {date}', // DRAFT
+      systemActor: 'সিস্টেম', // DRAFT
+      editRoles: 'ভূমিকা বদলাও', // DRAFT
+      suspend: 'সাসপেন্ড করো', // DRAFT
+      restore: 'সাসপেন্ড তুলে নাও', // DRAFT
+      grant: 'সদস্যতা দাও', // DRAFT
+      revoke: 'বাতিল', // DRAFT
+      viewAudit: 'সব অডিট দেখো', // DRAFT
+    },
+    access: {
+      title: 'ভূমিকা বদলাও', // DRAFT (OV-31)
+      body: 'সেভ করার সঙ্গে সঙ্গে নতুন অনুমতি চালু হবে। প্রতিটা বদল অডিট লগে থাকবে।', // DRAFT
+      rolesLegend: 'স্টাফ ভূমিকা', // DRAFT
+      studentNote: 'শিক্ষার্থী ভূমিকা সবার থাকে, সেটা এখানে বদলায় না।', // DRAFT
+      selfSuperAdmin: 'নিজের সুপার অ্যাডমিন ভূমিকা নিজে সরানো যায় না।', // DRAFT
+      subjectsLegend: 'কনটেন্ট এডিটর যে বিষয়গুলোতে কাজ করবে', // DRAFT
+      subjectsHelp: 'কোনো বিষয় না বাছলে এডিটর সব বিষয়ে কাজ করতে পারবে।', // DRAFT
+      subjectsAllWarn: 'কোনো বিষয় বাছা নেই: এই এডিটর সব বিষয়ে কাজ করতে পারবে।', // DRAFT
+      removeWarn: 'কোনো স্টাফ ভূমিকা সরালে এই ব্যবহারকারী সব ডিভাইস থেকে সাইন-আউট হবে।', // DRAFT
+      reasonLabel: 'কারণ (ঐচ্ছিক)', // DRAFT
+      confirm: 'সেভ করো', // DRAFT
+      noChange: 'কিছুই বদলায়নি', // DRAFT
+    },
+    suspend: {
+      suspendTitle: 'ব্যবহারকারীকে সাসপেন্ড করো', // DRAFT (OV-32)
+      suspendBody:
+        'সব ডিভাইস থেকে সঙ্গে সঙ্গে সাইন-আউট হবে আর সাইন ইন করতে পারবে না। কারণটা অডিট লগে থাকবে।', // DRAFT
+      suspendConfirm: 'সাসপেন্ড করো', // DRAFT
+      restoreTitle: 'সাসপেন্ড তুলে নাও', // DRAFT
+      restoreBody: 'আবার সাইন ইন করতে পারবে। আগের সেশন ফিরবে না, নতুন করে সাইন ইন করতে হবে।', // DRAFT
+      restoreConfirm: 'সাসপেন্ড তুলে নাও', // DRAFT
+      reasonLabel: 'কারণ', // DRAFT
+      superAdminNote:
+        'সুপার অ্যাডমিনকে সাসপেন্ড করা যায় না। আগে “ভূমিকা বদলাও” থেকে সুপার অ্যাডমিন ভূমিকা সরাও।', // DRAFT
+    },
+    notices: {
+      title: 'নোটিশ', // DRAFT
+      description: 'ড্রাফট শুধু অ্যাডমিনরা দেখেন। প্রকাশ করলে নির্ধারিত সময়ে নির্ধারিত শ্রোতারা দেখবে।', // DRAFT
+      newButton: 'নতুন নোটিশ', // DRAFT
+      statusLabel: 'অবস্থা', // DRAFT
+      status: { DRAFT: 'ড্রাফট', PUBLISHED: 'প্রকাশিত', ARCHIVED: 'আর্কাইভ করা' }, // DRAFT
+      live: 'এখন দেখা যাচ্ছে', // DRAFT
+      pinned: 'পিন করা', // DRAFT
+      audience: {
+        ALL: 'সবাই', // DRAFT
+        STUDENTS: 'শিক্ষার্থী', // DRAFT
+        TEACHERS: 'শিক্ষক', // DRAFT
+        PREMIUM: 'প্রিমিয়াম সদস্য', // DRAFT
+        HSC_YEAR: 'এইচএসসি {year} ব্যাচ', // DRAFT
+      },
+      from: '{from} থেকে', // DRAFT
+      range: '{from} – {to}', // DRAFT
+      loading: 'নোটিশ লোড হচ্ছে', // DRAFT
+      failed: 'নোটিশের তালিকা আনা যায়নি', // DRAFT
+      empty: 'এখনো কোনো নোটিশ নেই', // DRAFT
+      emptyFiltered: 'এই অবস্থায় কোনো নোটিশ নেই', // DRAFT
+      edit: 'সম্পাদনা', // DRAFT
+      publish: 'প্রকাশ করো', // DRAFT
+      archive: 'আর্কাইভ করো', // DRAFT
+      restore: 'ড্রাফটে ফিরিয়ে আনো', // DRAFT
+      archiveHint: 'আর্কাইভ করলে শিক্ষার্থীরা আর দেখবে না। পরে ড্রাফটে ফিরিয়ে আনা যায়।', // DRAFT
+      drawer: {
+        newTitle: 'নতুন নোটিশ', // DRAFT (OV-30)
+        editTitle: 'নোটিশ সম্পাদনা', // DRAFT
+        titleLabel: 'শিরোনাম', // DRAFT
+        bodyLabel: 'বার্তা', // DRAFT
+        bodyHelp: 'সাদামাটা লেখা। সর্বোচ্চ ২০০০ অক্ষর।', // DRAFT
+        audienceLabel: 'কারা দেখবে', // DRAFT
+        hscYearLabel: 'এইচএসসি ব্যাচের সাল', // DRAFT
+        hscYearHelp: 'যেমন ২০২৬', // DRAFT
+        startsLabel: 'শুরু', // DRAFT
+        startsHelp: 'ফাঁকা রাখলে এখনই শুরু। ঢাকার সময়।', // DRAFT
+        endsLabel: 'শেষ', // DRAFT
+        endsHelp: 'ফাঁকা রাখলে শেষ হবে না। ঢাকার সময়।', // DRAFT
+        pinLabel: 'পিন করো', // DRAFT
+        pinHelp: 'পিন করা নোটিশ তালিকার উপরে থাকে।', // DRAFT
+        saveDraft: 'ড্রাফট হিসেবে সেভ করো', // DRAFT
+        savePublish: 'সেভ করে প্রকাশ করো', // DRAFT
+        save: 'সেভ করো', // DRAFT
+        cancel: 'বাদ দাও', // DRAFT
+        discardTitle: 'বদল ফেলে দেবে?', // DRAFT
+        discardBody: 'সেভ না করা বদল হারিয়ে যাবে।', // DRAFT
+        discardConfirm: 'ফেলে দাও', // DRAFT
+        keepEditing: 'লিখতে থাকো', // DRAFT
+      },
+    },
+    settings: {
+      title: 'সেটিংস', // DRAFT
+      description: 'প্রতিটা বদল অডিট লগে থাকে। সেভ করার আগে নিশ্চিত করতে বলা হবে।', // DRAFT
+      loading: 'সেটিংস লোড হচ্ছে', // DRAFT
+      failed: 'সেটিংস আনা যায়নি', // DRAFT
+      groups: {
+        guest: 'গেস্ট সীমা', // DRAFT
+        exam: 'পরীক্ষার ডিফল্ট', // DRAFT
+        search: 'সার্চ', // DRAFT
+        engagement: 'এনগেজমেন্ট', // DRAFT
+        payments: 'পেমেন্ট', // DRAFT
+        pdf: 'পিডিএফ', // DRAFT
+        notices: 'নোটিশ', // DRAFT
+        verification: 'প্রকাশের ভেরিফিকেশন সুইচ', // DRAFT
+      },
+      groupEmpty: 'এখনো কোনো কিছু এই গ্রুপের সেটিং পড়ে না, তাই এখানে কিছু নেই।', // DRAFT
+      verificationNote:
+        'সুইচগুলো এখনো প্রশ্ন প্রকাশে বাধা দেয় না। এখন শুধু সেভ, অডিট আর কতগুলো প্রকাশিত প্রশ্ন নিয়ম পূরণ করে না তার গণনা চলছে।', // DRAFT
+      keys: {
+        guestRevealsPerDay: {
+          label: 'গেস্টের দৈনিক উত্তর দেখার সীমা', // DRAFT
+          help: 'একজন গেস্ট একদিনে কতগুলো প্রশ্নের উত্তর দেখতে পারবে।', // DRAFT
+        },
+        guestPracticeQuestionsPerDay: {
+          label: 'গেস্টের দৈনিক অনুশীলনের প্রশ্ন', // DRAFT
+          help: 'একজন গেস্ট একদিনে কতগুলো অনুশীলনের প্রশ্ন পাবে।', // DRAFT
+        },
+        guestRevealsPerIpRangePerDay: {
+          label: 'একই আইপি রেঞ্জ থেকে দৈনিক উত্তর দেখা', // DRAFT
+          help: 'একটা আইপি রেঞ্জ থেকে সব গেস্ট মিলে দিনে সর্বোচ্চ কতবার উত্তর দেখতে পারবে।', // DRAFT
+        },
+        graceSeconds: {
+          label: 'পরীক্ষার গ্রেস সময় (সেকেন্ড)', // DRAFT
+          help: 'সময় শেষের ঠিক আগে পাঠানো উত্তর নেটওয়ার্কের দেরিতে পৌঁছালে কতক্ষণ পর্যন্ত মেনে নেওয়া হবে।', // DRAFT
+        },
+        unrankedLateSyncSeconds: {
+          label: 'র‍্যাঙ্কবিহীন পরীক্ষায় দেরিতে সিঙ্কের সময় (সেকেন্ড)', // DRAFT
+          help: 'অফলাইনে দেওয়া উত্তর সময়ের পর কতক্ষণ পর্যন্ত সিঙ্ক করা যাবে।', // DRAFT
+        },
+        practiceSessionSize: {
+          label: 'অনুশীলন সেশনের প্রশ্নসংখ্যা', // DRAFT
+          help: 'একটা অনুশীলন সেশনে ডিফল্টভাবে কয়টা প্রশ্ন থাকবে।', // DRAFT
+        },
+        searchWordSimilarityThreshold: {
+          label: 'সার্চের শব্দ-মিলের সীমা', // DRAFT
+          help: 'যত বাড়াবে সার্চ তত কড়া হবে, ফলাফল কমবে। ০.৩৫ ডিফল্ট।', // DRAFT
+        },
+        mistakeMasteryStreak: {
+          label: 'ভুল প্রশ্ন আয়ত্ত হতে পরপর সঠিক উত্তর', // DRAFT
+          help: 'ভুল করা প্রশ্ন এতবার পরপর ঠিক করলে আয়ত্ত ধরা হয়। একবার ভুল হলে গোনা আবার শুরু।', // DRAFT
+        },
+        pendingPaymentsMax: {
+          label: 'একজনের সর্বোচ্চ পেন্ডিং পেমেন্ট', // DRAFT
+          help: 'এর বেশি পেন্ডিং থাকলে নতুন পেমেন্ট জমা নেওয়া হবে না।', // DRAFT
+        },
+        paymentVerificationEta: {
+          label: 'পেমেন্ট যাচাইয়ের আনুমানিক সময়', // DRAFT
+          help: 'চেকআউটে যে বাক্য দেখানো হবে, যেমন “সাধারণত ২৪ ঘণ্টার মধ্যে”। ফাঁকা রাখলে কিছু দেখানো হবে না।', // DRAFT
+        },
+        requireExplanationToPublish: {
+          label: 'প্রকাশের আগে ব্যাখ্যা লাগবে', // DRAFT
+          help: 'ব্যাখ্যা ছাড়া MCQ প্রকাশ করা যাবে না।', // DRAFT
+        },
+        requireChapterMappingToPublish: {
+          label: 'প্রকাশের আগে অধ্যায় ম্যাপিং লাগবে', // DRAFT
+          help: 'কোনো অধ্যায়ে ম্যাপ না করা প্রশ্ন প্রকাশ করা যাবে না।', // DRAFT
+        },
+        requireHumanCheckToPublish: {
+          label: 'প্রকাশের আগে মানুষের যাচাই লাগবে', // DRAFT
+          help: 'যাচাই না হওয়া বা শুধু এআই-ট্রায়াজ হওয়া প্রশ্ন প্রকাশ করা যাবে না।', // DRAFT
+        },
+        requireReviewBeforePublish: {
+          label: 'প্রকাশের আগে রিভিউ লাগবে', // DRAFT
+          help: 'রিভিউয়ার না দেখলে প্রকাশ করা যাবে না।', // DRAFT
+        },
+      },
+      defaultIs: 'ডিফল্ট: {value}', // DRAFT
+      isDefault: 'ডিফল্টে আছে', // DRAFT
+      lastChange: 'শেষ বদল: {who}, {date}', // DRAFT
+      neverChanged: 'কখনো বদলানো হয়নি', // DRAFT
+      storedInvalid: 'সংরক্ষিত মানটা সীমার বাইরে, তাই ডিফল্ট চলছে।', // DRAFT
+      noValue: 'কিছু নেই', // DRAFT
+      on: 'চালু', // DRAFT
+      off: 'বন্ধ', // DRAFT
+      range: 'সীমা: {min} – {max}', // DRAFT
+      maxLength: 'সর্বোচ্চ {n} অক্ষর', // DRAFT
+      change: 'বদলাও', // DRAFT
+      notEnforced: 'এখনো প্রকাশে বাধা দেয় না', // DRAFT
+      locked: 'রিভিউ ব্যবস্থা পরের ধাপে আসবে, তাই এটা এখন চালু করা যায় না।', // DRAFT
+      impactNow: 'এখন {n}টি প্রকাশিত প্রশ্ন এই নিয়ম পূরণ করে না', // DRAFT
+      impactNone: 'সব প্রকাশিত প্রশ্ন এই নিয়ম পূরণ করে', // DRAFT
+      dialog: {
+        title: 'সেটিং বদলাবে?', // DRAFT (OV-29)
+        now: 'এখন', // DRAFT
+        next: 'নতুন মান', // DRAFT
+        valueLabel: 'নতুন মান', // DRAFT
+        switchLabel: 'চালু রাখো', // DRAFT
+        textEmpty: 'ফাঁকা রাখলে কিছু দেখানো হবে না', // DRAFT
+        checking: 'প্রভাব গুনে দেখা হচ্ছে…', // DRAFT
+        impactTitle: 'চালু করলে {n}টি প্রকাশিত প্রশ্ন এই নিয়ম পূরণ করবে না', // DRAFT
+        impactNone: 'সব প্রকাশিত প্রশ্ন এই নিয়ম পূরণ করে', // DRAFT
+        impactSafe: 'কোনো প্রশ্ন নিজে থেকে আনপাবলিশ হবে না।', // DRAFT
+        unchanged: 'মানটা আগের মতোই আছে', // DRAFT
+        confirm: 'সেভ করো', // DRAFT
+        reset: 'ডিফল্টে ফেরাও', // DRAFT
+        previewFailed: 'প্রভাব গোনা যায়নি। আবার চেষ্টা করো।', // DRAFT
+      },
+    },
+    audit: {
+      title: 'অডিট লগ', // DRAFT
+      descriptionAll: 'সবার কাজের ইতিহাস। এটা শুধু পড়া যায়, বদলানো যায় না।', // DRAFT
+      descriptionOwn: 'এখানে শুধু তোমার নিজের কাজ দেখা যাবে।', // DRAFT
+      actorLabel: 'কে করেছে', // DRAFT
+      allActors: 'সবাই', // DRAFT
+      entityLabel: 'প্রশ্ন বা আইডি', // DRAFT
+      entityHelp: 'প্রশ্নের কোড (Q…) বা যেকোনো আইডি', // DRAFT
+      actionLabel: 'কাজের নাম', // DRAFT
+      actionHelp: 'নামের শুরু, যেমন question. বা user.', // DRAFT
+      from: 'শুরুর তারিখ', // DRAFT
+      to: 'শেষ তারিখ', // DRAFT
+      apply: 'ফিল্টার করো', // DRAFT
+      export: 'CSV এক্সপোর্ট', // DRAFT
+      exportNote: 'শুধু সুপার অ্যাডমিন পারেন। এক্সপোর্টও অডিট লগে থাকে। সর্বোচ্চ ৫০,০০০ সারি।', // DRAFT
+      loading: 'অডিট লগ লোড হচ্ছে', // DRAFT
+      failed: 'অডিট লগ আনা যায়নি', // DRAFT
+      empty: 'এখনো কোনো এন্ট্রি নেই', // DRAFT
+      emptyFiltered: 'এই ফিল্টারে কোনো এন্ট্রি নেই', // DRAFT
+      system: 'সিস্টেম', // DRAFT
+      entity: 'বিষয়', // DRAFT
+      open: 'খোলো', // DRAFT
+      details: 'আগে-পরে দেখো', // DRAFT
+      before: 'আগে', // DRAFT
+      after: 'পরে', // DRAFT
+      nothing: 'কিছু নেই', // DRAFT
+    },
+    shortcuts: {
+      title: 'কীবোর্ড শর্টকাট', // DRAFT (OV-44)
+      button: 'কীবোর্ড শর্টকাট (?)', // DRAFT
+      intro: 'লেখার ঘরে টাইপ করার সময় বা কোনো ডায়ালগ খোলা থাকলে শর্টকাট কাজ করে না।', // DRAFT
+      general: 'সব জায়গায়', // DRAFT
+      questionList: 'প্রশ্নের তালিকায়', // DRAFT
+      help: 'এই তালিকা খোলো', // DRAFT
+      dismiss: 'খোলা ডায়ালগ বা ড্রয়ার বন্ধ করো', // DRAFT
+      next: 'পরের সারি', // DRAFT
+      prev: 'আগের সারি', // DRAFT
+      select: 'সারি বাছাই করো বা বাদ দাও', // DRAFT
+      openRow: 'সারি খোলো', // DRAFT
+      close: 'বন্ধ করো', // DRAFT
+    },
+  },
+  // </adminPlatform>
   system: {
     notFound: { title: 'এই পাতাটা খুঁজে পাওয়া যায়নি' }, // DOC
     forbidden: {
