@@ -132,9 +132,17 @@ function GroupCard({
 
       <div className="flex flex-wrap gap-2">
         {canOpen && (
-          <Link href={`/admin/questions/${g.publicCode}`} className={buttonClass('primary')}>
-            {r.actions.open}
-          </Link>
+          <>
+            <Link href={`/admin/questions/${g.publicCode}`} className={buttonClass('primary')}>
+              {r.actions.open}
+            </Link>
+            <Link
+              href={`/admin/questions/${g.publicCode}/edit?from=reports`}
+              className={buttonClass('secondary')}
+            >
+              {t.contentAdmin.list.edit}
+            </Link>
+          </>
         )}
         {hasOpen && (
           <Button

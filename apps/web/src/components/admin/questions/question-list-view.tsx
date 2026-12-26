@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Dict } from '@/i18n';
 import { fmt } from '@/i18n';
 import type {
@@ -47,6 +47,25 @@ function typing(target: EventTarget | null): boolean {
 function interactive(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.closest('a, button, summary') !== null;
+}
+
+/** A card body that links to ADM-08 unless the viewer may only read the list (that page needs `question.edit`). */
+function Wrap({
+  link,
+  className,
+  children,
+}: {
+  link: string | null;
+  className: string;
+  children: ReactNode;
+}) {
+  return link ? (
+    <Link href={link} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className.replace('hover:bg-tint', '')}>{children}</div>
+  );
 }
 
 function Chips({ t, q }: { t: Dict; q: QuestionListItemDTO }) {
@@ -155,7 +174,7 @@ export function QuestionListView({
         const code = codes[active];
         if (code) {
           e.preventDefault();
-          router.push(readOnly ? href(code) : editHref(code));
+          if (!readOnly) router.push(editHref(code));
         }
       }
     };
@@ -356,8 +375,8 @@ export function QuestionListView({
                       />
                     </label>
                   )}
-                  <Link
-                    href={href(q.publicCode)}
+                  <Wrap
+                    link={readOnly ? null : href(q.publicCode)}
                     className="flex min-w-0 flex-1 flex-col gap-2 p-3 hover:bg-tint"
                   >
                     <span className="flex flex-wrap items-center gap-2">
@@ -375,7 +394,7 @@ export function QuestionListView({
                     <span className="text-caption text-ink-muted">
                       {type(q.type)} · {q.chapterLabel ?? t.questions.needsChapter}
                     </span>
-                  </Link>
+                  </Wrap>
                 </li>
               ))}
             </ul>
@@ -426,9 +445,13 @@ export function QuestionListView({
                         </td>
                       )}
                       <th scope="row" className="num px-3 py-2 text-start font-normal">
-                        <Link href={href(q.publicCode)} className="text-brand underline">
-                          {q.publicCode}
-                        </Link>
+                        {readOnly ? (
+                          q.publicCode
+                        ) : (
+                          <Link href={href(q.publicCode)} className="text-brand underline">
+                            {q.publicCode}
+                          </Link>
+                        )}
                       </th>
                       <td
                         className="max-w-[28rem] px-3 py-2 text-ink"
