@@ -25,7 +25,8 @@ export const paymentListQuery = z
     from: day.optional(),
     to: day.optional(),
     cursor: z.string().max(200).optional(),
-    limit: z.coerce.number().int().min(1).max(ADMIN_PAYMENTS_MAX_PAGE_SIZE).optional(),
+    // Above the admin maximum is CLAMPED by listPayments, not rejected (PRD L.3); the bound here only stops absurd input.
+    limit: z.coerce.number().int().min(1).max(10_000).optional(),
   })
   .strict();
 export type PaymentListQuery = z.infer<typeof paymentListQuery>;

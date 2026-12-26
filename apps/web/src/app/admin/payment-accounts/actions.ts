@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { getPrisma } from '@/lib/db';
 import { actionActor } from '@/lib/payments/admin-actor';
 import { createAccount, updateAccount } from '@/lib/plans/admin';
@@ -24,6 +25,7 @@ export async function updateAccountAction(
   input: unknown,
 ): Promise<AccountActionResponse> {
   const a = await actionActor('plan.manage', PATH);
+  if (!z.uuid().safeParse(id).success) return { ok: false, code: 'NOT_FOUND' };
   const r = await updateAccount(getPrisma(), a, id, input);
   if (!r.ok) return { ok: false, code: r.code };
   revalidatePath(PATH);

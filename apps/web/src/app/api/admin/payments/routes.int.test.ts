@@ -224,6 +224,20 @@ describe('the payment flow over HTTP (PRD I.4)', () => {
     expect(enqueued.jobs[0]).toMatchObject({ kind: 'payment-status', outcome: 'APPROVED' });
   });
 
+  it('a bare POST with no body is `{}`, not a 400 (still same-origin only)', async () => {
+    await as(['ADMIN']);
+    const id = await pay();
+    const bare = (origin: string | null) => {
+      const headers = new Headers({ 'x-forwarded-for': '203.0.113.7' });
+      if (origin) headers.set('origin', origin);
+      return new NextRequest('http://localhost:3000/api/admin/x', { method: 'POST', headers });
+    };
+    const ctx = { params: Promise.resolve({ paymentId: id }) };
+    expect((await approve.POST(bare('https://evil.example'), ctx)).status).toBe(403);
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id } })).status).toBe('PENDING');
+    expect((await approve.POST(bare(ORIGIN), ctx)).status).toBe(200);
+  });
+
   it('underpayment: 422 OVERRIDE_REQUIRED, then 200 with a reason; strict bodies: an unknown key is a 400', async () => {
     await as(['ADMIN']);
     const id = await pay();
@@ -258,7 +272,8 @@ describe('the payment flow over HTTP (PRD I.4)', () => {
     await as(['ADMIN']);
     const id = await pay();
     const l = await call(list.GET, 'GET', {}, {}, { query: '?status=PENDING&limit=500' });
-    expect(l.status).toBe(400); // above the admin maximum of 100
+    expect(l.status).toBe(200); // above the admin maximum of 100: clamped, not rejected (PRD L.3)
+    expect((l.body['items'] as unknown[]).length).toBeLessThanOrEqual(100);
     const ok = await call(list.GET, 'GET', {}, {}, { query: '?status=PENDING' });
     expect(JSON.stringify(ok.body)).not.toContain('01712345678');
     expect((await call(detail.GET, 'GET', { paymentId: id })).body['senderMsisdn']).toBe(

@@ -7,6 +7,7 @@ import { requireApiAccess } from '../auth/guards';
 import { clientIp } from '../client-ip';
 import { getEnv } from '../env';
 import { readBody } from '../exams/http';
+import { sameOrigin } from '../same-origin';
 
 // Shared plumbing of the P2-S8b admin API routes (PRD I.4, L.10): authorize FIRST (a guest gets 401, the wrong role 403,
 // before any parsing or data access), then same-origin + small-body checks for writes. Responses are never cached and a
@@ -39,6 +40,11 @@ export async function guardedBody(
 ): Promise<{ ok: true; actor: ActorContext; body: unknown } | { ok: false; response: Response }> {
   const g = await guard(action, req);
   if (!g.ok) return g;
+  // A bare POST (approve, reopen) has no body: that is `{}`, not a 400. Still same-origin only.
+  if ((await req.clone().text()).trim() === '') {
+    if (!sameOrigin(req)) return { ok: false, response: json(403, { code: 'BAD_ORIGIN' }) };
+    return { ok: true, actor: g.actor, body: {} };
+  }
   const b = await readBody(req, maxBytes);
   if (!b.ok) return { ok: false, response: b.res };
   return { ok: true, actor: g.actor, body: b.json };

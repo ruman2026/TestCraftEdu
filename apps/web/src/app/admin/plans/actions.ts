@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { getPrisma } from '@/lib/db';
 import { actionActor } from '@/lib/payments/admin-actor';
 import { createPlan, updatePlan } from '@/lib/plans/admin';
@@ -22,6 +23,8 @@ export async function savePlanAction(
   input: unknown,
 ): Promise<PlanActionResponse> {
   const a = await actionActor('plan.manage', planId ? `/admin/plans/${planId}` : '/admin/plans');
+  if (planId !== null && !z.uuid().safeParse(planId).success)
+    return { ok: false, code: 'NOT_FOUND' };
   const prisma = getPrisma();
   if (planId === null) {
     const r = await createPlan(prisma, a, without(input, ['create']));
