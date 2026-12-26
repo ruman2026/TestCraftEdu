@@ -106,7 +106,7 @@ export function AdminHomeView({
           ))}
 
         {dashboard && (status === 'success' || status === 'offline') && (
-          <ContentDashboard t={t} data={dashboard} />
+          <ContentDashboard t={t} data={dashboard} nav={nav} />
         )}
 
         {showImport && status !== 'loading' && status !== 'error' && (

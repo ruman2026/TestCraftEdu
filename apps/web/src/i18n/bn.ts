@@ -2086,6 +2086,8 @@ export const bn = {
         order: 'ক্রম',
         citation: 'সূত্র (ঐচ্ছিক)',
         remove: 'সরাও',
+        edit: 'বদলাও', // DRAFT
+        update: 'আপডেট করো', // DRAFT
         none: 'এই প্রশ্ন এখনো কোনো পেপারে যোগ করা হয়নি',
         noSources:
           'এই প্রশ্নের জন্য মানানসই কোনো পেপার নেই। কনটেন্ট অ্যাডমিন পেপার তৈরি করলে এখানে আসবে।',
@@ -2272,6 +2274,26 @@ export const bn = {
       more: 'আরও দেখাও',
       saved: 'সেভ হয়েছে',
       failed: 'হয়নি। আবার চেষ্টা করো।',
+      edit: 'বদলাও', // DRAFT
+      newOne: 'একটি পেপার যোগ করো', // DRAFT
+      form: {
+        createTitle: 'নতুন পেপার', // DRAFT
+        editTitle: 'পেপারের তথ্য বদলাও', // DRAFT
+        body: 'বোর্ড বা সংস্থা', // DRAFT
+        examDate: 'পরীক্ষার তারিখ (ঐচ্ছিক)', // DRAFT
+        setCode: 'সেট কোড (ঐচ্ছিক)', // DRAFT
+        unitCode: 'ইউনিট কোড (ঐচ্ছিক)', // DRAFT
+        citation: 'সূত্র (ঐচ্ছিক)', // DRAFT
+        noPaper: 'কোনো পত্র নয়', // DRAFT
+        identity: 'বোর্ড, বছর, বিষয় আর অংশ এখানে বদলানো যায় না।', // DRAFT
+        create: 'যোগ করো', // DRAFT
+        save: 'সেভ করো', // DRAFT
+        exists: 'এই পেপার আগেই আছে', // DRAFT
+        boardSet: 'বোর্ডের পেপারে সেট কোড দেওয়া যায় না', // DRAFT
+        invalid: 'তথ্য ঠিক নেই। যাচাই করে আবার দাও।', // DRAFT
+        notFound: 'পেপারটা আর খুঁজে পাওয়া যায়নি', // DRAFT
+        forbidden: 'এটা কনটেন্ট অ্যাডমিনের কাজ', // DRAFT
+      },
       wizard: {
         title: 'নতুন বছরের পেপার তৈরি',
         year: 'পরীক্ষার বছর',

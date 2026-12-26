@@ -347,6 +347,8 @@ const src = (
   setCode: null,
   unitCode: null,
   sessionLabel: null,
+  examDate: null,
+  citation: null,
   expectedQuestionCount: expected,
   appearanceCount: count,
   complete: expected != null ? count >= expected : count > 0,
@@ -407,14 +409,14 @@ export const MOCK_PAIRS: DuplicatePairDTO[] = [
       versionNo: 3,
       fields: [
         {
-          label: 'প্রশ্ন',
+          label: 'stem',
           segs: [
             seg('দুটি ভেক্টরের লব্ধি '),
             seg('সর্বাধিক', true),
             seg(' হয় যখন তাদের মধ্যবর্তী কোণ কত?'),
           ],
         },
-        { label: 'ক', segs: [seg('$0^\\circ$')] },
+        { label: 'sub:KA', segs: [seg('$0^\\circ$')] },
       ],
       chapters: ['পদার্থবিজ্ঞান · প্রথম পত্র · ভেক্টর'],
       appearances: ['ঢাকা বোর্ড ২০২৪ · ৭'],
@@ -432,14 +434,14 @@ export const MOCK_PAIRS: DuplicatePairDTO[] = [
       versionNo: 1,
       fields: [
         {
-          label: 'প্রশ্ন',
+          label: 'stem',
           segs: [
             seg('দুটি ভেক্টরের লব্ধি '),
             seg('বৃহত্তম', true),
             seg(' হয় যখন তাদের মধ্যবর্তী কোণ কত?'),
           ],
         },
-        { label: 'ক', segs: [seg('$0^\\circ$')] },
+        { label: 'sub:KA', segs: [seg('$0^\\circ$')] },
       ],
       chapters: [],
       appearances: ['রাজশাহী বোর্ড ২০২৩ · ১২'],
@@ -461,7 +463,7 @@ export const MOCK_PAIRS: DuplicatePairDTO[] = [
       language: 'BN',
       examOnly: false,
       versionNo: 1,
-      fields: [{ label: 'প্রশ্ন', segs: [seg('বল ও ভরবেগের সম্পর্ক কোনটি?')] }],
+      fields: [{ label: 'stem', segs: [seg('বল ও ভরবেগের সম্পর্ক কোনটি?')] }],
       chapters: ['পদার্থবিজ্ঞান · প্রথম পত্র · নিউটনীয় বলবিদ্যা'],
       appearances: [],
       familyKey: 'F-8KQ2',
@@ -477,7 +479,7 @@ export const MOCK_PAIRS: DuplicatePairDTO[] = [
       examOnly: false,
       versionNo: 2,
       fields: [
-        { label: 'প্রশ্ন', segs: [seg('বল ও ভরবেগের সম্পর্ক '), seg('কোনটি সঠিক', true), seg('?')] },
+        { label: 'stem', segs: [seg('বল ও ভরবেগের সম্পর্ক '), seg('কোনটি সঠিক', true), seg('?')] },
       ],
       chapters: ['পদার্থবিজ্ঞান · প্রথম পত্র · নিউটনীয় বলবিদ্যা'],
       appearances: [],

@@ -27,7 +27,8 @@ function Words({ words, mark }: { words: VersionDiffFieldDTO['a']; mark: string 
   );
 }
 
-function fieldLabel(t: Dict, label: string): string {
+/** A field key from the diff/duplicate read models (`stem`, `option:2`, `sub:KA`, …) as a reader-facing label. */
+export function fieldLabel(t: Dict, label: string): string {
   const f = t.contentAdmin.editor.versions.field;
   const opt = /^option:(\d+)$/.exec(label);
   if (opt) return fmt(f.option, { n: opt[1] ?? '' });
@@ -248,9 +249,11 @@ export function VersionsPanel({
         open={impact !== null}
         impact={impact ?? 0}
         busy={busy}
+        error={error}
         onBack={() => {
           setImpact(null);
           setPending(null);
+          setError(null);
         }}
         onConfirm={() => pending && void run(pending, true)}
       />

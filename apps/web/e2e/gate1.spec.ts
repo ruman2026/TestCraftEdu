@@ -96,7 +96,18 @@ const SCREENS: Shot[] = [
   { entry: 'adm-10', states: ['mcq', 'cq', 'passage', 'error', 'offline', 'forbidden'] },
   {
     entry: 'adm-11',
-    states: ['success', 'filtered', 'loading', 'empty', 'error', 'offline', 'forbidden'],
+    states: [
+      'success',
+      'filtered',
+      'form-create',
+      'form-edit',
+      'form-error',
+      'loading',
+      'empty',
+      'error',
+      'offline',
+      'forbidden',
+    ],
   },
   {
     entry: 'adm-12',
@@ -770,4 +781,29 @@ test('adm-09: typing in the editor flags unsaved changes', async ({ page }) => {
   const stem = page.getByLabel('Stem');
   await stem.fill('changed stem');
   await expect(page.getByText('You have unsaved changes')).toBeVisible();
+});
+
+test('adm-11: the single-paper form hides the set code for board papers', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['1280']);
+  await page.goto('/_preview/frame/adm-11?state=form-create&lang=en');
+  await page.evaluate(() => document.fonts.ready);
+  const dialog = page.getByRole('dialog', { name: 'New paper' });
+  await expect(dialog).toBeVisible();
+  // A board paper is one canonical source: no set or unit code is offered (board_paper_no_set).
+  await expect(dialog.getByLabel('Set code (optional)')).toHaveCount(0);
+  await dialog.getByLabel('Exam type').selectOption('ADMISSION');
+  await expect(dialog.getByLabel('Set code (optional)')).toBeVisible();
+  await dialog.getByLabel('Exam type').selectOption('HSC_BOARD');
+  await expect(dialog.getByLabel('Set code (optional)')).toHaveCount(0);
+});
+
+test('adm-11: editing a paper shows its identity read-only', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS['360']);
+  await page.goto('/_preview/frame/adm-11?state=form-edit&lang=en');
+  await page.evaluate(() => document.fonts.ready);
+  const dialog = page.getByRole('dialog', { name: 'Edit paper details' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('cannot be changed here')).toBeVisible();
+  await expect(dialog.getByLabel('Set code (optional)')).toHaveCount(0);
+  await expect(dialog.getByLabel('Expected number of questions (optional)')).toBeVisible();
 });

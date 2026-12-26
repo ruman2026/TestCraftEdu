@@ -42,6 +42,9 @@ const RIGHTS: RightsStatusDTO[] = [
 /** True while focus is somewhere the list's single-letter shortcuts must not steal keys from. */
 function typing(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
+  // A focused row checkbox is not text entry: X / J / K must keep working right after ticking a row with the mouse.
+  if (target instanceof HTMLInputElement && (target.type === 'checkbox' || target.type === 'radio'))
+    return false;
   return target.closest('input, textarea, select, [contenteditable="true"]') !== null;
 }
 function interactive(target: EventTarget | null): boolean {
@@ -124,7 +127,10 @@ export function QuestionListView({
   const f = t.questions.filters;
   const c = t.contentAdmin.list;
   const all = { value: '', label: f.all };
-  const filtered = Object.values(filters).some((v) => v !== undefined && v !== false);
+  // `examOnly: false` ("only regular questions") is a real filter; the other booleans are only active when true.
+  const filtered = Object.entries(filters).some(
+    ([k, v]) => v !== undefined && (v !== false || k === 'examOnly'),
+  );
   const href = (code: string) => `/admin/questions/${code}`;
   const editHref = (code: string) => `/admin/questions/${code}/edit`;
   const type = (k: QuestionKind) => t.questions.type[k];

@@ -10,7 +10,13 @@ import { bulkCreateExamSources } from './exam-source-admin';
 import { addMapping } from './mappings';
 import { listScopeSubjectIds } from './scope';
 import { updateQuestionMeta } from './edit';
-import { compareVersions, inEditorScope, loadEditor, loadSourceOptions } from './editor-read';
+import {
+  compareVersions,
+  inEditorScope,
+  loadEditor,
+  loadPreviewForViewer,
+  loadSourceOptions,
+} from './editor-read';
 import { createVersion, transitionQuestion, type QuestionActor } from './service';
 
 // P2-S9a read side: ADM-07 filters (status, topic, exam-only, rights, editor scope) and the ADM-01 dashboard.
@@ -265,6 +271,21 @@ describe('ADM-09 editor loader', () => {
     expect(await loadEditor(prisma, chemEditor.user, a.publicCode)).toEqual({ kind: 'forbidden' });
     expect(await inEditorScope(prisma, chemEditor.user, a.questionId)).toBe(false);
     expect(await compareVersions(prisma, chemEditor.user, a.publicCode, 1, 1)).toBeNull();
+  });
+
+  it('the ADM-08 preview obeys the same subject scope (answers are never readable out of scope)', async () => {
+    const chemEditor = await actorWith(['CONTENT_EDITOR'], [t.che.subject.id]);
+    const phyEditor = await actorWith(['CONTENT_EDITOR'], [t.phy.subject.id]);
+    const a = await q('পদার্থের প্রিভিউ', true);
+    await map(a.questionId, t.phy.ch1.id);
+    expect(await loadPreviewForViewer(prisma, chemEditor.user, a.publicCode)).toEqual({
+      kind: 'forbidden',
+    });
+    expect((await loadPreviewForViewer(prisma, phyEditor.user, a.publicCode)).kind).toBe('ok');
+    expect((await loadPreviewForViewer(prisma, admin.user, a.publicCode)).kind).toBe('ok');
+    expect(await loadPreviewForViewer(prisma, admin.user, 'QZZZZZZ')).toEqual({
+      kind: 'not_found',
+    });
   });
 
   it('compares two versions word by word and flags a changed answer key', async () => {

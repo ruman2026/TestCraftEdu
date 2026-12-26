@@ -15,6 +15,7 @@ import { EmptyState, ErrorState } from '@/components/ui/messages';
 import { SelectField } from '@/components/ui/select-field';
 import { DelayedSkeleton, Skeleton } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
+import { SourceFormDialog, type SourceSaveResult } from './source-form';
 import {
   SourcesWizard,
   type SourceCreate,
@@ -51,7 +52,10 @@ export function ExamSourcesView({
   onPreview,
   onCreate,
   onSetStatus,
+  onCreateOne,
+  onUpdate,
   preview,
+  galleryForm,
 }: {
   t: Dict;
   user: ShellUser;
@@ -70,14 +74,22 @@ export function ExamSourcesView({
     id: string;
     status: 'ACTIVE' | 'ARCHIVED';
   }) => Promise<{ ok: boolean; error?: string }>;
+  onCreateOne?: (input: Record<string, unknown>) => Promise<SourceSaveResult>;
+  onUpdate?: (input: Record<string, unknown>) => Promise<SourceSaveResult>;
   /** Gallery only: open the OV-28 wizard on a given step. */
   preview?: ComponentProps<typeof SourcesWizard>['gallery'];
+  /** Gallery only: open the single-paper form to add, or to edit the first row. */
+  galleryForm?: { mode: 'create' | 'edit'; error?: boolean };
 }) {
   const s = t.contentAdmin.sources;
   const router = useRouter();
   const online = useOnline();
   const offline = status === 'offline' || !online;
   const [wizard, setWizard] = useState(preview !== undefined);
+  // The single-paper form: `new` adds, a row edits. Mounted only while open so every opening starts from its own data.
+  const [form, setForm] = useState<'new' | ExamSourceRowDTO | null>(
+    galleryForm ? (galleryForm.mode === 'edit' ? (rows[0] ?? null) : 'new') : null,
+  );
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const showRows = status === 'success' || status === 'offline';
@@ -112,9 +124,14 @@ export function ExamSourcesView({
       <div className="flex max-w-[1180px] flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-title text-ink desktop:text-display">{s.title}</h1>
-          <Button onClick={() => setWizard(true)} disabled={!online}>
-            {s.new}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setForm('new')} disabled={!online}>
+              {s.newOne}
+            </Button>
+            <Button onClick={() => setWizard(true)} disabled={!online}>
+              {s.new}
+            </Button>
+          </div>
         </div>
         {offline && <Banner tone="offline">{t.common.offlineBanner}</Banner>}
         {message && <Banner tone={message.tone}>{message.text}</Banner>}
@@ -235,7 +252,10 @@ export function ExamSourcesView({
                     · {r.complete ? s.complete : s.incomplete}
                     {r.status === 'ARCHIVED' ? ` · ${s.archived}` : ''}
                   </p>
-                  <div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" disabled={!online} onClick={() => setForm(r)}>
+                      {s.edit}
+                    </Button>
                     <Button
                       variant="secondary"
                       disabled={busy !== null || !onSetStatus}
@@ -299,16 +319,26 @@ export function ExamSourcesView({
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <Button
-                          variant="ghost"
-                          disabled={busy !== null || !onSetStatus}
-                          aria-label={`${r.bodyNameBn} ${r.examYear}`}
-                          onClick={() =>
-                            void setStatus(r, r.status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE')
-                          }
-                        >
-                          {r.status === 'ACTIVE' ? s.archive : s.restore}
-                        </Button>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            disabled={!online}
+                            aria-label={`${s.edit}: ${r.bodyNameBn} ${r.examYear}`}
+                            onClick={() => setForm(r)}
+                          >
+                            {s.edit}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            disabled={busy !== null || !onSetStatus}
+                            aria-label={`${r.bodyNameBn} ${r.examYear}`}
+                            onClick={() =>
+                              void setStatus(r, r.status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE')
+                            }
+                          >
+                            {r.status === 'ACTIVE' ? s.archive : s.restore}
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -325,6 +355,21 @@ export function ExamSourcesView({
           </>
         )}
       </div>
+
+      {form !== null && (
+        <SourceFormDialog
+          key={form === 'new' ? 'new' : form.id}
+          t={t}
+          open
+          options={options}
+          row={form === 'new' ? null : form}
+          onClose={() => setForm(null)}
+          {...(onCreateOne ? { onCreate: onCreateOne } : {})}
+          {...(onUpdate ? { onUpdate } : {})}
+          onSaved={() => router.refresh()}
+          {...(galleryForm?.error ? { galleryError: true } : {})}
+        />
+      )}
 
       <SourcesWizard
         t={t}

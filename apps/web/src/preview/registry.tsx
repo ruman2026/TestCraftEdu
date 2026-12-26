@@ -401,7 +401,11 @@ function duplicatesPage(c: PreviewCtx, preview?: { panel?: 'merge' | 'variant'; 
 }
 
 /** ADM-11 and OV-28: Content Admin and Super Admin only. */
-function sourcesPage(c: PreviewCtx, wizard?: Parameters<typeof ExamSourcesView>[0]['preview']) {
+function sourcesPage(
+  c: PreviewCtx,
+  wizard?: Parameters<typeof ExamSourcesView>[0]['preview'],
+  form?: Parameters<typeof ExamSourcesView>[0]['galleryForm'],
+) {
   const f = staffFrame(c, 'academic.manage');
   if (f.denied) return f.denied;
   const status: SourcesStatus = listState(c.state);
@@ -421,6 +425,7 @@ function sourcesPage(c: PreviewCtx, wizard?: Parameters<typeof ExamSourcesView>[
       }
       referenceId={REFERENCE_ID}
       {...(wizard ? { preview: wizard } : {})}
+      {...(form ? { galleryForm: form } : {})}
     />
   );
 }
@@ -1089,8 +1094,26 @@ export const ENTRIES: readonly Entry[] = [
     route: '/admin/exam-sources',
     usesRole: true,
     defaultRole: 'CONTENT_ADMIN',
-    states: ['success', 'filtered', 'loading', 'empty', 'error', 'offline', 'forbidden'],
-    render: (c) => sourcesPage(c),
+    states: [
+      'success',
+      'filtered',
+      'form-create',
+      'form-edit',
+      'form-error',
+      'loading',
+      'empty',
+      'error',
+      'offline',
+      'forbidden',
+    ],
+    render: (c) =>
+      c.state === 'form-create'
+        ? sourcesPage({ ...c, state: 'success' }, undefined, { mode: 'create' })
+        : c.state === 'form-edit'
+          ? sourcesPage({ ...c, state: 'success' }, undefined, { mode: 'edit' })
+          : c.state === 'form-error'
+            ? sourcesPage({ ...c, state: 'success' }, undefined, { mode: 'create', error: true })
+            : sourcesPage(c),
   },
   {
     id: 'adm-12',

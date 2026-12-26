@@ -54,6 +54,9 @@ export interface ExamSourceRowDTO {
   setCode: string | null;
   unitCode: string | null;
   sessionLabel: string | null;
+  /** `YYYY-MM-DD`, for the edit form. */
+  examDate: string | null;
+  citation: string | null;
   expectedQuestionCount: number | null;
   appearanceCount: number;
   complete: boolean;
@@ -107,6 +110,8 @@ export async function listExamSources(
       setCode: true,
       unitCode: true,
       sessionLabel: true,
+      examDate: true,
+      citation: true,
       expectedQuestionCount: true,
       status: true,
       examBody: { select: { nameBn: true, code: true } },
@@ -130,6 +135,8 @@ export async function listExamSources(
       setCode: r.setCode,
       unitCode: r.unitCode,
       sessionLabel: r.sessionLabel,
+      examDate: r.examDate ? r.examDate.toISOString().slice(0, 10) : null,
+      citation: r.citation,
       expectedQuestionCount: r.expectedQuestionCount,
       appearanceCount: r._count.appearances,
       complete: sourceComplete(r._count.appearances, r.expectedQuestionCount),

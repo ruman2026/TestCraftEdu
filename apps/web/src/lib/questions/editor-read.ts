@@ -10,6 +10,8 @@ import {
 import type { Tx } from '@/lib/academic/nodes';
 import { authorize, can, type AuthUser } from '@/lib/auth/authorize';
 import { diffWords } from '@/lib/diff/words';
+import type { QuestionPreviewDTO } from '@/dto/admin/questions';
+import { loadQuestionPreview } from './admin-read';
 import { answerKeyChanged, loadVersionContent } from './service';
 import { mappedSubjectIds } from './scope';
 
@@ -30,6 +32,30 @@ export async function inEditorScope(
   return subjects.length === 0
     ? authorize(user, 'question.edit').ok
     : subjects.some((subjectId) => authorize(user, 'question.edit', { subjectId }).ok);
+}
+
+export type PreviewLoad =
+  { kind: 'ok'; dto: QuestionPreviewDTO } | { kind: 'not_found' } | { kind: 'forbidden' };
+
+/**
+ * ADM-08 for a viewer: the same subject scope as the editor (an editor outside a question's subjects must not read its
+ * answers through the preview either), then the admin preview DTO. Authorization of the route itself stays with the
+ * page (`question.edit`).
+ */
+export async function loadPreviewForViewer(
+  prisma: PrismaClient,
+  user: AuthUser,
+  publicCode: string,
+  opts: { versionNo?: number | undefined } = {},
+): Promise<PreviewLoad> {
+  const q = await prisma.question.findFirst({
+    where: { publicCode, ownerTeacherId: null },
+    select: { id: true },
+  });
+  if (!q) return { kind: 'not_found' };
+  if (!(await inEditorScope(prisma, user, q.id))) return { kind: 'forbidden' };
+  const dto = await loadQuestionPreview(prisma, publicCode, opts);
+  return dto ? { kind: 'ok', dto } : { kind: 'not_found' };
 }
 
 const AUDIT_LIMIT = 40;

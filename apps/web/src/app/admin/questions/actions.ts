@@ -2,7 +2,6 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import type { QuestionContent } from '@hsc/content-format';
 import type { VersionDiffDTO } from '@/dto/admin/editor';
 import {
   guarded,
@@ -13,6 +12,7 @@ import {
 } from '@/lib/admin/action-support';
 import { getPrisma } from '@/lib/db';
 import { addAppearance, removeAppearance, updateAppearance } from '@/lib/questions/appearances';
+import { questionContentSchema } from '@/lib/questions/content-schema';
 import { compareVersions } from '@/lib/questions/editor-read';
 import {
   createQuestionFromEditor,
@@ -38,12 +38,7 @@ import {
 // integration tests cover. Results are plain JSON for the client: `{ ok: true, ... }` or `{ ok: false, error, ... }`.
 
 const PATH = '/admin/questions';
-const content = z.custom<QuestionContent>(
-  (v) =>
-    typeof v === 'object' &&
-    v !== null &&
-    ((v as { type?: unknown }).type === 'MCQ' || (v as { type?: unknown }).type === 'CQ'),
-);
+const content = questionContentSchema;
 const kinds = ['TYPO', 'ANSWER_KEY_CORRECTION', 'EXPLANATION', 'FORMATTING', 'OTHER'] as const;
 
 type Issue = { path: string; code: string; message: string };

@@ -4,6 +4,7 @@ import { fmt } from '@/i18n';
 import type { DashboardDTO } from '@/dto/admin/dashboard';
 import { buttonClass } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
+import type { NavItem } from '@/lib/admin-nav';
 
 // ADM-01 content progress (PRD J.1): tiles, subject/paper counts, board x year coverage and member activity. Counts
 // only, no question text. Every tile that a role may not see arrives as `null` and is simply not drawn.
@@ -40,9 +41,24 @@ function Tile({
   );
 }
 
-export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
+/**
+ * `nav` is the user's menu, already filtered through `authorize`: a tile or cell only becomes a link when the target
+ * screen is in it, so no dashboard link ever leads to a 403 (a Content Editor sees plain counts for sources/imports).
+ */
+export function ContentDashboard({
+  t,
+  data,
+  nav,
+}: {
+  t: Dict;
+  data: DashboardDTO;
+  nav: NavItem[];
+}) {
   const d = t.contentAdmin.dashboard;
   const tot = data.totals;
+  const to = (key: NavItem['key'], href: string) =>
+    nav.some((i) => i.key === key) ? href : undefined;
+  const sourcesOpen = nav.some((i) => i.key === 'examSources');
   const cell = (body: string, year: number) =>
     data.coverage.cells.find((c) => c.bodyCode === body && c.year === year);
   return (
@@ -66,7 +82,7 @@ export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
           <Tile
             label={d.tiles.needsChapter}
             value={tot.needsChapter}
-            href="/admin/questions?needs=1"
+            href={to('questions', '/admin/questions?needs=1')}
             warn
           />
         </li>
@@ -75,7 +91,12 @@ export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
         </li>
         {tot.openReports !== null && (
           <li>
-            <Tile label={d.tiles.openReports} value={tot.openReports} href="/admin/reports" warn />
+            <Tile
+              label={d.tiles.openReports}
+              value={tot.openReports}
+              href={to('reports', '/admin/reports')}
+              warn
+            />
           </li>
         )}
         {tot.pendingPayments !== null && (
@@ -83,7 +104,7 @@ export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
             <Tile
               label={d.tiles.pendingPayments}
               value={tot.pendingPayments}
-              href="/admin/payments"
+              href={to('payments', '/admin/payments')}
               warn
             />
           </li>
@@ -93,7 +114,7 @@ export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
             <Tile
               label={d.tiles.importsInProgress}
               value={tot.importsInProgress}
-              href="/admin/imports"
+              href={to('imports', '/admin/imports')}
             />
           </li>
         )}
@@ -101,7 +122,7 @@ export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
           <Tile
             label={d.tiles.openDuplicates}
             value={tot.openDuplicates}
-            href="/admin/duplicates"
+            href={to('duplicates', '/admin/duplicates')}
             warn
           />
         </li>
@@ -139,12 +160,16 @@ export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
                   ...s.papers.map((p) => (
                     <tr key={p.id} className="border-b border-hairline">
                       <th scope="row" className="px-3 py-2 ps-6 text-start font-normal text-ink">
-                        <Link
-                          href={`/admin/questions?paper=${p.id}`}
-                          className="text-brand underline"
-                        >
-                          {p.nameBn}
-                        </Link>
+                        {to('questions', '/admin/questions') ? (
+                          <Link
+                            href={`/admin/questions?paper=${p.id}`}
+                            className="text-brand underline"
+                          >
+                            {p.nameBn}
+                          </Link>
+                        ) : (
+                          p.nameBn
+                        )}
                       </th>
                       <td className="num px-3 py-2 text-end">{p.published}</td>
                       <td className="num px-3 py-2 text-end">{p.draft}</td>
@@ -197,25 +222,33 @@ export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
                             </td>
                           );
                         const full = c.complete === c.total;
+                        const cellCls = cn(
+                          'num inline-flex min-h-11 min-w-14 items-center justify-center rounded-control px-2 text-ui',
+                          full
+                            ? 'bg-success-tint text-success-text'
+                            : 'bg-warning-tint text-warning-text',
+                        );
+                        const cellLabel = fmt(d.coverage.cell, {
+                          body: b.nameBn,
+                          year: String(y),
+                          done: String(c.complete),
+                          total: String(c.total),
+                        });
                         return (
                           <td key={y} className="px-1 py-1 text-center">
-                            <Link
-                              href={`/admin/exam-sources?year=${y}&incomplete=1`}
-                              aria-label={fmt(d.coverage.cell, {
-                                body: b.nameBn,
-                                year: String(y),
-                                done: String(c.complete),
-                                total: String(c.total),
-                              })}
-                              className={cn(
-                                'num inline-flex min-h-11 min-w-14 items-center justify-center rounded-control px-2 text-ui',
-                                full
-                                  ? 'bg-success-tint text-success-text'
-                                  : 'bg-warning-tint text-warning-text',
-                              )}
-                            >
-                              {c.complete}/{c.total}
-                            </Link>
+                            {sourcesOpen ? (
+                              <Link
+                                href={`/admin/exam-sources?year=${y}&incomplete=1`}
+                                aria-label={cellLabel}
+                                className={cellCls}
+                              >
+                                {c.complete}/{c.total}
+                              </Link>
+                            ) : (
+                              <span role="img" aria-label={cellLabel} className={cellCls}>
+                                {c.complete}/{c.total}
+                              </span>
+                            )}
                           </td>
                         );
                       })}
@@ -224,9 +257,11 @@ export function ContentDashboard({ t, data }: { t: Dict; data: DashboardDTO }) {
                 </tbody>
               </table>
             </div>
-            <Link href="/admin/exam-sources" className={buttonClass('ghost')}>
-              {d.coverage.link}
-            </Link>
+            {sourcesOpen && (
+              <Link href="/admin/exam-sources" className={buttonClass('ghost')}>
+                {d.coverage.link}
+              </Link>
+            )}
           </>
         )}
       </div>

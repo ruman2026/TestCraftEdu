@@ -210,6 +210,104 @@ export function MappingsPanel({
 
 // ───────── OV-25 appearances ─────────
 
+/** One appearance row. "Edit" changes the number, order and citation in place, so the printed version stays pinned. */
+function AppearanceRow({
+  t,
+  x,
+  canEdit,
+  busy,
+  onRemove,
+  onUpdate,
+}: {
+  t: Dict;
+  x: EditorDTO['appearances'][number];
+  canEdit: boolean;
+  busy: boolean;
+  onRemove: () => void;
+  onUpdate: (input: Record<string, unknown>) => Promise<boolean>;
+}) {
+  const a = t.contentAdmin.editor.appearances;
+  const [editing, setEditing] = useState(false);
+  const [label, setLabel] = useState(x.questionNumberLabel);
+  const [order, setOrder] = useState(String(x.sortKey));
+  const [citation, setCitation] = useState(x.citation ?? '');
+  const sortKey = Number(order);
+  const valid = label.trim() !== '' && Number.isInteger(sortKey) && sortKey > 0;
+  return (
+    <li className="flex flex-col gap-2 py-3">
+      <div className="flex flex-col gap-2 tablet:flex-row tablet:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="text-ui text-ink">
+            {x.sourceLabel} · <span className="num">{x.questionNumberLabel}</span>
+          </p>
+          <p className="text-caption text-ink-muted">
+            {a.order} <span className="num">{x.sortKey}</span> ·{' '}
+            {fmt(a.printed, { n: String(x.printedVersionNo) })}
+            {x.citation ? ` · ${x.citation}` : ''}
+          </p>
+        </div>
+        {canEdit && !editing && (
+          <div className="flex gap-1">
+            <Button variant="ghost" disabled={busy} onClick={() => setEditing(true)}>
+              {a.edit}
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={onRemove}>
+              {a.remove}
+            </Button>
+          </div>
+        )}
+      </div>
+      {canEdit && editing && (
+        <form
+          className="flex flex-col gap-3 rounded-control border border-hairline p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid) return;
+            void onUpdate({
+              op: 'update',
+              appearanceId: x.id,
+              questionNumberLabel: label.trim(),
+              sortKey,
+              citation: citation.trim() === '' ? null : citation.trim(),
+            }).then((ok) => {
+              if (ok) setEditing(false);
+            });
+          }}
+        >
+          <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
+            <TextField
+              label={a.number}
+              value={label}
+              maxLength={40}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+            <TextField
+              label={a.order}
+              inputMode="numeric"
+              value={order}
+              onChange={(e) => setOrder(e.target.value.replace(/\D/g, ''))}
+            />
+          </div>
+          <TextField
+            label={a.citation}
+            value={citation}
+            maxLength={500}
+            onChange={(e) => setCitation(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <Button type="submit" disabled={busy || !valid}>
+              {a.update}
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setEditing(false)}>
+              {t.common.cancel}
+            </Button>
+          </div>
+        </form>
+      )}
+    </li>
+  );
+}
+
 export function AppearancesPanel({
   t,
   publicCode,
@@ -258,27 +356,15 @@ export function AppearancesPanel({
       ) : (
         <ul className="flex flex-col divide-y divide-hairline border-y border-hairline">
           {appearances.map((x) => (
-            <li key={x.id} className="flex flex-col gap-2 py-3 tablet:flex-row tablet:items-center">
-              <div className="min-w-0 flex-1">
-                <p className="text-ui text-ink">
-                  {x.sourceLabel} · <span className="num">{x.questionNumberLabel}</span>
-                </p>
-                <p className="text-caption text-ink-muted">
-                  {a.order} <span className="num">{x.sortKey}</span> ·{' '}
-                  {fmt(a.printed, { n: String(x.printedVersionNo) })}
-                  {x.citation ? ` · ${x.citation}` : ''}
-                </p>
-              </div>
-              {canEdit && (
-                <Button
-                  variant="ghost"
-                  disabled={link.busy}
-                  onClick={() => void link.run(call({ op: 'remove', appearanceId: x.id }))}
-                >
-                  {a.remove}
-                </Button>
-              )}
-            </li>
+            <AppearanceRow
+              key={x.id}
+              t={t}
+              x={x}
+              canEdit={canEdit}
+              busy={link.busy}
+              onRemove={() => void link.run(call({ op: 'remove', appearanceId: x.id }))}
+              onUpdate={(input) => link.run(call(input))}
+            />
           ))}
         </ul>
       )}

@@ -1258,7 +1258,8 @@ test.describe('Golden Dataset admin preview (P1-S8, B.1 #1/#3/#6/#9)', () => {
     await signedIn(editor, await createAccount('gold-editor5', ['CONTENT_EDITOR']));
     expect((await editor.goto('/admin/questions'))?.status()).toBe(200);
     expect((await editor.goto(`/admin/questions/${some}`))?.status()).toBe(200);
-    expect((await editor.goto('/admin/questions/new'))?.status()).toBe(404);
+    // ADM-10 (P2-S9a) is the new-question form: editors may open it. Anything that is not a public code is still a 404.
+    expect((await editor.goto('/admin/questions/new'))?.status()).toBe(200);
     expect((await editor.goto('/admin/questions/QZZZZZZ'))?.status()).toBe(404);
     expect((await editor.goto('/admin/imports'))?.status()).toBe(403); // editors still cannot open import
   });

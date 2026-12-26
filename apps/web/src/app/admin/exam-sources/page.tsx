@@ -7,7 +7,13 @@ import { getPrisma } from '@/lib/db';
 import { listExamSources } from '@/lib/questions/exam-source-admin';
 import { loadSourceFilterOptions } from '@/lib/questions/exam-source-options';
 import { signOutAction } from '../../(auth)/actions';
-import { createSourcesAction, previewSourcesAction, setSourceStatusAction } from './actions';
+import {
+  createSourceAction,
+  createSourcesAction,
+  previewSourcesAction,
+  setSourceStatusAction,
+  updateSourceAction,
+} from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
@@ -72,6 +78,8 @@ export default async function ExamSourcesPage({
       onPreview={previewSourcesAction}
       onCreate={createSourcesAction}
       onSetStatus={setSourceStatusAction}
+      onCreateOne={createSourceAction}
+      onUpdate={updateSourceAction}
       signOutAction={signOutAction}
     />
   );

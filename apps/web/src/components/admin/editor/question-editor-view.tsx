@@ -201,6 +201,12 @@ function MetaCard({
 
 // ───────── the page body ─────────
 
+export type EditorBanner = {
+  tone: 'success' | 'warning' | 'error';
+  text: string;
+  conflict?: boolean;
+};
+
 function EditorBody({
   t,
   dto,
@@ -212,6 +218,8 @@ function EditorBody({
   actions,
   onChanged,
   online,
+  banner,
+  setBanner,
   preview: gallery,
 }: {
   t: Dict;
@@ -224,6 +232,9 @@ function EditorBody({
   actions: EditorActions;
   onChanged: () => void;
   online: boolean;
+  /** Lives in the parent: the body remounts on every new version, and the success banner must outlive that. */
+  banner: EditorBanner | null;
+  setBanner: (b: EditorBanner | null) => void;
   preview: EditorGalleryPreview | undefined;
 }) {
   const e = t.contentAdmin.editor;
@@ -245,15 +256,6 @@ function EditorBody({
   const [choice, setChoice] = useState<SaveChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
-  const [banner, setBanner] = useState<{
-    tone: 'success' | 'warning' | 'error';
-    text: string;
-    conflict?: boolean;
-  } | null>(
-    gallery?.overlay === 'conflict'
-      ? { tone: 'warning', text: e.save.conflict, conflict: true }
-      : null,
-  );
   const openReports = fromReports
     ? (dto.reports?.filter((r) => r.status === 'OPEN' || r.status === 'IN_REVIEW').length ?? 0)
     : null;
@@ -491,7 +493,13 @@ function EditorBody({
                     {dto.reports.map((r) => (
                       <li key={r.id} className="flex flex-col gap-1 py-3 text-ui">
                         <span className="text-ink">
-                          {r.category} · {r.status}{' '}
+                          {t.student.reports.category[
+                            r.category as keyof typeof t.student.reports.category
+                          ] ?? r.category}
+                          {' · '}
+                          {t.student.reports.status[
+                            r.status as keyof typeof t.student.reports.status
+                          ] ?? r.status}{' '}
                           <span className="text-caption text-ink-muted">
                             {fmt(e.reports.versionLabel, { n: String(r.versionNo) })}
                           </span>
@@ -566,7 +574,13 @@ function EditorBody({
           tone={banner.tone}
           action={
             banner.conflict ? (
-              <Button variant="secondary" onClick={onChanged}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setBanner(null);
+                  onChanged();
+                }}
+              >
                 {e.save.conflictOpen}
               </Button>
             ) : undefined
@@ -609,9 +623,11 @@ function EditorBody({
         open={keyImpact !== null}
         impact={keyImpact ?? 0}
         busy={busy}
+        error={dialogError}
         onBack={() => {
           setKeyImpact(null);
           setChoice(null);
+          setDialogError(null);
         }}
         onConfirm={() => choice && void save(choice, true)}
       />
@@ -663,6 +679,11 @@ export function QuestionEditorView({
   const online = useOnline();
   const offline = status === 'offline' || !online;
   const refresh = onChanged ?? (() => router.refresh());
+  const [banner, setBanner] = useState<EditorBanner | null>(() =>
+    preview?.overlay === 'conflict'
+      ? { tone: 'warning', text: t.contentAdmin.editor.save.conflict, conflict: true }
+      : null,
+  );
 
   return (
     <AdminShell
@@ -710,6 +731,8 @@ export function QuestionEditorView({
               actions={actions}
               onChanged={refresh}
               online={!offline}
+              banner={banner}
+              setBanner={setBanner}
               preview={preview}
             />
           ) : (

@@ -8,7 +8,7 @@ import {
   listExamSources,
   previewBulkExamSources,
 } from './exam-source-admin';
-import { createExamSource, setExamSourceStatus } from './exam-sources';
+import { createExamSource, setExamSourceStatus, updateExamSource } from './exam-sources';
 import type { QuestionActor } from './service';
 
 // P2-S9a ADM-11 / OV-28 (PRD J.2, D.4.2) against a real PostgreSQL.
@@ -170,6 +170,91 @@ describe('bulk create wizard (OV-28)', () => {
       await expect(listExamSources(prisma, a, {})).rejects.toMatchObject({ code: 'FORBIDDEN' });
     }
     expect(await prisma.examSource.count()).toBe(0);
+  });
+});
+
+describe('single create and edit (ADM-11 CRUD)', () => {
+  const base = () => ({
+    examBodyId: t.dhaka.id,
+    examKind: 'HSC_BOARD',
+    examYear: 2025,
+    subjectId: t.phy.subject.id,
+    paperId: t.phy.paper.id,
+    section: 'MCQ',
+  });
+
+  it('creates one board source with setCode null, lists its details, then edits only the editable fields', async () => {
+    const made = await createExamSource(prisma, admin, {
+      ...base(),
+      sessionLabel: 'জুলাই',
+      examDate: '2025-07-01',
+      expectedQuestionCount: 30,
+      citation: 'বোর্ড প্রশ্নপত্র',
+    });
+    if (!made.ok) throw new Error(`create failed: ${made.error}`);
+    const row = await prisma.examSource.findUniqueOrThrow({ where: { id: made.examSourceId } });
+    expect(row.setCode).toBeNull();
+
+    const listed = await listExamSources(prisma, admin, { examBodyId: t.dhaka.id });
+    if (!listed.ok) throw new Error('unreachable');
+    expect(listed.items[0]).toMatchObject({
+      id: made.examSourceId,
+      sessionLabel: 'জুলাই',
+      examDate: '2025-07-01',
+      citation: 'বোর্ড প্রশ্নপত্র',
+      expectedQuestionCount: 30,
+    });
+
+    const auditBefore = await prisma.auditLog.count({
+      where: { entityId: made.examSourceId, action: 'examsource.update' },
+    });
+    expect(
+      await updateExamSource(prisma, admin, {
+        id: made.examSourceId,
+        examDate: null,
+        expectedQuestionCount: 35,
+        citation: null,
+      }),
+    ).toMatchObject({ ok: true });
+    const after = await listExamSources(prisma, admin, { examBodyId: t.dhaka.id });
+    if (!after.ok) throw new Error('unreachable');
+    expect(after.items[0]).toMatchObject({
+      examDate: null,
+      citation: null,
+      expectedQuestionCount: 35,
+      sessionLabel: 'জুলাই', // untouched fields stay
+    });
+    expect(
+      await prisma.auditLog.count({
+        where: { entityId: made.examSourceId, action: 'examsource.update' },
+      }),
+    ).toBe(auditBefore + 1);
+  });
+
+  it('refuses a duplicate source, a set code on a board paper, and an editor', async () => {
+    expect(await createExamSource(prisma, admin, base())).toMatchObject({ ok: true });
+    expect(await createExamSource(prisma, admin, base())).toMatchObject({
+      ok: false,
+      error: 'source_exists',
+    });
+    expect(
+      await createExamSource(prisma, admin, { ...base(), examYear: 2024, setCode: 'ক' }),
+    ).toMatchObject({ ok: false, error: 'board_set_not_allowed' });
+    // A non-board kind may carry a set and a unit code.
+    expect(
+      await createExamSource(prisma, admin, {
+        ...base(),
+        examKind: 'ADMISSION',
+        examYear: 2024,
+        setCode: 'ক',
+        unitCode: 'বিজ্ঞান',
+      }),
+    ).toMatchObject({ ok: true });
+    const editor = await actorWith(['CONTENT_EDITOR']);
+    await expect(createExamSource(prisma, editor, { ...base(), examYear: 2023 })).rejects.toThrow();
+    await expect(
+      updateExamSource(prisma, editor, { id: uuidv7(), citation: 'x' }),
+    ).rejects.toThrow();
   });
 });
 

@@ -117,6 +117,7 @@ export function KeyChangeDialog({
   open,
   impact,
   busy,
+  error,
   onBack,
   onConfirm,
 }: {
@@ -124,6 +125,7 @@ export function KeyChangeDialog({
   open: boolean;
   impact: number;
   busy: boolean;
+  error?: string | null;
   onBack: () => void;
   onConfirm: () => void;
 }) {
@@ -134,6 +136,7 @@ export function KeyChangeDialog({
         <p className="text-ui text-ink">
           {impact > 0 ? fmt(k.body, { n: String(impact) }) : k.zero}
         </p>
+        {error && <Banner tone="error">{error}</Banner>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onBack}>
             {k.back}

@@ -8,7 +8,11 @@ import {
   previewBulkExamSources,
   type PlannedSource,
 } from '@/lib/questions/exam-source-admin';
-import { setExamSourceStatus } from '@/lib/questions/exam-sources';
+import {
+  createExamSource,
+  setExamSourceStatus,
+  updateExamSource,
+} from '@/lib/questions/exam-sources';
 
 // ADM-11 / OV-28 (PRD J.2). Content Admin / Super Admin only (`academic.manage`).
 
@@ -31,6 +35,28 @@ export async function createSourcesAction(raw: unknown): Promise<SourceCreateRes
   revalidatePath('/admin/exam-sources');
   revalidatePath('/admin');
   return { ok: true, created: r.created, skipped: r.skipped };
+}
+
+export type SourceSaveResponse = { ok: true } | { ok: false; error: string };
+
+/** One paper (OV-28 is the bulk path). Board kinds are refused a set code by the service and by `board_paper_no_set`. */
+export async function createSourceAction(raw: unknown): Promise<SourceSaveResponse> {
+  const actor = await staffActor('academic.manage', '/admin/exam-sources');
+  const r = await guarded(() => createExamSource(getPrisma(), actor, raw));
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath('/admin/exam-sources');
+  revalidatePath('/admin');
+  return { ok: true };
+}
+
+/** Session, date, expected count and citation. The identity columns are frozen once appearances exist. */
+export async function updateSourceAction(raw: unknown): Promise<SourceSaveResponse> {
+  const actor = await staffActor('academic.manage', '/admin/exam-sources');
+  const r = await guarded(() => updateExamSource(getPrisma(), actor, raw));
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath('/admin/exam-sources');
+  revalidatePath('/admin');
+  return { ok: true };
 }
 
 export async function setSourceStatusAction(

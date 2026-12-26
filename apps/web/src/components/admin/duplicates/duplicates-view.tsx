@@ -15,6 +15,7 @@ import { EmptyState, ErrorState } from '@/components/ui/messages';
 import { SelectField } from '@/components/ui/select-field';
 import { DelayedSkeleton, Skeleton } from '@/components/ui/states';
 import { QuestionStatusChip } from '@/components/admin/questions/badges';
+import { fieldLabel } from '@/components/admin/editor/versions-panel';
 
 export type DuplicatesStatus = 'success' | 'loading' | 'empty' | 'error' | 'offline';
 export type VariantChoice =
@@ -50,7 +51,7 @@ function Side({ t, side, pairId }: { t: Dict; side: PairSideDTO; pairId: string 
       <div lang={side.language === 'BN' ? 'bn' : 'en'} className="flex flex-col gap-2">
         {side.fields.map((f) => (
           <div key={f.label}>
-            <p className="text-caption text-ink-muted">{f.label}</p>
+            <p className="text-caption text-ink-muted">{fieldLabel(t, f.label)}</p>
             <p className="whitespace-pre-wrap text-ui text-ink">
               {f.segs.map((s, i) =>
                 s.changed ? (
